@@ -113,7 +113,7 @@ fn main() -> Result<(), kyberlib::KyberLibError> {
   audit, FIPS 203 migration, AVX2 removal, key exchanges under `hazmat`).
 * [`GLOSSARY.md`](./GLOSSARY.md) — FIPS 203 / ML-KEM / lattice-cryptography
   terminology.
-* [`PLAN.md`](./PLAN.md) — v0.0.7 audit roadmap and the multi-day
+* [`docs/IMPLEMENTATION-PLAN.md`](docs/IMPLEMENTATION-PLAN.md) — v0.0.7 audit roadmap and the multi-day
   refactors landed under #130b.
 
 [`KemCore`]: https://docs.rs/kyberlib/latest/kyberlib/trait.KemCore.html

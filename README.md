@@ -24,7 +24,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 </p>
 
 <p align="center">
-  <img src=".github/demo.gif" alt="A terminal running cargo run --example typed_kem, which establishes a 32-byte ML-KEM-768 shared secret, then make acvp, which passes all 180 NIST ACVP vectors for ML-KEM-512, -768 and -1024" width="100%" />
+  <img src="https://raw.githubusercontent.com/sebastienrousseau/kyberlib/main/.github/demo.gif" alt="A terminal running cargo run --example typed_kem, which establishes a 32-byte ML-KEM-768 shared secret, then make acvp, which passes all 180 NIST ACVP vectors for ML-KEM-512, -768 and -1024" width="100%" />
 </p>
 
 ---
@@ -365,6 +365,10 @@ Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 | Document | Contents |
 | :--- | :--- |
 | [docs.rs/kyberlib](https://docs.rs/kyberlib) | API reference |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md) | Toolchain setup, local CI gates, test layout, release model |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Workspace crate architecture and key invariants |
+| [`docs/VERIFYING.md`](docs/VERIFYING.md) | Verifying release checksums, SLSA provenance, Cosign bundles, and tags |
+| [`docs/packaging.md`](docs/packaging.md) | Distribution maintainer guide and offline vendored builds |
 | [`docs/kyberlib/cookbook.md`](docs/kyberlib/cookbook.md) | Recipes: AEAD, serialisation, no_std, key exchanges |
 | [`docs/MIGRATION.md`](docs/MIGRATION.md) | Moving from kyberlib 0.0.6, `pqcrypto-kyber`, `ml-kem`, `libcrux-ml-kem` or `oqs` |
 | [`docs/FIPS.md`](docs/FIPS.md) | The `fips` backend and certificate coverage |

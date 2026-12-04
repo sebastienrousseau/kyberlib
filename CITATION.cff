@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+cff-version: 1.2.0
+title: kyberlib
+message: >-
+  If you use this software in research or development, please cite it using
+  these metadata.
+type: software
+authors:
+  - given-names: Sebastien
+    family-names: Rousseau
+    email: sebastienrousseau@users.noreply.github.com
+repository-code: https://github.com/sebastienrousseau/kyberlib
+url: https://kyberlib.com
+abstract: >-
+  Pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768, and -1024) post-quantum
+  key-encapsulation library for std, no_std, and WebAssembly.
+keywords:
+  - cryptography
+  - post-quantum
+  - ml-kem
+  - fips-203
+  - kyber
+  - rust
+license: Apache-2.0 OR MIT
+version: 0.0.18
+date-released: "2026-11-27"

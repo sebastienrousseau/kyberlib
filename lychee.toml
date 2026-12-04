@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Shared by `make linkcheck` and CI.
+
+no_progress = true
+index_files = ["index.html"]
+
+exclude = [
+  # Requires an authenticated browser session; anonymous requests get a redirect or 404.
+  '^https://github\.com/sebastienrousseau/kyberlib/(security/advisories/new|issues/new)',
+  # CHANGELOG compare links name a tag that exists only once that version is released.
+  '^https://github\.com/sebastienrousseau/kyberlib/compare/',
+  # Scorecard / shields badges can rate-limit CI runners.
+  '^https://scorecard\.dev/',
+  '^https://img\.shields\.io/',
+]
+
+exclude_path = [
+  # Templates hold placeholder links that resolve in downstream PRs.
+  "PR-TEMPLATE.md",
+  ".github/pull_request_template.md",
+  "docs/adr/TEMPLATE.md",
+  "TEMPLATE.md",
+  "target/**",
+]

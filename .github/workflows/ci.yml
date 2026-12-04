@@ -521,3 +521,51 @@ jobs:
       - name: 10-second smoke against fuzz_decap
         working-directory: fuzz
         run: cargo +nightly fuzz run fuzz_decap -- -runs=0 -max_total_time=10
+
+  docs-lint:
+    name: Docs & compliance lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Check README, PR template, and version carriers
+        run: python3 scripts/check_docs.py
+      - name: Check Cargo.lock dependency baseline
+        run: python3 scripts/check_lock.py
+      - name: Check function and file complexity baseline
+        run: python3 scripts/check_complexity.py
+      - name: markdownlint-cli2
+        run: npx --yes markdownlint-cli2
+      - name: Link check (lychee)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --config lychee.toml --no-progress '**/*.md'
+
+  examples:
+    name: Examples smoke run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Build and run workspace examples
+        run: |
+          cargo build --examples --workspace --locked
+          cargo run --locked --example typed_kem
+          cargo run --locked --example kem
+          cargo run --locked --example uake
+          cargo run --locked --example ake
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate

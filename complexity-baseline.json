@@ -1,0 +1,46 @@
+{
+  "crates/kyberlib/src/hazmat/kex.rs": {
+    "__file__": 603
+  },
+  "crates/kyberlib/src/kem_tests.rs": {
+    "all_three_full_kem_pipelines_in_one_build@L158": 117
+  },
+  "crates/kyberlib/src/ml_kem.rs": {
+    "__file__": 598
+  },
+  "crates/kyberlib/src/paramsets.rs": {
+    "__file__": 558
+  },
+  "crates/kyberlib/src/reference/aes256ctr.rs": {
+    "__file__": 783,
+    "br_aes_ct64_bitslice_sbox@L110": 297
+  },
+  "crates/kyberlib/src/reference/fips202.rs": {
+    "__file__": 741,
+    "keccakf1600_statepermute@L76": 246
+  },
+  "crates/kyberlib/src/reference/indcpa.rs": {
+    "__file__": 876,
+    "indcpa_enc_generic@L589": 76,
+    "indcpa_keypair@L204": 62,
+    "indcpa_keypair_generic@L443": 82
+  },
+  "crates/kyberlib/src/reference/poly.rs": {
+    "__file__": 606,
+    "poly_compress@L31": 64
+  },
+  "crates/kyberlib/src/reference/polyvec.rs": {
+    "__file__": 817,
+    "polyvec_compress_generic@L79": 82,
+    "polyvec_decompress_generic@L173": 70
+  },
+  "crates/kyberlib/tests/test_acvp.rs": {
+    "__file__": 634,
+    "acvp_ml_kem_decap@L550": 85,
+    "acvp_ml_kem_encap@L452": 94,
+    "acvp_ml_kem_keygen@L364": 84
+  },
+  "crates/kyberlib/tests/test_lib.rs": {
+    "__file__": 530
+  }
+}

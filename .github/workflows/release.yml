@@ -308,14 +308,7 @@ jobs:
             gh release edit "${tag}" --title "${title}"
           else
             notes="${RUNNER_TEMP}/release-notes.md"
-            awk -v head="## [${VERSION}]" \
-              'index($0, head) == 1 { found = 1; next }
-               found && /^## \[/ { exit }
-               found { print }' CHANGELOG.md > "${notes}"
-            if [ ! -s "${notes}" ]; then
-              echo "::error::CHANGELOG.md has no section for ${VERSION}"
-              exit 1
-            fi
+            python3 scripts/release_notes.py "${VERSION}" dist/SHA256SUMS > "${notes}"
             gh release create "${tag}" dist/* \
               --verify-tag \
               --title "${title}" \

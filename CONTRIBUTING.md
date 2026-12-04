@@ -11,7 +11,7 @@ If you only have a few minutes, the bullet version is at the bottom.
 
 By participating, you agree to the [Code of Conduct][coc].
 
-[coc]: https://github.com/sebastienrousseau/kyberlib/blob/main/.github/CODE-OF-CONDUCT.md
+[coc]: https://github.com/sebastienrousseau/kyberlib/blob/main/CODE_OF_CONDUCT.md
 
 ## Prerequisites
 
