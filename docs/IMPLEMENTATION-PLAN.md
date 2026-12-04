@@ -16,9 +16,9 @@
 
 | MILESTONE | STATE | WORK PACKAGES | WHAT IS LEFT |
 | --- | --- | --- | --- |
-| M1: gates and release truth (`v0.0.19`) | IN PROGRESS | WP-K1, WP-K2 | WP-K1 (add unrequired CI jobs to branch protection; confirm Miri weekly run on `main`) |
+| M1: gates and release truth (`v0.0.19`) | IN PROGRESS | WP-K1, WP-K2 | WP-K1: required contexts must match the job names exactly |
 | M2: constant-time evidence (`v0.0.20`) | IN PROGRESS | WP-K4, WP-K3 | WP-K3 (record full `dudect` run on quiet host; update `SECURITY.md` evidence table) |
-| M3: conformance depth, fuzzing, supply chain (`v0.0.21`) | OPEN | WP-K5, WP-K8, WP-K9 | Seed corpus + nightly fuzz soak; Wycheproof/CCTV vectors; clear `cargo-vet` exemptions; benchmark baseline |
+| M3: conformance depth, fuzzing, supply chain (`v0.0.21`) | IN PROGRESS | WP-K5, WP-K8, WP-K9 | 4-week nightly soak; C2SP CCTV vectors; clear `cargo-vet` exemptions; benchmark baseline on the dudect host |
 | M4: site and governance (`v0.0.22`) | IN PROGRESS | WP-K6, WP-K7 | Refresh `docs/RELEASE-1.0-CHECKLIST.md`; update `kyberlib.github.io` (`kyberlib.com`) |
 | M5: audit, satellites, backends | BLOCKED | WP-K10 to WP-K13 | Owner decisions D1 to D5 |
 
@@ -53,18 +53,18 @@
 
 ### Milestone M1 (`v0.0.19`): gates and release truth
 
-- **WP-K1**: Require the 10 unrequired CI jobs in `main` branch protection (`NIST ACVP vectors`, `FIPS backend (aws-lc-rs)`, `cargo-vet`, `MSRV (Rust 1.89)`, `REUSE 3.3 lint`, `hazmat`, `pkcs8 all-features`, `hybrid all-features`, `#[non_exhaustive] guard`, `90s-fixslice`), dispatch `miri-weekly.yml`, and update `docs/RELEASE-1.0-CHECKLIST.md` row 3 once green.
+- **WP-K1**: Require the 10 unrequired CI jobs in `main` branch protection, by their exact check names (`NIST ACVP vectors`, `FIPS backend (aws-lc-rs)`, `cargo-vet`, `MSRV (Rust 1.89)`, `REUSE lint`, `kyberlib (hazmat)`, `kyberlib-pkcs8 (all features)`, `kyberlib-hybrid (all features)`, `#[non_exhaustive] guard (#157)`, `90s-fixslice build + test`), plus the new `Fuzz smoke (60s)`, `CT assembly check`, `Extra vectors (Wycheproof)` and `Docs & compliance lint`. A context that no job reports blocks every PR. Miri weekly is green on `920a1a2` ([run 47419226342](https://github.com/sebastienrousseau/kyberlib/actions/runs/47419226342)); checklist row 3 is updated.
 - **WP-K2**: Add `.github/workflows/scorecard.yml`, date `0.0.18` in `CHANGELOG.md`, update `docs/FIPS.md` version pin, and enforce doc version checks in `scripts/check_docs.py`. *(Done in `feat/v0.0.19`)*
 
 ### Milestone M2 (`v0.0.20`): constant-time evidence
 
-- **WP-K4**: Add `value_barrier_u8/u16/u32` (`core::hint::black_box`) to `poly_frommsg`, `cmov`, and `verify`; implement `SharedSecret::eq` via `verify`; add `scripts/ct-asm-check.sh` and `CT assembly check` CI job. *(Done in `feat/v0.0.19`)*
-- **WP-K3**: Run `cargo xtask dudect full` on a quiet pinned host, commit report under `docs/audits/dudect/<version>.md`, and update `SECURITY.md` CT claims with evidence links and labels (`measured`, `reviewed`, `inferred`).
+- **WP-K4**: Add `value_barrier_u8/u16/u64` (`core::hint::black_box`) to `poly_frommsg`, `cmov`, and `verify`; implement `SharedSecret::eq` via `verify`; add `scripts/ct-asm-check.sh` and `CT assembly check` CI job. *(Done in `feat/v0.0.19`)*
+- **WP-K3**: Run `cargo xtask dudect full` on a quiet pinned host, commit report under `docs/audits/dudect/<version>.md`, and update `SECURITY.md` CT claims with evidence links and labels (`measured`, `reviewed`, `inferred`). *(Evidence table and `docs-lint` check done; only a quick run is recorded, so `decapsulate` stays `inferred` until the full run lands.)*
 
 ### Milestone M3 (`v0.0.21`): conformance depth, fuzzing, supply chain
 
-- **WP-K5**: Commit seed corpus in `fuzz/corpus/`, remove `continue-on-error: true` from `fuzz-smoke`, and add `.github/workflows/fuzz-nightly.yml`.
-- **WP-K8**: Vendor Wycheproof ML-KEM and C2SP CCTV vectors (`tests/test_extra_vectors.rs`, `Extra vectors` CI job) and run or remove `test_kat.rs`.
+- **WP-K5**: Commit seed corpus in `fuzz/corpus/`, remove `continue-on-error: true` from `fuzz-smoke`, and add `.github/workflows/fuzz-nightly.yml`. *(Done in `feat/v0.0.19`; the nightly job does not yet file an issue on a crash, and the 4-week soak is pending.)*
+- **WP-K8**: Vendor Wycheproof ML-KEM and C2SP CCTV vectors (`tests/test_extra_vectors.rs`, `Extra vectors` CI job) and run or remove `test_kat.rs`. *(Wycheproof vectors and the job done, `test_kat.rs` removed in `feat/v0.0.19`; CCTV vectors remaining.)*
 - **WP-K9**: Clear remaining `criterion` and `serde` exemptions in `supply-chain/config.toml` and record a fresh benchmark baseline in `docs/BENCHMARKS.md`.
 
 ### Milestone M4 (`v0.0.22`): site and governance

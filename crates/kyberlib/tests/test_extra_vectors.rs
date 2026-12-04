@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Wycheproof ML-KEM & C2SP CCTV extra conformance vectors (WP-K8).
+//! Wycheproof ML-KEM extra conformance vectors (WP-K8). C2SP CCTV
+//! vectors are not vendored yet.
 //!
 //! Runs the encapsulation-key modulus and length checks in normal `cargo test`,
 //! and full deterministic keygen + decapsulation checks when compiled with

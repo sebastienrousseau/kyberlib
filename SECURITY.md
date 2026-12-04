@@ -89,9 +89,9 @@ kyberlib's CT claims are **per-function** and per-implementation:
 
 | Claim | Evidence | Label |
 |---|---|---|
-| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.19.md`](docs/audits/dudect/0.0.19.md) (`max \|t\| = 3.01 < 4.5`), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
+| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.19.md`](docs/audits/dudect/0.0.19.md) (quick run only, n ≤ 7k, `max \|t\| = 3.01`; the full 200k-sample run is pending, checklist item 2), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `inferred` |
 | `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
-| `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (`x86_64` + `aarch64` release asm) | `measured` |
+| `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (static branch count in `x86_64` + `aarch64` release asm, run in CI) | `reviewed` |
 | `SharedSecret::eq` (constant-time equality) | [`crates/kyberlib/src/ml_kem.rs`](crates/kyberlib/src/ml_kem.rs) via `verify` | `reviewed` |
 | `poly_compress`, `poly_tomsg`, key serialisation | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md) | `reviewed` |
 

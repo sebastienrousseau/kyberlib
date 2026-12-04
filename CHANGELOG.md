@@ -8,6 +8,30 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
+## [Unreleased]
+
+### Security
+
+- `SharedSecret`'s `PartialEq` compares in constant time through the
+  internal `verify`, instead of a slice `==` that may exit early.
+- `poly_frommsg`, `cmov` and `verify` pass their secret masks through a
+  `core::hint::black_box` value barrier (Clangover, CVE-2024-37880), and a
+  `CT assembly check` CI job counts branches in their release assembly.
+- `SECURITY.md` labels each constant-time claim with its evidence.
+
+### Added
+
+- Wycheproof ML-KEM vectors for all three parameter sets
+  (`tests/test_extra_vectors.rs`, `Extra vectors (Wycheproof)` job).
+- Fuzz seed corpus, `fuzz_pkcs8_parse` and `fuzz_hybrid_decap` targets, a
+  60-second smoke job that can fail, a nightly soak and ClusterFuzzLite.
+- OpenSSF Scorecard workflow, governance files and a docs-lint job.
+
+### Removed
+
+- The legacy pq-crystals Round 3 KAT harness (`tests/test_kat.rs`); its
+  vectors predate FIPS 203 and it never ran in CI.
+
 ## [0.0.18] - 2026-11-27
 
 ### Changed
