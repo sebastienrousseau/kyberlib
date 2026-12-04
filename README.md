@@ -156,6 +156,11 @@ until the third-party audit.
 | [`kyberlib-hybrid`](crates/kyberlib-hybrid/README.md) | TLS 1.3 hybrid groups X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024 (`draft-ietf-tls-ecdhe-mlkem-05`) and the X-Wing KEM (`draft-connolly-cfrg-xwing-kem-11`); unpublished | TLS stacks; HPKE-style protocols that need one 32-byte hybrid secret |
 | [`kyberlib-pkcs8`](crates/kyberlib-pkcs8/README.md) | PKCS#8, SubjectPublicKeyInfo and PEM per RFC 9935, including password-encrypted PKCS#8; unpublished | Key files that OpenSSL 3.5 reads and writes |
 | [`kyberlib-wasm`](crates/kyberlib-wasm/README.md) | `wasm-bindgen` bindings for ML-KEM-768 | Browsers, Node.js, Deno, Cloudflare Workers |
+| [`kyberlib-cli`](https://github.com/sebastienrousseau/kyberlib-cli) | CLI for ML-KEM keygen, encaps, decaps, and PKCS#8 inspection | Terminal and CI workflows |
+| [`kyberlib-c`](https://github.com/sebastienrousseau/kyberlib-c) | C-FFI shared/static library and `cbindgen` headers | System libraries and C/C++ integration |
+| [`kyberlib-sdk-python`](https://github.com/sebastienrousseau/kyberlib-sdk-python) | Python SDK for ML-KEM and RFC 9935 key validation | Python services and tooling |
+| [`kyberlib-sdk-typescript`](https://github.com/sebastienrousseau/kyberlib-sdk-typescript) | TypeScript / Node.js / Browser SDK over `kyberlib-wasm` | Web and TypeScript applications |
+| [`kyberlib.com`](https://github.com/sebastienrousseau/kyberlib.github.io) | Project website and documentation portal | Guides, security notes, and changelog |
 
 ---
 
