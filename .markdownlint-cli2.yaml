@@ -26,3 +26,4 @@ ignores:
   - "build/**"
   - "site/**"
   - "node_modules/**"
+  - "docs/patches/**"

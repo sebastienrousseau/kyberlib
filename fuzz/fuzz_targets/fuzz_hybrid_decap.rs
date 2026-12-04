@@ -4,7 +4,7 @@
 //! Fuzz target for hybrid KEM wire-format parsing (`kyberlib-hybrid`).
 
 #![no_main]
-use kyberlib_hybrid::xwing::{XWingCiphertext, XWingEncapKey};
+use kyberlib_hybrid::{XWingCiphertext, XWingEncapKey};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

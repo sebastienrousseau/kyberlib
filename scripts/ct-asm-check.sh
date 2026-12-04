@@ -10,14 +10,13 @@
 set -euo pipefail
 
 TARGET_FLAG=()
-TARGET_DIR="target/release/deps"
+TARGET_DIR="target/ct-asm/release/deps"
 if [[ "${1:-}" == "--target" && -n "${2:-}" ]]; then
     TARGET_FLAG=(--target "$2")
-    TARGET_DIR="target/$2/release/deps"
+    TARGET_DIR="target/ct-asm/$2/release/deps"
 fi
 
-cargo clean -p kyberlib --release "${TARGET_FLAG[@]}"
-cargo rustc --release -p kyberlib --lib "${TARGET_FLAG[@]}" -- --emit=asm
+cargo rustc --release --target-dir target/ct-asm -p kyberlib --lib "${TARGET_FLAG[@]}" -- --emit=asm
 
 ASM_FILE=$(ls -t "${TARGET_DIR}"/kyberlib-*.s 2>/dev/null | head -n 1 || true)
 if [[ -z "$ASM_FILE" || ! -f "$ASM_FILE" ]]; then
