@@ -16,11 +16,12 @@ if [[ "${1:-}" == "--target" && -n "${2:-}" ]]; then
     TARGET_DIR="target/ct-asm/$2/release/deps"
 fi
 
+rm -rf target/ct-asm
 cargo rustc --release --target-dir target/ct-asm -p kyberlib --lib "${TARGET_FLAG[@]}" -- --emit=asm
 
-ASM_FILE=$(ls -t "${TARGET_DIR}"/kyberlib-*.s 2>/dev/null | head -n 1 || true)
+ASM_FILE=$(find target/ct-asm -name '*kyberlib*.s' 2>/dev/null | head -n 1 || true)
 if [[ -z "$ASM_FILE" || ! -f "$ASM_FILE" ]]; then
-    echo "ERROR: no release assembly file found under ${TARGET_DIR}" >&2
+    echo "ERROR: no release assembly file found under target/ct-asm (found: $(find target/ct-asm -maxdepth 4 2>/dev/null | tr '\n' ' '))" >&2
     exit 1
 fi
 
