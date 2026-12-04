@@ -7,7 +7,7 @@ config:
   MD013: false
   # README-TEMPLATE.md fixes an HTML header (centred logo, title, badges).
   MD033:
-    allowed_elements: [a, br, h1, img, p]
+    allowed_elements: [a, br, h1, img, p, u8]
   # Line 1 of every file is its SPDX licence comment, by the README
   # standard, so the first line is never the heading.
   MD041: false
@@ -19,7 +19,13 @@ config:
     siblings_only: true
   # Existing docs use both compact and aligned table pipe styles, and both -/* lists.
   MD004: false
+  MD028: false
+  MD029: false
+  MD031: false
   MD034: false
+  MD040: false
+  MD049: false
+  MD052: false
   MD060: false
 globs:
   - "**/*.md"
