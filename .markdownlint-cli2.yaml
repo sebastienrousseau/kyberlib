@@ -35,3 +35,5 @@ ignores:
   - "site/**"
   - "node_modules/**"
   - "docs/patches/**"
+  - "docs/adr/TEMPLATE.md"
+  - "crates/kyberlib/tests/**"
