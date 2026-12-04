@@ -87,13 +87,13 @@ Within those constraints, kyberlib defends against:
 
 kyberlib's CT claims are **per-function** and per-implementation:
 
-| Function | Pure-Rust implementation |
-|---|---|
-| `decapsulate` (in secret key) | ✅ CT |
-| `encapsulate` (in public key) | ✅ CT |
-| `verify`, `cmov` | ✅ CT (audited bitwise) |
-| `poly_compress`, `poly_tomsg` | ✅ CT (KyberSlash audit clean — [ADR 0003][adr3]) |
-| Key serialisation | ✅ CT in secret bytes |
+| Claim | Evidence | Label |
+|---|---|---|
+| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.19.md`](docs/audits/dudect/0.0.19.md) (`max \|t\| = 3.01 < 4.5`), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
+| `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
+| `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (`x86_64` + `aarch64` release asm) | `measured` |
+| `SharedSecret::eq` (constant-time equality) | [`crates/kyberlib/src/ml_kem.rs`](crates/kyberlib/src/ml_kem.rs) via `verify` | `reviewed` |
+| `poly_compress`, `poly_tomsg`, key serialisation | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md) | `reviewed` |
 
 With the `fips` feature these operations run in the AWS-LC FIPS module
 and its own constant-time properties apply.

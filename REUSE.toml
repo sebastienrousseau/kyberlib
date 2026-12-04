@@ -87,6 +87,11 @@ SPDX-License-Identifier = "CC0-1.0"
 precedence = "aggregate"
 
 [[annotations]]
+path = "crates/kyberlib/tests/data/wycheproof/**"
+SPDX-FileCopyrightText = "Google LLC and C2SP Wycheproof contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = "crates/kyberlib/benches/api.rs"
 SPDX-FileCopyrightText = "2024-2026 kyberlib contributors"
 SPDX-License-Identifier = "Apache-2.0 OR MIT"

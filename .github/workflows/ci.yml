@@ -583,3 +583,17 @@ jobs:
         run: bash scripts/ct-asm-check.sh
       - name: Check aarch64 release assembly
         run: bash scripts/ct-asm-check.sh --target aarch64-unknown-linux-gnu
+
+  extra-vectors:
+    name: Extra vectors (Wycheproof + CCTV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Run Wycheproof & CCTV ML-KEM vectors
+        env:
+          RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
+        run: cargo test --locked -p kyberlib --test test_extra_vectors
