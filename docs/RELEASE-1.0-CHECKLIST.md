@@ -16,7 +16,7 @@ whenever an item changes.
 |---|-----------|-------------------|---------------------|
 | 1 | NIST ACVP vectors pass for ML-KEM-512, -768 and -1024 | `make acvp` (`crates/kyberlib/tests/test_acvp.rs`), in CI | Met: 180/180 |
 | 2 | dudect shows no leakage in decapsulation | `cargo xtask dudect full` on a quiet, pinned machine (`docs/BENCHMARKS.md`) | Not met: no full run recorded for the current code |
-| 3 | Full Miri sweep clean, including the big-endian target | `.github/workflows/miri-weekly.yml` (`scripts/miri.sh full`) | Pending confirmation: failed on `3c1fa74` (`insta` in `test_snapshots`), fixed in `#256`; awaiting scheduled run on `main` |
+| 3 | Full Miri sweep clean, including the big-endian target | `.github/workflows/miri-weekly.yml` (`scripts/miri.sh full`) | Met: clean full sweep on 2026-12-04 ([run 47419226342](https://github.com/sebastienrousseau/kyberlib/actions/runs/47419226342)); must stay clean |
 | 4 | Fuzzing soak without crashes for 4 consecutive weeks | `.github/workflows/fuzz-nightly.yml` + `fuzz-smoke` | In progress: seed corpus and nightly soak workflow added in `feat/v0.0.19`; 4-week soak pending |
 | 5 | cargo-vet clean with no exemptions for kyberlib's own dependencies | `cargo vet`; `supply-chain/config.toml` | Not met: exemptions remain for `criterion` 0.5.1 and `serde` 1.0.229 |
 | 6 | Third-party audit findings resolved and re-verified | Published report under `docs/audits/` | Not met: audit not started (RFP ready: `docs/audits/RFP-v1.0.md`) |
