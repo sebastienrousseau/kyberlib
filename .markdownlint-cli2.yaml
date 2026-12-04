@@ -7,7 +7,7 @@ config:
   MD013: false
   # README-TEMPLATE.md fixes an HTML header (centred logo, title, badges).
   MD033:
-    allowed_elements: [a, br, h1, img, p, u8]
+    allowed_elements: [a, br, code, em, h1, img, p, u8]
   # Line 1 of every file is its SPDX licence comment, by the README
   # standard, so the first line is never the heading.
   MD041: false
@@ -37,3 +37,4 @@ ignores:
   - "docs/patches/**"
   - "docs/adr/TEMPLATE.md"
   - "crates/kyberlib/tests/**"
+  - "crates/kyberlib/benches/**"
