@@ -17,6 +17,8 @@ config:
   # A changelog repeats "Added", "Changed" and "Fixed" once per release.
   MD024:
     siblings_only: true
+  # Existing docs use both compact and aligned table pipe styles.
+  MD060: false
 globs:
   - "**/*.md"
 ignores:

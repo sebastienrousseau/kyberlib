@@ -16,6 +16,7 @@ if [[ "${1:-}" == "--target" && -n "${2:-}" ]]; then
     TARGET_DIR="target/$2/release/deps"
 fi
 
+cargo clean -p kyberlib --release "${TARGET_FLAG[@]}"
 cargo rustc --release -p kyberlib --lib "${TARGET_FLAG[@]}" -- --emit=asm
 
 ASM_FILE=$(ls -t "${TARGET_DIR}"/kyberlib-*.s 2>/dev/null | head -n 1 || true)

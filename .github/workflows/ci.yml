@@ -553,11 +553,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Build and run workspace examples
         run: |
-          cargo build --examples --workspace --locked
+          cargo build --examples --workspace --features hazmat --locked
           cargo run --locked --example typed_kem
           cargo run --locked --example kem
-          cargo run --locked --example uake
-          cargo run --locked --example ake
+          cargo run --locked --features hazmat --example uake
+          cargo run --locked --features hazmat --example ake
 
   dependency-review:
     name: Dependency review
