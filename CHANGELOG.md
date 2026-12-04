@@ -8,7 +8,7 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
-## [0.0.18] - Unreleased
+## [0.0.18] - 2026-11-27
 
 ### Changed
 
@@ -82,7 +82,7 @@ The first release since 0.0.11: it also ships everything listed under
 
 - `taiki-e/install-action` 2.90.6 to 2.90.8 (#263).
 
-## [0.0.16] - Unreleased
+## [0.0.16] - 2026-11-27 (shipped in 0.0.17)
 
 ### Removed
 
@@ -136,7 +136,7 @@ The first release since 0.0.11: it also ships everything listed under
   next to the 0.2 that `x25519-dalek` 2 uses, and `x25519-dalek` 3
   needs `rand_core` 0.10.
 
-## [0.0.15] - Unreleased
+## [0.0.15] - 2026-11-27 (shipped in 0.0.17)
 
 ### Changed
 
@@ -189,7 +189,7 @@ The first release since 0.0.11: it also ships everything listed under
   the FIPS 203 domain-separation byte. Do not enable it; the port is
   #143.
 
-## [0.0.14] - Unreleased
+## [0.0.14] - 2026-11-27 (shipped in 0.0.17)
 
 ### Added
 
@@ -211,7 +211,7 @@ The first release since 0.0.11: it also ships everything listed under
   `sha2`, so KDF tests take seconds instead of minutes.
 - The audit RFP targets v0.0.14 and adds PBES2 decryption to the scope.
 
-## [0.0.13] - Unreleased
+## [0.0.13] - 2026-11-27 (shipped in 0.0.17)
 
 ### Added
 
@@ -244,7 +244,7 @@ The first release since 0.0.11: it also ships everything listed under
 - The root README's crate table described kyberlib-hybrid as
   unfinished.
 
-## [0.0.12] - Unreleased
+## [0.0.12] - 2026-11-27 (shipped in 0.0.17)
 
 ### Fixed
 

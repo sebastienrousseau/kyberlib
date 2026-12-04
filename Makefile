@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench miri \
-        check-docs check-lock check-complexity \
+        check-docs check-lock check-complexity ct-asm-check \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -126,6 +126,9 @@ check-lock: ## Verify Cargo.lock third-party package count against baseline.
 check-complexity: ## Verify Rust file/function LOC against complexity baseline.
 	python3 scripts/check_complexity.py
 
+ct-asm-check: ## Emit release assembly and verify CT functions have no secret branches.
+	bash scripts/ct-asm-check.sh
+
 # --------------------------------------------------------------- ACVP (phase 2)
 acvp: ## Run NIST ACVP ML-KEM-512/768/1024 vectors (180 cases). Reports pass / fail per group.
 	RUSTFLAGS='--cfg KYBER_SECURITY_PARAMETERat' \
@@ -156,4 +159,4 @@ clean: ## cargo clean.
 	$(CARGO) clean
 
 # --------------------------------------------------------------- CI parity
-ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity ## Run the local CI superset.
+ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity ct-asm-check ## Run the local CI superset.

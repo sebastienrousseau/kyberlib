@@ -72,7 +72,22 @@ def version_errors() -> list[str]:
     }
     if len(set(found.values())) != 1 or None in found.values():
         return [f"version carriers disagree: {found}"]
-    return []
+
+    expected = found["Cargo.toml"]
+    errors: list[str] = []
+    snippet_re = re.compile(r'kyberlib\s*=\s*(?:"([^"]+)"|\{\s*version\s*=\s*"([^"]+)")')
+    for md in [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]:
+        rel = md.relative_to(ROOT)
+        if rel.as_posix() == "docs/kyberlib/migration-from-0.0.6.md":
+            continue
+        for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
+            if line.lstrip().startswith("-kyberlib"):
+                continue
+            for m in snippet_re.finditer(line):
+                ver = m.group(1) or m.group(2)
+                if ver != expected:
+                    errors.append(f"{rel}:{lineno}: snippet pins kyberlib {ver}, expected {expected}")
+    return errors
 
 
 def gh_field_errors() -> list[str]:

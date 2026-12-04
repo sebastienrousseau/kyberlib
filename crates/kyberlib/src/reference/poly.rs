@@ -324,14 +324,14 @@ pub(crate) fn poly_sub(r: &mut Poly, a: &Poly) {
 ///
 /// Arguments:   - poly *r:    output polynomial
 ///  - const [u8] msg: input message (of length KYBER_SYM_BYTES)
+#[inline(never)]
 pub(crate) fn poly_frommsg(r: &mut Poly, msg: &[u8]) {
-    let mut mask;
-    #[allow(clippy::needless_range_loop)]
-    for i in 0..KYBER_N / 8 {
+    let half_q = KYBER_Q.div_ceil(2) as u16;
+    for (i, &byte) in msg.iter().take(KYBER_N / 8).enumerate() {
         for j in 0..8 {
-            mask = ((msg[i] as u16 >> j) & 1).wrapping_neg();
-            r.coeffs[8 * i + j] =
-                (mask & KYBER_Q.div_ceil(2) as u16) as i16;
+            let bit = ((byte as u16 >> j) & 1).wrapping_neg();
+            let mask = super::verify::value_barrier_u16(bit);
+            r.coeffs[8 * i + j] = (mask & half_q) as i16;
         }
     }
 }

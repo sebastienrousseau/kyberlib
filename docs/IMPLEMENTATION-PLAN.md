@@ -1,161 +1,80 @@
-# kyberlib — v0.0.7 enterprise upgrade plan
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau -->
+<!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 
-Living document tracking the work that turned kyberlib from a
-hobbyist-grade CRYSTALS-Kyber wrapper (v0.0.6) into a FIPS 203
-ML-KEM crate suitable for enterprise + CNSA 2.0 deployments. Each
-phase corresponds to a milestone tracked in the `v0.0.7` GitHub
-issue set (`gh issue list --milestone v0.0.7`).
+# kyberlib Implementation Plan
 
-## Status legend
+- **STATUS:** Active (`feat/v0.0.19`)
+- **SCOPE:** The kyberlib workspace (`kyberlib`, `kyberlib-wasm`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `xtask`, `atty-compat`) and the `kyberlib.com` site repository (`kyberlib.github.io`)
+- **OWNER:** Sebastien Rousseau
+- **NEXT REVIEW:** 2026-12-29, or at `v0.0.19` release if sooner
 
-* ✅ Landed
-* 🚧 In progress
-* 📋 Tracked, not started
-* ⏸  Deferred — see linked ADR
+## 1. Status
 
----
+### Status on 2026-12-04
 
-## Phase 0 — Foundation
+`feat/v0.0.19` builds on `v0.0.18` (`920a1a2`) and brings the repository into alignment with `sebastienrousseau/standards` L3: governance/community files (`AGENTS.md`, `DEVELOPMENT.md`, `GOVERNANCE.md`, `SUPPORT.md`, `CITATION.cff`, `KEYS.asc`, `.compliance.yml`, `.pre-commit-config.yaml`, `.devcontainer/`), OpenSSF Scorecard workflow, ClusterFuzzLite, `docs-lint` / `examples` / `dependency-review` CI jobs, `CHANGELOG.md` and `docs/FIPS.md` version fixes, and `WP-K4` constant-time value barriers, `SharedSecret::eq`, and `CT assembly check` CI gate.
 
-* ✅ **#128** Workspace split: `kyberlib` (safe core) + satellite
-  crates `kyberlib-hybrid`, `kyberlib-pkcs8`, `kyberlib-wasm`
-  (`kyberlib-asm` was removed in v0.0.16).
-* ✅ **#137** `#![deny(missing_docs)]` on the safe core; every
-  public item carries `///` documentation.
-* ✅ **#141** Reusable CI workflow pinned by commit SHA;
-  `permissions: contents: read` baseline.
+| MILESTONE | STATE | WORK PACKAGES | WHAT IS LEFT |
+| --- | --- | --- | --- |
+| M1: gates and release truth (`v0.0.19`) | IN PROGRESS | WP-K1, WP-K2 | WP-K1 (add unrequired CI jobs to branch protection; confirm Miri weekly run on `main`) |
+| M2: constant-time evidence (`v0.0.20`) | IN PROGRESS | WP-K4, WP-K3 | WP-K3 (record full `dudect` run on quiet host; update `SECURITY.md` evidence table) |
+| M3: conformance depth, fuzzing, supply chain (`v0.0.21`) | OPEN | WP-K5, WP-K8, WP-K9 | Seed corpus + nightly fuzz soak; Wycheproof/CCTV vectors; clear `cargo-vet` exemptions; benchmark baseline |
+| M4: site and governance (`v0.0.22`) | IN PROGRESS | WP-K6, WP-K7 | Refresh `docs/RELEASE-1.0-CHECKLIST.md`; update `kyberlib.github.io` (`kyberlib.com`) |
+| M5: audit, satellites, backends | BLOCKED | WP-K10 to WP-K13 | Owner decisions D1 to D5 |
 
-## Phase 1 — Safety architecture
+### Earlier status
 
-* ✅ **#143** No `unsafe` in the core. The AVX2 backend never compiled;
-  v0.0.16 removed it with `kyberlib-asm`, and `forbid(unsafe_code)` now
-  holds in every build ([ADR 0009][adr0009], superseding
-  [ADR 0002][adr0002]). SIMD is planned through libcrux (#171).
-* ✅ **#144** `kyberlib-wasm` split out — the safe core has no
-  `wasm-bindgen` dependency.
+- **2026-11-29**: Initial v1 plan drafted at `920a1a2` (`v0.0.18`); category average 5.9/10 across 13 categories; ACVP 180/180 passing.
+- **2026-11-07**: `docs/RELEASE-1.0-CHECKLIST.md` recorded ACVP 180/180 and a clean Miri full sweep (`run 42360566277`).
 
-## Phase 2 — FIPS 203 spec migration
+## 2. Decisions
 
-* ✅ **#149** KyberSlash audit (ADR 0003). Every secret-dependent
-  `/` or `%` against `KYBER_Q = 3329` replaced by Barrett-style
-  multiply-and-shift, inherited from pq-crystals upstream.
-  Regression gate: `scripts/kyberslash-guard.sh`.
-* ✅ Spec migration commits `417595a` / `27e4b6b` / `b0f3bfb` —
-  domain-separator byte in `G(d ‖ K)`, removal of pre-FO `m' = H(m)`,
-  removal of post-KDF wrap.
+### Open
 
-## Phase 3 — Typed-state API + multi-parameter-set
+| ID | QUESTION | OPTIONS | RECOMMENDATION | BLOCKS |
+| --- | --- | --- | --- | --- |
+| D1 | Fund and schedule the third-party audit now, or after M2? | A: issue RFP now; B: after M2 closes CT evidence gaps; C: stay labelled unaudited | B | WP-K10 |
+| D2 | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` before the audit? | A: publish now; B: keep `publish = false` until audit | B unless a named user asks | WP-K11 |
+| D3 | When to adopt `libcrux-ml-kem` (`#171`) and NEON (`#172`)? | A: now; B: after eprint 2026/192 fixes; C: drop | B with dated recheck | WP-K12 |
+| D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 is decided | WP-K10 |
+| D5 | Keep `kyberlib-cose` (`#169`) and RustCrypto `kem` traits (`#155`)? | A: keep both; B: keep `#155`, drop `#169`; C: drop both | B | WP-K13 |
 
-The "multi-day refactor" — turn the cfg-gated single-parameter
-backend into a generic-over-`MlKemParams` library where all three
-parameter sets coexist in one build.
+### Made
 
-* ✅ **Phase 3a** Foundation (`a77b94b`). `MlKemParams` trait + impls
-  for the three markers. 10 unit tests.
-* ✅ **Phase 3b** First algorithm port (`839a831`).
-  `polyvec_compress_generic<P>`, byte-validated against existing.
-* ✅ **Phase 3b** 11 more primitive ports (`9261088`).
-  polyvec / poly / cbd surface fully generic; 29 byte-equality tests.
-* ✅ **Phase 3c** Composition layer (`3ac681a`, `051cff9`).
-  `gen_matrix`, `indcpa_keypair`, `indcpa_enc`, `indcpa_dec`,
-  `kem_keypair`, `kem_enc`, `kem_dec` all generic over `P`.
-* ✅ **Phase 3d** Generic noise sampling (`3819f7a`). Closes the
-  last cfg-gated call site in the generic pipeline.
-* ✅ **Phase 3e** Public `KemCore` API rewire (`eabbc6d`). All three
-  `MlKem*::generate` paths route through the generic pipeline.
-* ✅ **Phase 3g** ACVP harness across all three sets (`67357c0`).
-  **180 / 180 NIST vectors green.**
-* ⏸  **Phase 3f** Drop the `kyber*` mutual-exclusion `compile_error!`.
-  Optional follow-up — the legacy `crate::api` free-function surface
-  still selects one parameter set per build; the typed `MlKem*`
-  surface is multi-param without the change.
+| ID | DECISION | DATE | EFFECT |
+| --- | --- | --- | --- |
+| D6 | No CMVP submission; certified use goes through `aws-lc-rs` `fips` backend (ADR 0007) | 2026-11-07 | Certification stays a ceiling for pure Rust |
+| D7 | Remove AVX2 backend and `kyberlib-asm` (ADR 0009) | 2026-11-25 | Pure Rust `#![forbid(unsafe_code)]` core |
+| D8 | Move `Uake` / `Ake` to `hazmat` (ADR 0008, `#156`) | 2026-11-07 | Complete |
+| D9 | Drop `kyber512` / `kyber768` / `kyber1024` features (`#158`) | 2026-11-27 | Parameter set is a type |
+| D10 | Approve `kem`, `coset`, and `libcrux-ml-kem` as future dependencies (`docs/DEPENDENCIES.md`) | 2026-11-27 | Pre-approved for WP-K12 / WP-K13 |
 
-## Phase 4 — Security tooling
+## 3. Work packages
 
-* ✅ **#161 gating condition** dudect harness wired
-  (`crates/kyberlib/benches/dudect.rs`). Two CT-leak benches
-  (`decap_valid_vs_invalid_ct`, `decap_real_pairs`) pass at ±10σ
-  under 10k samples.
-* ✅ **#149-followup** KyberSlash regression gate in CI
-  (`bash scripts/kyberslash-guard.sh`).
-* ✅ Miri focused suite (`scripts/miri.sh focused`) in CI;
-  full + big-endian sweep available via `scripts/miri.sh full`.
-* ✅ Fuzz smoke (`fuzz/fuzz_targets/*`) — four libfuzzer targets,
-  10-second compile-only run on every PR.
+### Milestone M1 (`v0.0.19`): gates and release truth
 
-## Phase 5 — Audit deliverables
+- **WP-K1**: Require the 10 unrequired CI jobs in `main` branch protection (`NIST ACVP vectors`, `FIPS backend (aws-lc-rs)`, `cargo-vet`, `MSRV (Rust 1.89)`, `REUSE 3.3 lint`, `hazmat`, `pkcs8 all-features`, `hybrid all-features`, `#[non_exhaustive] guard`, `90s-fixslice`), dispatch `miri-weekly.yml`, and update `docs/RELEASE-1.0-CHECKLIST.md` row 3 once green.
+- **WP-K2**: Add `.github/workflows/scorecard.yml`, date `0.0.18` in `CHANGELOG.md`, update `docs/FIPS.md` version pin, and enforce doc version checks in `scripts/check_docs.py`. *(Done in `feat/v0.0.19`)*
 
-Each audit landed as a multi-commit bundle, all 7 audit areas:
+### Milestone M2 (`v0.0.20`): constant-time evidence
 
-1. ✅ **Cargo / workspace hygiene** (`267b114`) — `rand` runtime-dep
-   removal, FIPS-203 description, `dep:` syntax, drop no-op
-   features, workspace lints.
-2. ✅ **Public API** (`267b114` + follow-ups) — `Hash` on
-   `KyberLibError`, intra-doc links, closed doctest fences,
-   `MlKem768::ALGORITHM_ID` naming consistency. Larger refactors
-   (`thiserror`, `subtle::ConstantTimeEq`, `Uake::eska` privatisation)
-   documented as separate-PR work.
-3. ✅ **DevSecOps / CI** (`267b114` + `5b651b5` …) — explicit
-   in-repo lint job, `--locked` everywhere, bumped actions/checkout
-   to v4.2.2, codified pedantic clippy cohort thresholds.
-4. ✅ **SDET / testing** (`267b114`) — 6 proptest properties,
-   insta snapshot redaction gate, cargo-llvm-cov coverage gate,
-   dedicated `coverage` CI job.
-5. ✅ **Performance / release** (`735d2a6`) — tarball trimmed
-   1.9 MiB → 475 KiB (−75%) by tightening the `include` glob;
-   `criterion::black_box` everywhere; wire all 8 bench targets.
-6. ✅ **Rustdoc** (`56ce50d`) — refresh crate + module docs to
-   FIPS 203 ML-KEM branding, intra-doc links everywhere, `//!`
-   blocks on the 5 previously-undocumented modules.
-7. ✅ **Performance / release** (`735d2a6`) — already counted under
-   audit #5.
+- **WP-K4**: Add `value_barrier_u8/u16/u32` (`core::hint::black_box`) to `poly_frommsg`, `cmov`, and `verify`; implement `SharedSecret::eq` via `verify`; add `scripts/ct-asm-check.sh` and `CT assembly check` CI job. *(Done in `feat/v0.0.19`)*
+- **WP-K3**: Run `cargo xtask dudect full` on a quiet pinned host, commit report under `docs/audits/dudect/<version>.md`, and update `SECURITY.md` CT claims with evidence links and labels (`measured`, `reviewed`, `inferred`).
 
-## Phase 6 — Release infrastructure
+### Milestone M3 (`v0.0.21`): conformance depth, fuzzing, supply chain
 
-* ✅ **Tag-driven release** via `.github/workflows/release.yml`.
-  SLSA L3 build provenance (Rekor transparency log), cosign keyless
-  blob signing (Fulcio + Rekor), CycloneDX 1.6 CBOM via
-  `scripts/cbom.sh`.
-* ✅ Verification recipe documented in `release.yml` header.
-* 📋 **#173 follow-up** — attach the CBOM to every GitHub Release
-  alongside the `.crate` file + cosign bundle.
+- **WP-K5**: Commit seed corpus in `fuzz/corpus/`, remove `continue-on-error: true` from `fuzz-smoke`, and add `.github/workflows/fuzz-nightly.yml`.
+- **WP-K8**: Vendor Wycheproof ML-KEM and C2SP CCTV vectors (`tests/test_extra_vectors.rs`, `Extra vectors` CI job) and run or remove `test_kat.rs`.
+- **WP-K9**: Clear remaining `criterion` and `serde` exemptions in `supply-chain/config.toml` and record a fresh benchmark baseline in `docs/BENCHMARKS.md`.
 
-## Phase 7 — Layout consistency (THIS commit)
+### Milestone M4 (`v0.0.22`): site and governance
 
-Bring the repo layout into line with the noyalib reference for
-consistency across the contributor's Rust projects.
+- **WP-K6**: Refresh `docs/IMPLEMENTATION-PLAN.md` and `docs/RELEASE-1.0-CHECKLIST.md`; add missing root governance/community files. *(Governance files and plan refresh done in `feat/v0.0.19`; `RELEASE-1.0-CHECKLIST.md` refresh remaining)*
+- **WP-K7**: Update `kyberlib.github.io` (`kyberlib.com`): merge/close PR #7, remove removed-AVX2 references, update changelog to `0.0.18+`, and add scheduled site-vs-release version check.
 
-* ✅ Phase 7.1 universal hygiene — `.editorconfig`,
-  `.gitattributes`, root-level `LICENSE-APACHE` / `LICENSE-MIT`,
-  `LICENSES/` dir, rename `rustfmt.toml` → `.rustfmt.toml`.
-* ✅ Phase 7.2 project documentation (this file +
-  `GETTING_STARTED.md` + `GLOSSARY.md`).
-* ✅ Phase 7.3 per-crate consistency — `LICENSE-APACHE` /
-  `LICENSE-MIT` / `docs/` / `examples/` / `tests/` / `benches/` on
-  every workspace member.
-* ✅ Phase 7.4 `xtask/` workspace member — Rust-native task runner
-  wrapping `scripts/*.sh` invocations.
+### Milestone M5 (later): audit, satellites, backends
 
-## Out of scope for v0.0.7
-
-The following items are tracked but deferred to v0.1 or beyond:
-
-* **#170** `fips` Cargo feature delegating to `aws-lc-rs`. The
-  CMVP validation path. Requires upstream FIPS-validated ML-KEM
-  binding; aws-lc-fips 3.0 ships ML-KEM but the binding is
-  in-progress.
-* **#171** `verified` Cargo feature delegating to `libcrux-ml-kem`.
-  F* + hax-verified backend. Symbolic Software's eprint 2026/192
-  found three bugs in libcrux's verified surface; we're tracking
-  remediation before adopting.
-
-## How to update this file
-
-When a phase lands, flip its ✅ marker and add the commit hash. When
-a new phase is planned, append below the last completed phase with a
-📋 marker. Keep the audit-deliverable section (Phase 5) sorted by
-its issue number; the work-in-progress section (Phases 3–4) sorted
-chronologically.
-
-[adr0002]: docs/adr/0002-asm-quarantine.md
-[adr0009]: docs/adr/0009-remove-avx2-backend.md
+- **WP-K10**: Third-party audit (blocked on D1).
+- **WP-K11**: Publish `kyberlib-hybrid` and `kyberlib-pkcs8` (blocked on D2).
+- **WP-K12**: `verified` backend + NEON via `libcrux-ml-kem` (`#171`, `#172`, blocked on D3).
+- **WP-K13**: RustCrypto `kem` traits (`#155`) and `kyberlib-cose` (`#169`, blocked on D5).

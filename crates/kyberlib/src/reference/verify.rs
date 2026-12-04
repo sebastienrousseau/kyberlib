@@ -1,3 +1,22 @@
+/// Optimisation barrier preventing the compiler from recovering the
+/// branch structure of a secret-dependent mask (Clangover mitigation).
+#[inline]
+pub(crate) fn value_barrier_u8(x: u8) -> u8 {
+    core::hint::black_box(x)
+}
+
+/// Optimisation barrier for 16-bit secret-dependent masks.
+#[inline]
+pub(crate) fn value_barrier_u16(x: u16) -> u16 {
+    core::hint::black_box(x)
+}
+
+/// Optimisation barrier for 64-bit secret-dependent accumulators.
+#[inline]
+pub(crate) fn value_barrier_u64(x: u64) -> u64 {
+    core::hint::black_box(x)
+}
+
 /// Name:  verify
 ///
 /// Description: Compare two arrays for equality in constant time.
@@ -7,12 +26,13 @@
 ///  size_t len:   length of the byte arrays
 ///
 /// Returns 0 if the byte arrays are equal, 1 otherwise
+#[inline(never)]
 pub(crate) fn verify(a: &[u8], b: &[u8], len: usize) -> u8 {
     let mut r = 0u64;
     for i in 0..len {
         r |= (a[i] ^ b[i]) as u64;
     }
-    r = r.wrapping_neg() >> 63;
+    r = value_barrier_u64(r).wrapping_neg() >> 63;
     r as u8
 }
 
@@ -27,8 +47,9 @@ pub(crate) fn verify(a: &[u8], b: &[u8], len: usize) -> u8 {
 ///  const [u8] x: input byte array
 ///  size_t len:   Amount of bytes to be copied
 ///  [u8]  b:  Condition bit; has to be in {0,1}
+#[inline(never)]
 pub(crate) fn cmov(r: &mut [u8], x: &[u8], len: usize, mut b: u8) {
-    b = b.wrapping_neg();
+    b = value_barrier_u8(b.wrapping_neg());
     for i in 0..len {
         r[i] ^= b & (x[i] ^ r[i]);
     }
