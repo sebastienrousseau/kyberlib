@@ -506,10 +506,9 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   fuzz-smoke:
-    name: Fuzz smoke (10s)
+    name: Fuzz smoke (60s)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    continue-on-error: true   # Soft gate until corpus is seeded; tighten later.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
@@ -518,9 +517,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --locked
-      - name: 10-second smoke against fuzz_decap
+      - name: Replay corpus and fuzz_decap for 60s
         working-directory: fuzz
-        run: cargo +nightly fuzz run fuzz_decap -- -runs=0 -max_total_time=10
+        run: cargo +nightly fuzz run fuzz_decap -- -max_total_time=60
 
   docs-lint:
     name: Docs & compliance lint
