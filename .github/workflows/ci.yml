@@ -293,16 +293,15 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Toolchain versions
         run: cmake --version && go version && cc --version
-      - name: Avoid syn 3.0 for bindgen 0.73 in aws-lc-fips-sys
-        run: |
-          cargo update -p serde --precise 1.0.228
-          cargo update -p clap@4.6.9 --precise 4.5.20
+      # Cargo.lock pins bindgen (via aws-lc-fips-sys) to syn 2: bindgen
+      # 0.73 accepts syn 2 or 3, but its prettyplease 0.2 only speaks syn 2,
+      # so a `cargo update` that moves bindgen to syn 3 breaks this build.
       - name: Test kyberlib on the FIPS backend
-        run: cargo test -p kyberlib --features fips
+        run: cargo test --locked -p kyberlib --features fips
       - name: Test kyberlib-hybrid on the FIPS backend
-        run: cargo test -p kyberlib-hybrid --all-features --features kyberlib/fips
+        run: cargo test --locked -p kyberlib-hybrid --all-features --features kyberlib/fips
       - name: Clippy with fips
-        run: cargo clippy -p kyberlib --all-targets --features fips -- -D warnings
+        run: cargo clippy --locked -p kyberlib --all-targets --features fips -- -D warnings
 
   cargo-deny:
     name: cargo-deny
@@ -589,7 +588,7 @@ jobs:
         run: bash scripts/ct-asm-check.sh --target aarch64-unknown-linux-gnu
 
   extra-vectors:
-    name: Extra vectors (Wycheproof + CCTV)
+    name: Extra vectors (Wycheproof)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -597,7 +596,7 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: Run Wycheproof & CCTV ML-KEM vectors
+      - name: Run Wycheproof ML-KEM vectors
         env:
           RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
         run: cargo test --locked -p kyberlib --test test_extra_vectors
