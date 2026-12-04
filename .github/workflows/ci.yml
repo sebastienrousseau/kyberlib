@@ -293,12 +293,16 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Toolchain versions
         run: cmake --version && go version && cc --version
+      - name: Avoid syn 3.0 for bindgen 0.73 in aws-lc-fips-sys
+        run: |
+          cargo update -p serde --precise 1.0.228
+          cargo update -p clap@4.6.9 --precise 4.5.20
       - name: Test kyberlib on the FIPS backend
-        run: cargo test --locked -p kyberlib --features fips
+        run: cargo test -p kyberlib --features fips
       - name: Test kyberlib-hybrid on the FIPS backend
-        run: cargo test --locked -p kyberlib-hybrid --all-features --features kyberlib/fips
+        run: cargo test -p kyberlib-hybrid --all-features --features kyberlib/fips
       - name: Clippy with fips
-        run: cargo clippy --locked -p kyberlib --all-targets --features fips -- -D warnings
+        run: cargo clippy -p kyberlib --all-targets --features fips -- -D warnings
 
   cargo-deny:
     name: cargo-deny
