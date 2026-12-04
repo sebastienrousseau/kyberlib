@@ -5,11 +5,19 @@
 
 #![no_main]
 use kyberlib::MlKem768;
-use kyberlib_pkcs8::{DecodePrivateKey, DecodePublicKey, PrivateKey, PublicKey};
+use kyberlib_pkcs8::{
+    DecodePrivateKey, DecodePublicKey, DecryptLimits, PrivateKey, PublicKey,
+};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let _ = PrivateKey::<MlKem768>::from_pkcs8_der(data);
     let _ = PublicKey::<MlKem768>::from_public_key_der(data);
-    let _ = PrivateKey::<MlKem768>::decrypt_pkcs8_der(data, b"fuzz");
+    // Tight KDF limits: the defaults (10M PBKDF2 rounds, 256 MiB scrypt)
+    // let one input cost seconds, which libFuzzer reports as a timeout.
+    let limits = DecryptLimits::default()
+        .with_max_pbkdf2_iterations(1_000)
+        .with_max_scrypt_memory(1 << 20)
+        .with_max_scrypt_parallelization(1);
+    let _ = PrivateKey::<MlKem768>::decrypt_pkcs8_der_with_limits(data, b"fuzz", &limits);
 });

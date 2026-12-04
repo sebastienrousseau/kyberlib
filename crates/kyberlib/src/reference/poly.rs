@@ -327,7 +327,7 @@ pub(crate) fn poly_sub(r: &mut Poly, a: &Poly) {
 #[inline(never)]
 pub(crate) fn poly_frommsg(r: &mut Poly, msg: &[u8]) {
     let half_q = KYBER_Q.div_ceil(2) as u16;
-    for (i, &byte) in msg.iter().take(KYBER_N / 8).enumerate() {
+    for (i, &byte) in msg[..KYBER_N / 8].iter().enumerate() {
         for j in 0..8 {
             let bit = ((byte as u16 >> j) & 1).wrapping_neg();
             let mask = super::verify::value_barrier_u16(bit);
