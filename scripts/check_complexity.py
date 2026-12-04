@@ -51,7 +51,15 @@ def measure_rust_files() -> dict[str, dict[str, int]]:
                 i += 1
             length = i - start + 1
             if found_brace and length > MAX_FN_LOC:
-                fn_over[f"{name}@L{start + 1}"] = length
+                # Key by name, not line number, so edits above a function
+                # do not turn it into a "new" offender. Repeated names in
+                # one file (e.g. per-cfg variants) get a #n suffix.
+                key = name
+                n = 2
+                while key in fn_over:
+                    key = f"{name}#{n}"
+                    n += 1
+                fn_over[key] = length
             i += 1
 
         if file_over or fn_over:

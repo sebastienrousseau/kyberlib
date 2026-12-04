@@ -3,17 +3,15 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # WP-K4 constant-time assembly check: emit release assembly for `kyberlib` and
-# verify that `poly_frommsg`, `cmov`, and `verify` contain no unexpected
-# conditional branches or conditional-select instructions beyond their public
-# slice-length / loop-counter bounds.
+# verify that `poly_frommsg`, `cmov`, and `verify` contain no more conditional
+# branches than their public slice-length / loop-counter bounds need.
+# Conditional moves (cmov/csel) are not counted: their timing is data-independent.
 
 set -euo pipefail
 
 TARGET_FLAG=()
-TARGET_DIR="target/ct-asm/release/deps"
 if [[ "${1:-}" == "--target" && -n "${2:-}" ]]; then
     TARGET_FLAG=(--target "$2")
-    TARGET_DIR="target/ct-asm/$2/release/deps"
 fi
 
 rm -rf target/ct-asm

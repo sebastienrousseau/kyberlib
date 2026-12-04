@@ -36,9 +36,14 @@ def _changelog_bullets(version: str) -> list[str]:
             continue
         if in_section and line.startswith("## ["):
             break
-        if in_section and line.startswith("- "):
-            clean = line[2:].replace("\u2014", "-").strip()
-            bullets.append(f"* {clean}")
+        if not in_section:
+            continue
+        if line.startswith("- "):
+            bullets.append(line[2:].strip())
+        elif bullets and line.startswith("  ") and line.strip():
+            # Wrapped continuation of the previous bullet.
+            bullets[-1] += " " + line.strip()
+    bullets = [f"* {b.replace(chr(0x2014), '-')}" for b in bullets]
     return bullets[:4]
 
 
@@ -51,9 +56,10 @@ def main() -> int:
     curr_tag = f"v{version}"
     prev_tag = _prev_tag(curr_tag)
 
-    bullets = _changelog_bullets(version) or [
-        f"* **Release {version}**: Published kyberlib {version} crates, SBOM, CBOM, and provenance attestations."
-    ]
+    bullets = _changelog_bullets(version)
+    if not bullets:
+        print(f"::error::CHANGELOG.md has no bullets under ## [{version}]", file=sys.stderr)
+        return 1
     sums = sums_path.read_text(encoding="utf-8").strip() if sums_path.is_file() else ""
 
     parts = [
