@@ -100,8 +100,47 @@ def gh_field_errors() -> list[str]:
     return errors
 
 
+def security_evidence_errors() -> list[str]:
+    """Verify every row in SECURITY.md Constant-time Guarantees has an evidence link and label."""
+    errors = []
+    in_ct = False
+    in_table = False
+    valid_labels = {"`measured`", "`reviewed`", "`inferred`"}
+    for lineno, line in enumerate(_read("SECURITY.md").splitlines(), 1):
+        if line.startswith("## Constant-time Guarantees"):
+            in_ct = True
+            continue
+        if in_ct and line.startswith("## "):
+            break
+        if not in_ct:
+            continue
+        if line.startswith("| Claim |"):
+            in_table = True
+            continue
+        if in_table and line.startswith("|---"):
+            continue
+        if in_table and line.startswith("|"):
+            cols = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+            if len(cols) != 3:
+                errors.append(f"SECURITY.md:{lineno}: expected 3 columns in CT table, got {len(cols)}")
+                continue
+            if "](" not in cols[1]:
+                errors.append(f"SECURITY.md:{lineno}: CT row missing evidence link: {cols[0]}")
+            if cols[2] not in valid_labels:
+                errors.append(f"SECURITY.md:{lineno}: CT row label {cols[2]!r} not in {sorted(valid_labels)}")
+        elif in_table and not line.strip():
+            in_table = False
+    return errors
+
+
 def main() -> int:
-    errors = readme_errors() + template_errors() + version_errors() + gh_field_errors()
+    errors = (
+        readme_errors()
+        + template_errors()
+        + version_errors()
+        + gh_field_errors()
+        + security_evidence_errors()
+    )
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)
