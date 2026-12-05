@@ -93,22 +93,23 @@ a commit GitHub cannot verify cannot be merged.
 Before opening a PR, your branch must pass:
 
 ```sh
-cargo +1.89.0 build --all-features
-cargo test --all-features
-cargo test --no-default-features --features kyber768
-cargo fmt --all -- --check
-cargo clippy --all-features -- -D warnings
-cargo doc --no-deps --all-features              # rustdoc must be clean
-cargo deny check                                 # licenses, advisories, sources
+make ci            # fmt, clippy, tests per feature set, MSRV, deny, vet, docs
+make acvp          # the 180 NIST ACVP ML-KEM vectors
+make check-docs    # README, PR template and version carriers
 ```
 
-For changes that touch crypto paths (`src/reference/`,
-`src/symmetric.rs`, `src/kem.rs`), additionally:
+`make ci` runs every feature set CI runs except `fips`, which needs
+CMake, Go and a C compiler (`cargo test -p kyberlib --features fips`).
+New or changed behaviour needs a test in the same pull request, one
+seen to fail without the change.
+
+For changes that touch crypto paths (`crates/kyberlib/src/reference/`,
+`crates/kyberlib/src/symmetric.rs`, `crates/kyberlib/src/kem.rs`),
+additionally:
 
 ```sh
-RUSTFLAGS="--cfg KYBER_SECURITY_PARAMETERat" cargo test -p kyberlib --test test_acvp
-cargo +nightly miri test --lib                  # focused subset
-cargo fuzz run fuzz_decap -- -runs=1000000      # 1M iterations smoke
+make miri                                   # focused Miri subset
+make fuzz FUZZ_TARGET=fuzz_decap RUNS=1000000
 ```
 
 Open the PR with:
