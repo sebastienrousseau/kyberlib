@@ -56,9 +56,7 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 | --- | --- | --- | --- | --- |
 | D1 | Fund and schedule the third-party audit now, or after M2? | A: issue RFP now; B: after M2 closes CT evidence gaps; C: stay labelled unaudited | B | WP-K10 |
 | D2 | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` before the audit? | A: publish now; B: keep `publish = false` until audit | B unless a named user asks | WP-K11 |
-| D3 | When to adopt `libcrux-ml-kem` (`#171`) and NEON (`#172`)? | A: now; B: after eprint 2026/192 fixes; C: drop | B with dated recheck | WP-K12 |
 | D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 is decided | WP-K10 |
-| D5 | Keep `kyberlib-cose` (`#169`) and RustCrypto `kem` traits (`#155`)? | A: keep both; B: keep `#155`, drop `#169`; C: drop both | B | WP-K13 |
 
 ### Made
 
@@ -71,6 +69,8 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 | D10 | Approve `kem`, `coset`, and `libcrux-ml-kem` as future dependencies (`docs/DEPENDENCIES.md`) | 2026-11-27 | Pre-approved for WP-K12 / WP-K13 |
 | D12 | `cargo vet`: trust `serde` by dtolnay (already trusted for `serde_derive` and `serde_json`); keep the dev-only `criterion` 0.5.1 exemption rather than audit 15k lines | 2026-12-05 | `7e1e464`; one exemption left |
 | D11 | Constant-time compare for `kyberlib-hybrid`: a `#[doc(hidden)]` `kyberlib::ct` module, no `subtle` | 2026-12-05 | WP-K14 done with no new dependency |
+| D3 | B: adopt `libcrux-ml-kem` only after the eprint 2026/192 fixes; `#171` closed, `#172` closed as obsolete (`kyberlib-asm` gone, ADR 0009) | 2026-12-05 | WP-K12 deferred; recheck 2027-03-01 |
+| D5 | B: keep the RustCrypto `kem` traits (`#155`), drop `kyberlib-cose` (`#169`, closed); `kem` 0.3.0 and `hybrid-array` approved by name | 2026-12-05 | WP-K13: `kem-traits` feature on `feat/v0.0.21` |
 
 ## 3. Work packages
 
@@ -102,8 +102,8 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 
 - **WP-K10**: Third-party audit (blocked on D1).
 - **WP-K11**: Publish `kyberlib-hybrid` and `kyberlib-pkcs8` (blocked on D2).
-- **WP-K12**: `verified` backend + NEON via `libcrux-ml-kem` (`#171`, `#172`, blocked on D3).
-- **WP-K13**: RustCrypto `kem` traits (`#155`) and `kyberlib-cose` (`#169`, blocked on D5).
+- **WP-K12**: `verified` backend + NEON via `libcrux-ml-kem` (deferred by D3; `#171` and `#172` closed; recheck 2027-03-01).
+- **WP-K13**: RustCrypto `kem` traits (`#155`): the `kem-traits` feature, on `feat/v0.0.21`. `kyberlib-cose` (`#169`) dropped by D5.
 
 ## 4. Findings added in v2
 

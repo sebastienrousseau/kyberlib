@@ -240,6 +240,12 @@ jobs:
         run: cargo test --locked -p kyberlib --features hazmat
       - name: Clippy kyberlib with hazmat
         run: cargo clippy --locked -p kyberlib --all-targets --features hazmat -- -D warnings
+      - name: Test kyberlib with the RustCrypto kem traits
+        run: |
+          cargo test --locked -p kyberlib --features kem-traits
+          cargo check --locked -p kyberlib --lib --no-default-features --features kem-traits
+      - name: Clippy kyberlib with the RustCrypto kem traits
+        run: cargo clippy --locked -p kyberlib --all-targets --features kem-traits -- -D warnings
       - name: Run the Uake / Ake examples
         run: |
           cargo run --locked -p kyberlib --example uake --features hazmat
@@ -297,7 +303,7 @@ jobs:
       # 0.73 accepts syn 2 or 3, but its prettyplease 0.2 only speaks syn 2,
       # so a `cargo update` that moves bindgen to syn 3 breaks this build.
       - name: Test kyberlib on the FIPS backend
-        run: cargo test --locked -p kyberlib --features fips
+        run: cargo test --locked -p kyberlib --features fips,kem-traits
       - name: Test kyberlib-hybrid on the FIPS backend
         run: cargo test --locked -p kyberlib-hybrid --all-features --features kyberlib/fips
       - name: Clippy with fips

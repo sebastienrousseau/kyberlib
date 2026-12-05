@@ -1047,6 +1047,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kem"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01737161ba802849cfd486b5bd209d38ba4943494c249a8126005170c7621edd"
+dependencies = [
+ "crypto-common",
+ "rand_core 0.10.1",
+]
+
+[[package]]
 name = "kyberlib"
 version = "0.0.20"
 dependencies = [
@@ -1055,7 +1065,9 @@ dependencies = [
  "criterion",
  "ctr",
  "dudect-bencher",
+ "hybrid-array",
  "insta",
+ "kem",
  "proptest",
  "rand 0.8.6",
  "rand_chacha 0.3.1",

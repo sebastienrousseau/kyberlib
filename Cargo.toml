@@ -52,6 +52,13 @@ aws-lc-rs        = { version = "1.19.0", default-features = false, features = ["
 wasm-bindgen     = { version = "0.2.122", default-features = false }
 wasm-bindgen-test = { version = "0.3.50" }
 zeroize          = { version = "1.8.2",  default-features = false }
+# RustCrypto KEM traits (kyberlib `kem-traits` feature, #155). Approved
+# by the maintainer by name on 2026-12-05 (decision D5 = B). Renamed to
+# avoid a clash with kyberlib's own `kem` module.
+rustcrypto-kem   = { package = "kem", version = "0.3.0", default-features = false }
+# The ML-KEM array sizes (1088, 1184, 1568) for `kem-traits` live behind
+# `extra-sizes`. Already in the graph through `kem`; approved 2026-12-05.
+hybrid-array     = { version = "0.4.13", default-features = false, features = ["extra-sizes"] }
 criterion        = { version = "0.5.1" }
 serde            = { version = "1.0",   default-features = false, features = ["derive"] }
 serde_json       = { version = "1.0",   default-features = false, features = ["alloc"] }

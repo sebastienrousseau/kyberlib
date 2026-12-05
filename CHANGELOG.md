@@ -10,6 +10,19 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Added
+
+- The `kem-traits` feature implements the RustCrypto `kem` 0.3 traits
+  (`Kem`, `Encapsulate`, `Decapsulate`, `Generate`, `FromSeed`) for
+  `MlKem512`, `MlKem768` and `MlKem1024`, in `kyberlib::kem_traits`
+  (#155). This lets kyberlib work with HPKE crates and other code
+  written against those traits. Its `EncapsulationKey` can only be
+  imported through the FIPS 203 §7.2 modulus check, and it runs the same
+  code as the typed API, including the `fips` backend. New dependencies:
+  `kem` 0.3.0 and `hybrid-array` (already in the graph), both approved
+  by name and both optional. The parameter-set markers now also derive
+  `Default`, `PartialOrd` and `Ord`.
+
 ### Changed
 
 - GitHub release notes follow the standards layout. The highlights are

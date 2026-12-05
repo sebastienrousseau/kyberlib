@@ -397,7 +397,8 @@ application needs.
 | `zeroize`          |   | — | **Legacy / Compat (no-op):** retained for v0.0.6 compatibility — `ZeroizeOnDrop` is unconditional since v0.0.7. Do not enable. | CHANGELOG |
 | `benchmarking`     |   | — | Re-exports internal `kem` module for the `benches/api.rs` harness. Not for production. | [`benches/api.rs`](benches/api.rs) |
 | `fips`             |   | `aws-lc-rs` | Typed ML-KEM API runs inside the AWS-LC FIPS module (since 0.0.12) | [`docs/FIPS.md`](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/FIPS.md) |
-| `verified`         |   | — | No-op: reserved for a `libcrux-ml-kem` backend, [#171](https://github.com/sebastienrousseau/kyberlib/issues/171) | [SECURITY](../../SECURITY.md) |
+| `kem-traits`       |   | `kem`, `hybrid-array` | RustCrypto `kem` 0.3 traits (`Kem`, `Encapsulate`, `Decapsulate`, `Generate`, `FromSeed`) on `MlKem512`, `MlKem768` and `MlKem1024` (since 0.0.21) | [docs.rs `kem_traits`](https://docs.rs/kyberlib/latest/kyberlib/kem_traits/) |
+| `verified`         |   | — | No-op: reserved for a `libcrux-ml-kem` backend, deferred until the eprint 2026/192 fixes land ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) | [SECURITY](../../SECURITY.md) |
 
 ```toml
 # Example: run ML-KEM inside the AWS-LC FIPS module (needs CMake, Go, a C compiler)

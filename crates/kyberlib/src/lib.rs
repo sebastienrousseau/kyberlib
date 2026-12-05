@@ -225,6 +225,11 @@ pub mod hash;
 /// FIPS 203 ML-KEM type-state API (v0.0.7 — see issue #130).
 pub mod ml_kem;
 
+/// RustCrypto `kem` 0.3 traits for the typed ML-KEM API (#155).
+#[cfg(feature = "kem-traits")]
+#[cfg_attr(docsrs, doc(cfg(feature = "kem-traits")))]
+pub mod kem_traits;
+
 /// Seeded key generation and backend dispatch for the typed API.
 mod backend;
 

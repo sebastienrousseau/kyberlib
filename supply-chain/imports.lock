@@ -1,14 +1,6 @@
 
 # cargo-vet imports lock
 
-[[unpublished.kyberlib]]
-version = "0.0.20"
-audited_as = "0.0.19"
-
-[[unpublished.kyberlib-wasm]]
-version = "0.0.20"
-audited_as = "0.0.19"
-
 [[publisher.aead]]
 version = "0.6.1"
 when = "2026-06-17"
@@ -379,13 +371,18 @@ user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
+[[publisher.kem]]
+version = "0.3.0"
+when = "2026-04-03"
+trusted-publisher = "github:RustCrypto/traits"
+
 [[publisher.kyberlib]]
-version = "0.0.19"
+version = "0.0.20"
 when = "2026-12-05"
 trusted-publisher = "github:sebastienrousseau/kyberlib"
 
 [[publisher.kyberlib-wasm]]
-version = "0.0.19"
+version = "0.0.20"
 when = "2026-12-05"
 trusted-publisher = "github:sebastienrousseau/kyberlib"
 
