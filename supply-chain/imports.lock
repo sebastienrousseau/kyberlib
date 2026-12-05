@@ -1,6 +1,14 @@
 
 # cargo-vet imports lock
 
+[[unpublished.kyberlib]]
+version = "0.0.21"
+audited_as = "0.0.20"
+
+[[unpublished.kyberlib-wasm]]
+version = "0.0.21"
+audited_as = "0.0.20"
+
 [[publisher.aead]]
 version = "0.6.1"
 when = "2026-06-17"

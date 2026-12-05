@@ -67,7 +67,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 ```toml
 [dependencies]
-kyberlib = "0.0.20"
+kyberlib = "0.0.21"
 ```
 
 Or `cargo add kyberlib`.
@@ -78,7 +78,7 @@ parameter-set feature: the parameter set is a type (`MlKem512`, `MlKem768`,
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.20", default-features = false }
+kyberlib = { version = "0.0.21", default-features = false }
 ```
 
 **WebAssembly.** The core crate builds for `wasm32-unknown-unknown`; for
@@ -176,7 +176,7 @@ until the third-party audit.
 | Side channels | KyberSlash-clean arithmetic, enforced by a CI guard | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md)) |
 | Targets | `no_std` with an allocator; `wasm32` | ✓ |
 | Backends | AWS-LC FIPS module via `aws-lc-rs` (`fips` feature) | ✓ ([`docs/FIPS.md`](docs/FIPS.md)) |
-| Backends | libcrux (`verified`), bringing AVX2 and NEON | planned ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
+| Backends | libcrux (`verified`), bringing AVX2 and NEON | deferred until the eprint 2026/192 fixes land, recheck 2027-03-01 ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
 | Hybrids | Three TLS groups and X-Wing, checked against rustls and the draft's vectors | ✓ in `kyberlib-hybrid` |
 | Key files | RFC 9935 PKCS#8 / SPKI / PEM, encrypted PKCS#8, byte-for-byte with OpenSSL 3.5 | ✓ in `kyberlib-pkcs8` |
 | Releases | SLSA build provenance, keyless cosign signature, CycloneDX 1.6 CBOM | ✓ |
@@ -275,7 +275,7 @@ default.
 ```toml
 # Run ML-KEM inside the AWS-LC FIPS module.
 [dependencies]
-kyberlib = { version = "0.0.20", features = ["fips"] }
+kyberlib = { version = "0.0.21", features = ["fips"] }
 ```
 
 ---
@@ -351,13 +351,13 @@ commit; `Cargo.lock` is committed and CI builds `--locked`; commits on
 **Verifying a release.**
 
 ```bash
-gh release download v0.0.20 -R sebastienrousseau/kyberlib \
-  --pattern 'kyberlib-0.0.20.crate*' --pattern SHA256SUMS
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.20.crate
+gh release download v0.0.21 -R sebastienrousseau/kyberlib \
+  --pattern 'kyberlib-0.0.21.crate*' --pattern SHA256SUMS
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.21.crate
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --bundle kyberlib-0.0.20.crate.cosign-bundle.json kyberlib-0.0.20.crate
+  --bundle kyberlib-0.0.21.crate.cosign-bundle.json kyberlib-0.0.21.crate
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 
