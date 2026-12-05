@@ -3,11 +3,46 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # WP-K4 constant-time assembly check: emit release assembly for `kyberlib` and
-# verify that `poly_frommsg`, `cmov`, and `verify` contain no more conditional
+# verify that `poly_frommsg`, `cmov`, `verify` and `ct_eq` contain no more conditional
 # branches than their public slice-length / loop-counter bounds need.
 # Conditional moves (cmov/csel) are not counted: their timing is data-independent.
 
 set -euo pipefail
+
+# WP-K14 source guard: a type holding secret bytes must not derive
+# PartialEq (a derived `==` may stop at the first differing byte); it
+# uses `ct_partial_eq!`, which compares through `verify`.
+python3 - <<'PY'
+import re
+import sys
+from pathlib import Path
+
+SECRET = re.compile(r"(DecapKey|SharedSecret|Secret|Keypair|Uake|Ake)\b|\$dk\b|\$secret\b")
+DERIVE = re.compile(r"#\[derive\([^)]*\bPartialEq\b[^)]*\)\]")
+ITEM = re.compile(r"^\s*pub(?:\([^)]*\))?\s+(?:struct|enum)\s+(\$?\w+)")
+
+IMPL = re.compile(r"^\s*impl\s+PartialEq\s+for\s+(\$?\w+)")
+
+bad = []
+for path in sorted(Path("crates").glob("*/src/**/*.rs")):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        m = IMPL.match(line)
+        if m and SECRET.search(m.group(1)):
+            bad.append(f"{path}:{i + 1}: {m.group(1)} has a hand-written PartialEq")
+        if not DERIVE.search(line):
+            continue
+        for nxt in lines[i + 1 : i + 6]:
+            m = ITEM.match(nxt)
+            if m:
+                if SECRET.search(m.group(1)):
+                    bad.append(f"{path}:{i + 1}: {m.group(1)} derives PartialEq")
+                break
+if bad:
+    print("\n".join(f"ERROR: {b}" for b in bad), file=sys.stderr)
+    sys.exit(1)
+print("ct-asm-check: no secret type derives PartialEq")
+PY
 
 TARGET_FLAG=()
 if [[ "${1:-}" == "--target" && -n "${2:-}" ]]; then
@@ -37,6 +72,9 @@ TARGETS = [
     ("poly_frommsg", r"([^\n]*4poly12poly_frommsg[^\n]*):", 2),
     ("cmov",         r"([^\n]*6verify4cmov[^\n]*):",        4),
     ("verify",       r"([^\n]*6verify6verify[^\n]*):",      4),
+    # One public branch: unequal lengths return early. The bytes are
+    # compared by `verify`, called, not inlined.
+    ("ct_eq",        r"([^\n]*2ct5ct_eq[^\n]*):",           1),
 ]
 
 BRANCH_RE = re.compile(r"^\s*(?:j(?!mp\b)[a-z]+|b\.[a-z]+|cbn?z|tbn?z)\b")

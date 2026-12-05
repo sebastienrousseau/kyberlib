@@ -14,6 +14,10 @@ versioning and support policy.
 
 - `SharedSecret`'s `PartialEq` compares in constant time through the
   internal `verify`, instead of a slice `==` that may exit early.
+- So does every other secret type: `MlKem512/768/1024DecapKey`,
+  `Keypair`, hazmat `Uake` and `Ake`, and the `kyberlib-hybrid` shared
+  secrets (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024,
+  X-Wing). `ct-asm-check.sh` fails if a secret type derives `PartialEq`.
 - `poly_frommsg`, `cmov` and `verify` pass their secret masks through a
   `core::hint::black_box` value barrier (Clangover, CVE-2024-37880), and a
   `CT assembly check` CI job counts branches in their release assembly.

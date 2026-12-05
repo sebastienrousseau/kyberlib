@@ -291,13 +291,7 @@ mod x25519_impl {
         }
     }
 
-    impl PartialEq for SharedSecret {
-        fn eq(&self, other: &Self) -> bool {
-            self.0 == other.0
-        }
-    }
-
-    impl Eq for SharedSecret {}
+    kyberlib::ct_partial_eq!(SharedSecret);
 }
 
 #[cfg(feature = "x25519")]

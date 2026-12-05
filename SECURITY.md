@@ -92,7 +92,7 @@ kyberlib's CT claims are **per-function** and per-implementation:
 | `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.19.md`](docs/audits/dudect/0.0.19.md) (quick run only, n ≤ 7k, `max \|t\| = 3.01`; the full 200k-sample run is pending, checklist item 2), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `inferred` |
 | `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
 | `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (static branch count in `x86_64` + `aarch64` release asm, run in CI) | `reviewed` |
-| `SharedSecret::eq` (constant-time equality) | [`crates/kyberlib/src/ml_kem.rs`](crates/kyberlib/src/ml_kem.rs) via `verify` | `reviewed` |
+| Equality on every secret type (`SharedSecret`, decapsulation keys, `Keypair`, hazmat `Uake`/`Ake`, `kyberlib-hybrid` shared secrets) | [`crates/kyberlib/src/ct.rs`](crates/kyberlib/src/ct.rs) (`ct_eq` via `verify`); [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) fails if a secret type derives or hand-writes `PartialEq`, and counts `ct_eq` branches in release asm | `reviewed` |
 | `poly_compress`, `poly_tomsg`, key serialisation | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md) | `reviewed` |
 
 With the `fips` feature these operations run in the AWS-LC FIPS module

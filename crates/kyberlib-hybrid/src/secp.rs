@@ -79,9 +79,10 @@ macro_rules! secp_hybrid {
         pub struct $server;
 
         #[doc = concat!("Shared secret for ", $doc, ": ECDH X ‖ ML-KEM secret. Zeroized on drop.")]
-        #[derive(Clone, Zeroize, ZeroizeOnDrop, Eq, PartialEq)]
+        #[derive(Clone, Zeroize, ZeroizeOnDrop)]
         #[non_exhaustive]
         pub struct $secret([u8; $ecdh_len + 32]);
+        kyberlib::ct_partial_eq!($secret);
 
         impl fmt::Debug for $secret {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

@@ -185,6 +185,8 @@ mod zeroize_fields_tests {
     }
 }
 
+#[doc(hidden)]
+pub mod ct;
 /// Reference implementation for the KyberLib library.
 pub mod reference;
 use reference::*;

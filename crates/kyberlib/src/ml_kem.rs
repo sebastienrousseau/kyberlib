@@ -266,14 +266,7 @@ impl fmt::Debug for SharedSecret {
     }
 }
 
-impl PartialEq for SharedSecret {
-    fn eq(&self, other: &Self) -> bool {
-        use crate::reference::verify::verify;
-        verify(&self.0, &other.0, self.0.len()) == 0
-    }
-}
-
-impl Eq for SharedSecret {}
+crate::ct_partial_eq!(SharedSecret);
 
 // ---------------------------------------------------------------- ML-KEM-768
 
@@ -344,9 +337,10 @@ impl MlKem768EncapKey {
 }
 
 /// ML-KEM-768 decapsulation key (private). 2400 bytes. Zeroized on drop.
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone)]
 #[non_exhaustive]
 pub struct MlKem768DecapKey(pub(crate) [u8; KYBER_SECRET_KEY_BYTES]);
+crate::ct_partial_eq!(MlKem768DecapKey);
 
 zeroize_fields!(MlKem768DecapKey { 0 });
 
