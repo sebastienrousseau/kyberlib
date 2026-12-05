@@ -3,7 +3,7 @@
 
 # kyberlib Implementation Plan
 
-- **STATUS:** Active, plan v2.1 (2026-12-05), `feat/v0.0.20` (PR #268 merged as `129473f`)
+- **STATUS:** Active, plan v2.2 (2026-12-05); `v0.0.19` released; `main` at `dc9d3e2` (PR #270)
 - **SCOPE:** The kyberlib workspace (`kyberlib`, `kyberlib-wasm`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `xtask`, `atty-compat`) and the `kyberlib.com` site repository (`kyberlib.github.io`)
 - **OWNER:** Sebastien Rousseau
 - **NEXT REVIEW:** 2026-12-29, or at `v0.0.20` release if sooner
@@ -18,24 +18,28 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 
 | MEASURE | VALUE | HOW IT WAS MEASURED |
 | --- | --- | --- |
-| `main` | `129473f` (PR #268), required checks green | `gh pr view 268`, 2026-12-05 |
+| `main` | `dc9d3e2` (PR #270, after #268 and the bump #269), required checks green | `gh pr view 270`, 2026-12-05 |
+| Release | `v0.0.19`: kyberlib and kyberlib-wasm 0.0.19 on crates.io; signed tag; release run green, 5 assets | crates.io API; `gh release view v0.0.19` |
+| OpenSSF Scorecard | 7.5 at `dc9d3e2` (first result); lychee exclusion removed | `api.securityscorecards.dev`, 2026-12-05 |
 | dudect (full) | PASS: `max \|t\|` 1.48 (n 0.256M) and 1.78 (n 0.049M) against ±4.5, 200k samples per class, pinned core, boost on | [`docs/audits/dudect/0.0.20.md`](audits/dudect/0.0.20.md) |
 | Conformance | 180/180 ACVP; Wycheproof; CCTV `strcmp` and all 2,595 `modulus` keys; Go `crypto/mlkem` accumulated 10,000 vectors | `make acvp`; `test_extra_vectors` and `test_cctv` with the cfg flag |
 | Modulus mutation | widening the q bound in `input_check::coefficients_reduced` to 4096 fails `modulus_512` at `t[0][0] = 3329` | local, 2026-12-05 |
 | Benchmarks | within ±0.55% of `v0.0.18` on every operation; run-to-run noise ±0.45% | [`docs/BENCHMARKS.md`](BENCHMARKS.md) |
 | Planted fuzz crash | found in 60 s; the input lands where the upload step reads it | local `cargo fuzz run`, 2026-12-05 |
 | Complexity | 31 cyclomatic, cognitive or Halstead offenders baselined, almost all in the pq-crystals port | `scripts/check_complexity_metrics.py` |
-| `cargo vet` | 252 fully audited, 2 exempted (`criterion` 0.5.1, `serde` 1.0.229) | `cargo vet --locked` |
+| `cargo vet` | 1 exemption left (`criterion` 0.5.1, dev-only); `serde` trusted (D12) | `cargo vet --locked` |
 
 | MILESTONE | STATE | DONE | WHAT IS LEFT |
 | --- | --- | --- | --- |
-| M1: gates and release truth (`v0.0.19`) | PARTIAL | WP-K1; #268 merged; #266 and #267 closed; version bump on `feat/v0.0.19` | Merge the bump PR; tag and publish `v0.0.19` (owner); first Scorecard result, then drop its lychee exclusion |
-| M2: constant-time evidence (`v0.0.20`) | DONE on the branch | WP-K3, WP-K4, WP-K14 | Merge `feat/v0.0.20`; re-run dudect on an isolated core before `v1.0.0` |
-| M3: conformance, fuzzing, supply chain (`v0.0.21`) | PARTIAL | WP-K8, WP-K15, WP-K16; WP-K5 except the soak; WP-K9 baseline | 28-day soak (WP-K5); `cargo vet` exemptions (WP-K9, owner decision) |
+| M1: gates and release truth (`v0.0.19`) | DONE | WP-K1, WP-K2; #268 and #269 merged; #266 and #267 closed; `v0.0.19` released; first Scorecard result (7.5) | none |
+| M2: constant-time evidence (`v0.0.20`) | DONE (unreleased) | WP-K3, WP-K4, WP-K14, merged in #270 | Tag `v0.0.20`; re-run dudect on an isolated core before `v1.0.0` |
+| M3: conformance, fuzzing, supply chain (`v0.0.21`) | PARTIAL | WP-K8, WP-K15, WP-K16; WP-K5 except the soak; WP-K9 except `criterion` | 28-day soak (WP-K5); `criterion` exemption kept (D12) |
 | M4: site and governance (`v0.0.22`) | PARTIAL | Governance files; site PR #7 (content at 0.0.18, version check) green | Theme PR #63 in `ssg-themes.github.io`, then the home-page stats; merge site PR #7; WP-K6 items |
 | M5: audit, satellites, backends | BLOCKED | none | Owner decisions D1 to D5 |
 
-**Next:** merge the `0.0.19` bump PR and tag `v0.0.19`; merge `feat/v0.0.20`; decide the two `cargo vet` exemptions; then WP-K7.
+**Next:** WP-K7 (theme PR #63, then site PR #7); tag `v0.0.20` with its dudect report; let the fuzz soak run.
+
+Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`) had red CI on `main` and an unparseable `release.yml` (`${{ github.ref_name#v }}`); both are fixed and merged. `tunnelward` uses `kyberlib` 0.0.18 in tests and can move to 0.0.19.
 
 ### Earlier status
 
@@ -55,7 +59,6 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | D3 | When to adopt `libcrux-ml-kem` (`#171`) and NEON (`#172`)? | A: now; B: after eprint 2026/192 fixes; C: drop | B with dated recheck | WP-K12 |
 | D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 is decided | WP-K10 |
 | D5 | Keep `kyberlib-cose` (`#169`) and RustCrypto `kem` traits (`#155`)? | A: keep both; B: keep `#155`, drop `#169`; C: drop both | B | WP-K13 |
-| D12 | Clear the `cargo vet` exemptions? `serde` 1.0.229: `cargo vet trust serde dtolnay` (dtolnay is already trusted for `serde_derive` and `serde_json`). `criterion` 0.5.1 (dev-only, `safe-to-run`): audit 15k lines, or keep the exemption | A: trust `serde`, keep `criterion`; B: trust `serde`, audit `criterion`; C: keep both | A | WP-K9 |
 
 ### Made
 
@@ -66,6 +69,7 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | D8 | Move `Uake` / `Ake` to `hazmat` (ADR 0008, `#156`) | 2026-11-07 | Complete |
 | D9 | Drop `kyber512` / `kyber768` / `kyber1024` features (`#158`) | 2026-11-27 | Parameter set is a type |
 | D10 | Approve `kem`, `coset`, and `libcrux-ml-kem` as future dependencies (`docs/DEPENDENCIES.md`) | 2026-11-27 | Pre-approved for WP-K12 / WP-K13 |
+| D12 | `cargo vet`: trust `serde` by dtolnay (already trusted for `serde_derive` and `serde_json`); keep the dev-only `criterion` 0.5.1 exemption rather than audit 15k lines | 2026-12-05 | `7e1e464`; one exemption left |
 | D11 | Constant-time compare for `kyberlib-hybrid`: a `#[doc(hidden)]` `kyberlib::ct` module, no `subtle` | 2026-12-05 | WP-K14 done with no new dependency |
 
 ## 3. Work packages
@@ -73,7 +77,7 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 ### Milestone M1 (`v0.0.19`): gates and release truth
 
 - **WP-K1** (DONE 2026-12-05): `main` requires 30 contexts, each equal to a `ci.yml` job `name:`, including `NIST ACVP vectors`, `FIPS backend (aws-lc-rs)`, `cargo-vet`, `MSRV (Rust 1.89)`, `REUSE lint`, `kyberlib (hazmat)`, `kyberlib-pkcs8 (all features)`, `kyberlib-hybrid (all features)`, `#[non_exhaustive] guard (#157)`, `90s-fixslice build + test`, `Fuzz smoke (60s)`, `CT assembly check`, `Extra vectors (Wycheproof)` and `Docs & compliance lint`. Miri weekly is green ([run 47419226342](https://github.com/sebastienrousseau/kyberlib/actions/runs/47419226342)). Rule from F20: a PR that renames a job updates branch protection in the same change.
-- **WP-K2** (PARTIAL; #268 merged 2026-12-05): `scorecard.yml` added; `CHANGELOG.md` fixed; version carriers checked by `scripts/check_docs.py` in `Docs & compliance lint`. Left: the first published Scorecard result after merge, then drop the lychee exclusion for `api.securityscorecards.dev`.
+- **WP-K2** (DONE 2026-12-05: `v0.0.19` released through `release_notes.py`; Scorecard 7.5; lychee exclusion removed): `scorecard.yml` added; `CHANGELOG.md` fixed; version carriers checked by `scripts/check_docs.py` in `Docs & compliance lint`. Left: the first published Scorecard result after merge, then drop the lychee exclusion for `api.securityscorecards.dev`.
 
 ### Milestone M2 (`v0.0.20`): constant-time evidence
 
@@ -85,7 +89,7 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 
 - **WP-K5** (PARTIAL, `ebef898`): crash inputs uploaded as artifacts; a scheduled run opens or updates `Fuzz soak failure: <target>`; cargo-fuzz pinned to 0.13.2; planted-crash run recorded. Left: the 28-day soak (checklist item 4); the issue step is proven only by a real scheduled failure.
 - **WP-K8** (DONE, `15e3af3`): `tests/test_cctv.rs` runs CCTV `strcmp` and all `modulus` keys (regenerated, SHA3-checked) and Go's final-FIPS-203 accumulated test; the modulus mutation test is recorded. CCTV's `unluckysample` and accumulated hashes target the FIPS 203 draft and are not used (F29).
-- **WP-K9** (PARTIAL): benchmark baseline on the dudect host recorded (`c0df8e2`). Left: the two exemptions (D12).
+- **WP-K9** (DONE except `criterion`): benchmark baseline on the dudect host (`c0df8e2`); `serde` exemption cleared by trust (D12, `7e1e464`); `criterion` 0.5.1 stays exempt by decision.
 - **WP-K15** (DONE, `2ab22f6`): `scripts/check_complexity_metrics.py` (rust-code-analysis-cli 0.0.25) with `complexity-metrics-baseline.json`, in `make check-complexity` and docs-lint.
 - **WP-K16** (DONE, `c0df8e2`): `make bench-compare` and `scripts/bench_regression.py`, release-process step 4: a mean more than 5% slower, with the whole 95% CI above zero, blocks the release.
 
@@ -132,14 +136,14 @@ Scores are estimates for `main` once PR #268 merges; the definition of done coun
 | P3 | Security | 7 | 7 | 8 until D1 | 28-day fuzz soak; Miri weekly stays green; WP-K14; third-party audit | WP-K5, WP-K14, WP-K10 |
 | C2 | Documentation | 6 | 8 | 10 | Refresh the v1.0 checklist; replace audit issue #177; keep this plan current | WP-K6 |
 | C6 | CI quality gates | 6 | 9 | 10 | #268 merged green; crash issue filing; planted-crash proof; soak; complexity metrics | WP-K5, WP-K15 |
-| C7 | Supply chain | 7 | 8 | 9 (one maintainer) | Zero `cargo-vet` exemptions; first Scorecard score; zero code-scanning alerts | WP-K9, WP-K2 |
+| C7 | Supply chain | 7 | 8 | 9 (one maintainer) | Raise Scorecard from 7.5; `criterion` exemption (kept by D12); zero code-scanning alerts | WP-K2 |
 | C1 | Identity and README | 7 | 9 | 10 | Scorecard badge live; drop its lychee exclusion | WP-K2 |
 | C3 | Build and install | 8 | 9 | 10 | Build `.devcontainer/` in CI | WP-K6 |
-| C4 | Releases | 8 | 9 | 10 | Cut `v0.0.19` through the fixed `release_notes.py`; two releases with no manual edits | WP-K2 |
+| C4 | Releases | 8 | 9 | 10 | One more release (`v0.0.20`) with no manual edits; `v0.0.19` needed none | WP-K2 |
 | C8 | Community | 4 | 9 | 10 | Merge #268 so the files and the docs-lint gate are on `main` | WP-K6 |
 | P1 | Conformance | 7 | 10 | 10 | C2SP CCTV vectors; record the modulus-check mutation test | WP-K8 |
 
-**Average:** 103 / 13 = 7.9 (estimate, once `feat/v0.0.20` merges). With D1 and D2 open, the ceilings (P3 8, C5 6, C7 9) cap the average at about 9.5. Ten in every category needs the audit (D1), the published satellites (D2) and a second maintainer.
+**Average:** 103 / 13 = 7.9 (estimate; `feat/v0.0.20` merged in #270). With D1 and D2 open, the ceilings (P3 8, C5 6, C7 9) cap the average at about 9.5. Ten in every category needs the audit (D1), the published satellites (D2) and a second maintainer.
 
 ### The 10/10 bar per category
 
@@ -187,3 +191,4 @@ Scores are estimates for `main` once PR #268 merges; the definition of done coun
 | 1 | 2026-11-29 | First plan, from the audit at `920a1a2`; folds `PLAN.md` and the v1.0 checklist |
 | 2 | 2026-12-05 | Review of PR #268: status and work-package states; findings F19 to F28; D11; WP-K14 to WP-K16; rescore (estimate 7.4) and a 10/10 bar for every category |
 | 2.1 | 2026-12-05 | #268 merged; M2 and M3 code done on `feat/v0.0.20`; F29 to F31; D11 made, D12 opened; rescore 7.9 |
+| 2.2 | 2026-12-05 | `v0.0.19` released; #270 merged; D12 made; Scorecard 7.5; satellite CI and release workflows fixed |
