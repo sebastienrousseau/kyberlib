@@ -10,6 +10,8 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.19] - 2026-12-05
+
 ### Security
 
 - `SharedSecret`'s `PartialEq` compares in constant time through the
