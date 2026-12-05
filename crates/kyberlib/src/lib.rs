@@ -300,6 +300,12 @@ pub mod __testing__ {
     ) {
         crate::kem::kem_dec_generic::<P>(ss, ct, sk);
     }
+
+    /// The Keccak-f\[1600\] permutation, for test harnesses that need a
+    /// streaming SHAKE-128 (the C2SP CCTV accumulated vectors).
+    pub fn keccak_f1600(state: &mut [u64; 25]) {
+        crate::reference::fips202::keccakf1600_statepermute(state);
+    }
 }
 
 /// IETF LAMPS object identifiers for ML-KEM parameter sets (v0.0.7

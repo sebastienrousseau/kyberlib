@@ -600,3 +600,8 @@ jobs:
         env:
           RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
         run: cargo test --locked -p kyberlib --test test_extra_vectors
+      # The job keeps its name: it is a required status check.
+      - name: Run C2SP CCTV and accumulated ML-KEM vectors
+        env:
+          RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
+        run: cargo test --locked -p kyberlib --test test_cctv
