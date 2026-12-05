@@ -56,9 +56,10 @@ macro_rules! sized_wrapper_types {
         }
 
         /// Secret decapsulation key. Zeroized on drop.
-        #[derive(Clone, Eq, PartialEq)]
+        #[derive(Clone)]
         #[non_exhaustive]
         pub struct $dk(pub(crate) [u8; $sk_bytes]);
+        $crate::ct_partial_eq!($dk);
 
         zeroize_fields!($dk { 0 });
 

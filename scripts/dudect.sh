@@ -4,20 +4,20 @@
 # Background: de Reijke & Bertoni 2017 (eprint 2016/1123) — "dude, is
 # my code constant time?". Runs Welch's t-test on two timing
 # distributions to detect secret-dependent execution paths. A
-# t-statistic above ±4.5σ indicates leakage (we use ±10σ for tighter
-# release-gate bounds).
+# t-statistic above ±4.5σ indicates leakage; that is the gate here
+# (override with DUDECT_T_THRESHOLD).
 #
 # Implementation: `crates/kyberlib/benches/dudect.rs` (the
 # `dudect-bencher`-driven harness). Covers:
 #
 #   - decap_valid_vs_invalid_ct       — FIPS 203 §6.3 implicit-
 #                                       rejection timing equivalence
-#   - decap_zero_vs_ff_secret_stream  — KyberSlash-class
-#                                       Hamming-weight invariance
+#   - decap_real_pairs                — FO-transform invariance over
+#                                       real key and ciphertext pairs
 #
 # Modes:
-#   bash scripts/dudect.sh            # quick check (10k samples / bench)
-#   bash scripts/dudect.sh full       # release gate (200k samples)
+#   bash scripts/dudect.sh            # quick check (5k samples / class)
+#   bash scripts/dudect.sh full       # release gate (200k samples / class)
 #   bash scripts/dudect.sh continuous # streaming; Ctrl-C to stop
 #
 # CI does *not* run dudect — shared CI runners introduce timing noise
@@ -27,14 +27,14 @@
 # Output format (per bench):
 #   `n == +0.200M, max t = +X.YYYYY, max tau = +0.0NNNN, (5/tau)^2 = N`
 # where `max t` is the Welch t-statistic. Anything below `T_THRESHOLD`
-# (default 10) passes; anything above is an investigation trigger.
+# (default 4.5) passes; anything above is an investigation trigger.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-T_THRESHOLD="${DUDECT_T_THRESHOLD:-10}"
+T_THRESHOLD="${DUDECT_T_THRESHOLD:-4.5}"
 MODE="${1:-quick}"
 LOG="${DUDECT_LOG:-target/dudect.log}"
 
@@ -73,20 +73,17 @@ trap 'rm -f "$RUN_OUT"' EXIT
 
 case "$MODE" in
     quick)
-        # Default sample count from benches/dudect.rs::SAMPLES_PER_CLASS
-        # (5k per class). Suitable for dev-loop checks; not for release.
+        # Default sample count (5k per class, benches/dudect.rs).
+        # Suitable for dev-loop checks; not for release.
         "$BINARY" --out "$LOG" | tee "$RUN_OUT"
         ;;
     full)
-        # For a release gate, run with substantially more samples per
-        # class — edit benches/dudect.rs::SAMPLES_PER_CLASS to 200_000
-        # and rebuild. (dudect-bencher's CLI doesn't expose sample
-        # count as a flag.) The 200k figure is the noyalib-aligned
-        # release-gate norm; on a quiescent baremetal host it takes
-        # roughly 15-20 minutes per bench.
-        echo ":: full mode — assumes SAMPLES_PER_CLASS has been raised"
-        echo "   in benches/dudect.rs (default 5k → release 200k)"
-        "$BINARY" --out "$LOG" | tee "$RUN_OUT"
+        # Release gate: 200k samples per class (the harness reads
+        # DUDECT_SAMPLES_PER_CLASS; dudect-bencher's CLI has no flag
+        # for it). Roughly 15-20 minutes per bench on a quiet host.
+        echo ":: full mode — DUDECT_SAMPLES_PER_CLASS=${DUDECT_SAMPLES_PER_CLASS:-200000}"
+        DUDECT_SAMPLES_PER_CLASS="${DUDECT_SAMPLES_PER_CLASS:-200000}" \
+            "$BINARY" --out "$LOG" | tee "$RUN_OUT"
         ;;
     continuous)
         # Streaming mode — runs forever, printing rolling t-stats.

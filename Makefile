@@ -11,7 +11,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .DEFAULT_GOAL := check
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
-        fuzz fuzz-smoke acvp examples bench miri \
+        fuzz fuzz-smoke acvp examples bench bench-compare miri \
         check-docs check-lock check-complexity ct-asm-check \
         sbom cbom clean ci
 
@@ -123,8 +123,9 @@ check-docs: ## Verify README structure, PR template sync, and version carriers.
 check-lock: ## Verify Cargo.lock third-party package count against baseline.
 	python3 scripts/check_lock.py
 
-check-complexity: ## Verify Rust file/function LOC against complexity baseline.
+check-complexity: ## Verify Rust LOC, cyclomatic, cognitive and Halstead limits against the baselines.
 	python3 scripts/check_complexity.py
+	python3 scripts/check_complexity_metrics.py
 
 ct-asm-check: ## Emit release assembly and verify CT functions have no secret branches.
 	bash scripts/ct-asm-check.sh
@@ -146,6 +147,11 @@ examples: ## Run all examples once each.
 
 bench: ## Run criterion benchmarks (sequential).
 	$(CARGO) bench --workspace
+
+BENCH_BASELINE ?= v0.0.18
+bench-compare: ## Compare criterion api benches with a saved baseline (BENCH_BASELINE); fail on a >5% slowdown.
+	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline $(BENCH_BASELINE) --noplot
+	python3 scripts/bench_regression.py
 
 # --------------------------------------------------------------- SBOM / CBOM (phase 4)
 sbom: ## Generate a CycloneDX 1.5 SBOM (requires `cargo install cargo-cyclonedx`).

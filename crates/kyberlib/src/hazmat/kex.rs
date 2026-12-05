@@ -141,7 +141,7 @@ fn fmt_exchange(
 ///
 /// `Debug` redacts `shared_secret`, `temp_key` and `eska`, and all
 /// fields are zeroized on drop.
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone)]
 #[non_exhaustive]
 pub struct Uake {
     /// The resulting shared secret from a key exchange
@@ -316,7 +316,7 @@ impl Uake {
 ///
 /// `Debug` redacts `shared_secret`, `temp_key` and `eska`, and all
 /// fields are zeroized on drop.
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone)]
 #[non_exhaustive]
 pub struct Ake {
     /// The resulting shared secret from a key exchange

@@ -62,6 +62,7 @@ path = [
     ".pre-commit-config.yaml",
     "lychee.toml",
     "complexity-baseline.json",
+    "complexity-metrics-baseline.json",
     ".devcontainer/**",
     ".clusterfuzzlite/**",
     "crates/*/Cargo.toml",
@@ -85,6 +86,11 @@ path = [
 SPDX-FileCopyrightText = "2017-2024 pq-crystals (CRYSTALS-Kyber team) and 2024-2026 kyberlib contributors"
 SPDX-License-Identifier = "CC0-1.0"
 precedence = "aggregate"
+
+[[annotations]]
+path = "crates/kyberlib/tests/data/cctv/**"
+SPDX-FileCopyrightText = "C2SP CCTV contributors"
+SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
 path = "crates/kyberlib/tests/data/wycheproof/**"

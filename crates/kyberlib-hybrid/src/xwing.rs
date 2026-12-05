@@ -82,9 +82,10 @@ impl fmt::Debug for XWingCiphertext {
 }
 
 /// 32-byte X-Wing shared secret. Zeroized on drop.
-#[derive(Clone, Zeroize, ZeroizeOnDrop, Eq, PartialEq)]
+#[derive(Clone, Zeroize, ZeroizeOnDrop)]
 #[non_exhaustive]
 pub struct XWingSharedSecret([u8; XWING_SHARED_SECRET_BYTES]);
+kyberlib::ct_partial_eq!(XWingSharedSecret);
 
 impl fmt::Debug for XWingSharedSecret {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

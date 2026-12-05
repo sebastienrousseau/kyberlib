@@ -10,6 +10,38 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Security
+
+- Every secret type except `SharedSecret` (done in 0.0.19) now compares
+  in constant time too: `MlKem512/768/1024DecapKey`,
+  `Keypair`, hazmat `Uake` and `Ake`, and the `kyberlib-hybrid` shared
+  secrets (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024,
+  X-Wing). `ct-asm-check.sh` fails if a secret type derives `PartialEq`.
+- A full dudect run (200k samples per class, pinned core) finds no leak
+  in decapsulation: `max |t|` 1.78 against ±4.5
+  (`docs/audits/dudect/0.0.20.md`). The release workflow now refuses a
+  tag without a full, passing dudect report for that version.
+
+### Added
+
+- C2SP CCTV `strcmp` and `modulus` vectors (all 2,595 invalid
+  encapsulation keys, regenerated and digest-checked) and Go
+  `crypto/mlkem`'s final-FIPS-203 accumulated test (10,000 vectors), in
+  `tests/test_cctv.rs`.
+- A nightly fuzz crash keeps its input as a workflow artifact and opens
+  or updates a `Fuzz soak failure` issue.
+- `make bench-compare` and `scripts/bench_regression.py`: a release
+  fails on any operation more than 5% slower than the previous release.
+- `scripts/check_complexity_metrics.py`: cyclomatic, cognitive and
+  Halstead-difficulty ceilings against a baseline that may only shrink.
+
+### Changed
+
+- `sha2` 0.11.2 (kyberlib's `90s` feature, and `pkcs5`) and `clap` 4.6.10
+  (`xtask` only).
+  `check_lock.py` fails if `bindgen` resolves to `syn` 3, which breaks
+  the `fips` build.
+
 ## [0.0.19] - 2026-12-05
 
 ### Security

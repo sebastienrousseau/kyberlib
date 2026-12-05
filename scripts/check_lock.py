@@ -27,6 +27,24 @@ def third_party_packages() -> list[str]:
     return sorted(set(pkgs))
 
 
+def bindgen_syn_errors(text: str) -> list[str]:
+    """bindgen 0.73 accepts syn 2 or 3, but its prettyplease 0.2 only
+    speaks syn 2 (wit-bindgen pins prettyplease to 0.2, so 0.3 is not an
+    option). A `cargo update` that moves bindgen to syn 3 breaks the
+    `fips` build with E0277; catch it here, before the long fips job.
+    """
+    errors = []
+    for block in text.split("[[package]]"):
+        if '\nname = "bindgen"\n' in block and '"syn 3.' in block:
+            version = re.search(r'\nversion = "([^"]+)"', block)
+            errors.append(
+                f"bindgen {version.group(1) if version else '?'} resolves to syn 3; "
+                "point its `syn` dependency at the syn 2 entry in Cargo.lock "
+                "(see docs/IMPLEMENTATION-PLAN.md, F21)"
+            )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update", action="store_true", help="Write current packages to baseline")
@@ -57,7 +75,13 @@ def main() -> int:
         )
         return 1
 
-    print(f"lock-check: OK ({len(pkgs)}/{max_count} third-party packages)")
+    syn_errors = bindgen_syn_errors(LOCKFILE.read_text(encoding="utf-8"))
+    if syn_errors:
+        for err in syn_errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        return 1
+
+    print(f"lock-check: OK ({len(pkgs)}/{max_count} third-party packages, bindgen on syn 2)")
     return 0
 
 

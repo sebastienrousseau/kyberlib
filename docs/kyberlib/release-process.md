@@ -36,14 +36,28 @@ GitHub Release.
    cargo xtask miri full        # incl. big-endian sweep, 30-60 min
    cargo xtask dudect full      # 200k samples per CT bench
    ```
-   All three must exit clean.
+   All three must exit clean. Pin dudect to one core
+   (`taskset -c <n> cargo xtask dudect full`) and record the run in
+   `docs/audits/dudect/<version>.md` (copy the latest report: it must
+   carry `- **Mode:** full` and `- **Result:** PASS`). The release
+   workflow runs `scripts/check-dudect-report.sh <version>` and refuses
+   the tag without that report.
 
-4. **Refresh the CBOM**.
+4. **Check for performance regressions** on the reference host
+   (`docs/BENCHMARKS.md`), pinned to one core:
+   `taskset -c <n> make bench-compare BENCH_BASELINE=v<previous>`.
+   `scripts/bench_regression.py` fails on any operation that is more
+   than 5% slower with the whole confidence interval above zero.
+   Then save this release's baseline for the next one:
+   `cargo bench -p kyberlib --features benchmarking --bench api --
+   --save-baseline v<version> --noplot`.
+
+5. **Refresh the CBOM**.
    `cargo xtask cbom` → emits `target/cbom.cdx.json`. Diff against
    the previous release's CBOM to check for unexpected algorithm
    additions.
 
-5. **Tighten `Cargo.lock`** to current minor versions:
+6. **Tighten `Cargo.lock`** to current minor versions:
    `cargo update --workspace` then `cargo test --workspace --locked`
    to confirm nothing broke.
 

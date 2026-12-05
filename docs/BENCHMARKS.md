@@ -1,6 +1,6 @@
 # Benchmarks
 
-> Last Updated: 2026-05-22
+> Last Updated: 2026-12-05
 
 Headline criterion numbers for `kyberlib`'s ML-KEM-768 surface, plus
 the methodology and reproduction recipe. Numbers refresh on every
@@ -168,3 +168,38 @@ Measured on `AMD Ryzen AI 9 HX 370 w/ Radeon 890M`, `Linux 7.3.6-3-cachyos`, `ru
 | `typed/EncapKey::encapsulate` | `36.156 µs` |
 | `typed/DecapKey::decapsulate` | `39.380 µs` |
 | `handshake/MlKem768/full` | `118.10 µs` (`18.346 MiB/s`) |
+
+## Baseline `0.0.20` and the WP-K4 delta (2026-12-05)
+
+Full criterion windows (not `--quick`), pinned to one core, on the
+reference host for the regression gate:
+
+- **Host:** `AMD Ryzen AI 9 HX 370 w/ Radeon 890M`, `Linux 7.3.6-3-cachyos`,
+  `performance` governor, boost on, core 6 via `taskset -c 6`
+- **Toolchain:** `rustc 1.99.1 (58cf8f9c3 2026-10-13)`
+- **Command:** `taskset -c 6 cargo bench --locked -p kyberlib --features
+  benchmarking --bench api -- --noplot`, run three times in a row:
+  `v0.0.18` (tag `920a1a2`), then `feat/v0.0.20` at `ad5fe22`, then
+  `v0.0.18` again to measure run-to-run noise
+
+| Operation | `v0.0.18` mean (µs) | `0.0.20` mean (µs) | Change | `v0.0.18` rerun (noise) |
+| --- | ---: | ---: | ---: | ---: |
+| `legacy/keypair` | `34.065` | `33.983` | -0.24% | -0.14% |
+| `legacy/encapsulate` | `33.365` | `33.182` | -0.55% | -0.09% |
+| `legacy/decapsulate/valid` | `39.070` | `39.103` | +0.08% | +0.10% |
+| `legacy/decapsulate/invalid` | `39.115` | `39.045` | -0.18% | +0.01% |
+| `typed/MlKem768::generate` | `35.935` | `36.107` | +0.48% | -0.19% |
+| `typed/EncapKey::encapsulate` | `35.574` | `35.597` | +0.06% | +0.45% |
+| `typed/DecapKey::decapsulate` | `39.098` | `39.084` | -0.04% | +0.28% |
+| `handshake/MlKem768/full` | `116.977` | `116.950` | -0.02% | +0.10% |
+
+**WP-K4 result:** the `core::hint::black_box` value barriers (and the
+WP-K14 constant-time equality, which no benchmark here exercises) cost
+nothing measurable. Every change is within ±0.55%, the same size as
+the ±0.45% run-to-run noise.
+
+The regression gate (`make bench-compare`, `scripts/bench_regression.py`)
+fails a release when an operation is more than 5% slower and the whole
+95% confidence interval is a slowdown. That is roughly ten times this
+host's noise. Release step 4 in
+[`kyberlib/release-process.md`](kyberlib/release-process.md) runs it.

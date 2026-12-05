@@ -237,7 +237,7 @@ pub fn decapsulate(ct: &[u8], sk: &[u8]) -> Decapsulated {
 // without buying us safety, since the new typed API is where the
 // `#[non_exhaustive]` rigour lives.
 // non-exhaustive-guard: exempt (soft-deprecated; literals stay valid until removal)
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone)]
 pub struct Keypair {
     /// The public key.
     pub public: PublicKey,
@@ -246,6 +246,7 @@ pub struct Keypair {
 }
 
 zeroize_fields!(Keypair { public, secret });
+crate::ct_partial_eq!(Keypair { public, secret });
 
 impl fmt::Debug for Keypair {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
