@@ -12,16 +12,11 @@ versioning and support policy.
 
 ### Security
 
-- `SharedSecret`'s `PartialEq` compares in constant time through the
-  internal `verify`, instead of a slice `==` that may exit early.
-- So does every other secret type: `MlKem512/768/1024DecapKey`,
+- Every secret type except `SharedSecret` (done in 0.0.19) now compares
+  in constant time too: `MlKem512/768/1024DecapKey`,
   `Keypair`, hazmat `Uake` and `Ake`, and the `kyberlib-hybrid` shared
   secrets (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024,
   X-Wing). `ct-asm-check.sh` fails if a secret type derives `PartialEq`.
-- `poly_frommsg`, `cmov` and `verify` pass their secret masks through a
-  `core::hint::black_box` value barrier (Clangover, CVE-2024-37880), and a
-  `CT assembly check` CI job counts branches in their release assembly.
-- `SECURITY.md` labels each constant-time claim with its evidence.
 - A full dudect run (200k samples per class, pinned core) finds no leak
   in decapsulation: `max |t|` 1.78 against ±4.5
   (`docs/audits/dudect/0.0.20.md`). The release workflow now refuses a
@@ -29,11 +24,6 @@ versioning and support policy.
 
 ### Added
 
-- Wycheproof ML-KEM vectors for all three parameter sets
-  (`tests/test_extra_vectors.rs`, `Extra vectors (Wycheproof)` job).
-- Fuzz seed corpus, `fuzz_pkcs8_parse` and `fuzz_hybrid_decap` targets, a
-  60-second smoke job that can fail, a nightly soak and ClusterFuzzLite.
-- OpenSSF Scorecard workflow, governance files and a docs-lint job.
 - C2SP CCTV `strcmp` and `modulus` vectors (all 2,595 invalid
   encapsulation keys, regenerated and digest-checked) and Go
   `crypto/mlkem`'s final-FIPS-203 accumulated test (10,000 vectors), in
@@ -51,6 +41,25 @@ versioning and support policy.
   (`xtask` only).
   `check_lock.py` fails if `bindgen` resolves to `syn` 3, which breaks
   the `fips` build.
+
+## [0.0.19] - 2026-12-05
+
+### Security
+
+- `SharedSecret`'s `PartialEq` compares in constant time through the
+  internal `verify`, instead of a slice `==` that may exit early.
+- `poly_frommsg`, `cmov` and `verify` pass their secret masks through a
+  `core::hint::black_box` value barrier (Clangover, CVE-2024-37880), and a
+  `CT assembly check` CI job counts branches in their release assembly.
+- `SECURITY.md` labels each constant-time claim with its evidence.
+
+### Added
+
+- Wycheproof ML-KEM vectors for all three parameter sets
+  (`tests/test_extra_vectors.rs`, `Extra vectors (Wycheproof)` job).
+- Fuzz seed corpus, `fuzz_pkcs8_parse` and `fuzz_hybrid_decap` targets, a
+  60-second smoke job that can fail, a nightly soak and ClusterFuzzLite.
+- OpenSSF Scorecard workflow, governance files and a docs-lint job.
 
 ### Removed
 
