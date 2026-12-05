@@ -25,6 +25,10 @@ versioning and support policy.
   previous one (standards `AGENTS.md` section 3).
 - Highlights for every published release, 0.0.1 to 0.0.20, are recorded
   in `.github/releases/`, so each release page can be regenerated.
+- The devcontainer base image is pinned by digest, and Dependabot keeps it
+  current. CI installs wasm-pack 0.15.1 from its release tarball after
+  checking the SHA-256, instead of piping an installer script into `sh`.
+  This clears OpenSSF Scorecard's two Pinned-Dependencies alerts.
 
 ## [0.0.20] - 2026-12-05
 
