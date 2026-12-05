@@ -87,9 +87,14 @@ Within those constraints, kyberlib defends against:
 
 kyberlib's CT claims are **per-function** and per-implementation:
 
+Labels: `measured` means a recorded statistical run (dudect) found no
+leak; `reviewed` means source or assembly review, enforced by a CI check
+where one is named; `inferred` means it follows from other claims but
+nothing measures it directly. None of them is a proof.
+
 | Claim | Evidence | Label |
 |---|---|---|
-| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.19.md`](docs/audits/dudect/0.0.19.md) (quick run only, n ≤ 7k, `max \|t\| = 3.01`; the full 200k-sample run is pending, checklist item 2), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `inferred` |
+| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.20.md`](docs/audits/dudect/0.0.20.md) (full run, 200k samples per class, `max \|t\| = 1.78` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
 | `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
 | `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (static branch count in `x86_64` + `aarch64` release asm, run in CI) | `reviewed` |
 | Equality on every secret type (`SharedSecret`, decapsulation keys, `Keypair`, hazmat `Uake`/`Ake`, `kyberlib-hybrid` shared secrets) | [`crates/kyberlib/src/ct.rs`](crates/kyberlib/src/ct.rs) (`ct_eq` via `verify`); [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) fails if a secret type derives or hand-writes `PartialEq`, and counts `ct_eq` branches in release asm | `reviewed` |

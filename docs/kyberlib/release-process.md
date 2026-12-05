@@ -36,7 +36,12 @@ GitHub Release.
    cargo xtask miri full        # incl. big-endian sweep, 30-60 min
    cargo xtask dudect full      # 200k samples per CT bench
    ```
-   All three must exit clean.
+   All three must exit clean. Pin dudect to one core
+   (`taskset -c <n> cargo xtask dudect full`) and record the run in
+   `docs/audits/dudect/<version>.md` (copy the latest report: it must
+   carry `- **Mode:** full` and `- **Result:** PASS`). The release
+   workflow runs `scripts/check-dudect-report.sh <version>` and refuses
+   the tag without that report.
 
 4. **Refresh the CBOM**.
    `cargo xtask cbom` → emits `target/cbom.cdx.json`. Diff against

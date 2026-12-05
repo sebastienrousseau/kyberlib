@@ -128,6 +128,15 @@ jobs:
           done
           echo "OK — workspace version $actual matches every publishable member."
 
+      # WP-K3: no release without a full dudect run recorded for it.
+      # CI runners are too noisy for dudect, so the run happens on a
+      # pinned host and its report is committed before tagging
+      # (docs/kyberlib/release-process.md, step 3).
+      - name: Require a full dudect report for this version
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: bash scripts/check-dudect-report.sh "$VERSION"
+
       # The release-pipeline validation gates run against each
       # workspace member's default features — same surface as
       # `cargo install kyberlib`. The optional feature sets (fips,
