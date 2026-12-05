@@ -19,11 +19,15 @@
 //! generation, so it runs with
 //! `RUSTFLAGS='--cfg KYBER_SECURITY_PARAMETERat'` like the ACVP test.
 
+use kyberlib::{MlKem1024EncapKey, MlKem512EncapKey, MlKem768EncapKey};
+// The strcmp vectors are standard ML-KEM keys; `90s` (SHA-2 for SHA-3)
+// rightly rejects them, so they and their helpers are not built there.
+#[cfg(not(feature = "90s"))]
 use kyberlib::{
-    MlKem1024Ciphertext, MlKem1024DecapKey, MlKem1024EncapKey,
-    MlKem512Ciphertext, MlKem512DecapKey, MlKem512EncapKey,
-    MlKem768Ciphertext, MlKem768DecapKey, MlKem768EncapKey,
+    MlKem1024Ciphertext, MlKem1024DecapKey, MlKem512Ciphertext,
+    MlKem512DecapKey, MlKem768Ciphertext, MlKem768DecapKey,
 };
+#[cfg(not(feature = "90s"))]
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -57,6 +61,7 @@ fn to_hex(b: &[u8]) -> String {
 }
 
 /// `key = hex` lines into a map.
+#[cfg(not(feature = "90s"))]
 fn fields(text: &str) -> HashMap<String, Vec<u8>> {
     text.lines()
         .filter_map(|l| l.split_once(" = "))
@@ -68,6 +73,7 @@ fn fields(text: &str) -> HashMap<String, Vec<u8>> {
 
 macro_rules! strcmp_case {
     ($name:ident, $file:literal, $dk:ty, $ct:ty) => {
+        #[cfg(not(feature = "90s"))]
         #[test]
         fn $name() {
             let f = fields(&data($file));
