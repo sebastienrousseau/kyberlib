@@ -60,11 +60,16 @@ use kyberlib::{
     KYBER_SECRET_KEY_BYTES,
 };
 
-/// Per-class sample count. dudect's t-test stabilises around 10⁴–10⁵
-/// samples per class; we default to 5k for a workable per-bench wall
-/// clock (~30 s on a 2024-era laptop). The `scripts/dudect.sh`
-/// production runner overrides with 1M.
-const SAMPLES_PER_CLASS: usize = 5_000;
+/// Per-class sample count: `DUDECT_SAMPLES_PER_CLASS`, or 5k by
+/// default for a workable per-bench wall clock. dudect's t-test
+/// stabilises around 10⁴–10⁵ samples per class; `scripts/dudect.sh full`
+/// (the release gate) sets 200k.
+fn samples_per_class() -> usize {
+    std::env::var("DUDECT_SAMPLES_PER_CLASS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5_000)
+}
 
 // =========================================================== rng bridge
 
@@ -115,9 +120,9 @@ fn decap_valid_vs_invalid_ct(
     };
 
     let mut inputs: Vec<(Class, [u8; KYBER_CIPHERTEXT_BYTES])> =
-        Vec::with_capacity(SAMPLES_PER_CLASS * 2);
+        Vec::with_capacity(samples_per_class() * 2);
 
-    for _ in 0..SAMPLES_PER_CLASS * 2 {
+    for _ in 0..samples_per_class() * 2 {
         if rng.random::<bool>() {
             // Left class: untampered.
             inputs.push((Class::Left, valid_ct));
@@ -159,9 +164,9 @@ fn decap_real_pairs(runner: &mut CtRunner, rng: &mut BenchRng) {
         Class,
         [u8; KYBER_SECRET_KEY_BYTES],
         [u8; KYBER_CIPHERTEXT_BYTES],
-    )> = Vec::with_capacity(SAMPLES_PER_CLASS * 2);
+    )> = Vec::with_capacity(samples_per_class() * 2);
 
-    for _ in 0..SAMPLES_PER_CLASS * 2 {
+    for _ in 0..samples_per_class() * 2 {
         // One real keypair (the "victim") and one decoy keypair per
         // sample. The decoy's ciphertext is only used in Right samples;
         // unconditional setup keeps the per-class setup work identical.
