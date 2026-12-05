@@ -10,6 +10,22 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub release notes follow the standards layout. The highlights are
+  written by hand in `.github/releases/v<VERSION>.md`.
+  `scripts/release_notes.py` adds the rest:
+  - What's Changed lists each pull request from the GitHub API, where the
+    notes for 0.0.19 and 0.0.20 had a placeholder line;
+  - the checksums cover every attached asset, where they listed only 2 of 5;
+  - the Full Changelog link is back, because the publish job now fetches
+    every tag.
+- The release workflow stops before publishing when the highlights are
+  missing or malformed, or when the tag is not exactly 0.0.1 above the
+  previous one (standards `AGENTS.md` section 3).
+- Highlights for every published release, 0.0.1 to 0.0.20, are recorded
+  in `.github/releases/`, so each release page can be regenerated.
+
 ## [0.0.20] - 2026-12-05
 
 ### Security
