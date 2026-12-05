@@ -10,6 +10,8 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.20] - 2026-12-05
+
 ### Security
 
 - Every secret type except `SharedSecret` (done in 0.0.19) now compares

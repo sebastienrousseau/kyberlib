@@ -2,12 +2,12 @@
 # cargo-vet imports lock
 
 [[unpublished.kyberlib]]
-version = "0.0.19"
-audited_as = "0.0.18"
+version = "0.0.20"
+audited_as = "0.0.19"
 
 [[unpublished.kyberlib-wasm]]
-version = "0.0.19"
-audited_as = "0.0.18"
+version = "0.0.20"
+audited_as = "0.0.19"
 
 [[publisher.aead]]
 version = "0.6.1"
@@ -380,13 +380,13 @@ user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.kyberlib]]
-version = "0.0.18"
-when = "2026-11-27"
+version = "0.0.19"
+when = "2026-12-05"
 trusted-publisher = "github:sebastienrousseau/kyberlib"
 
 [[publisher.kyberlib-wasm]]
-version = "0.0.18"
-when = "2026-11-27"
+version = "0.0.19"
+when = "2026-12-05"
 trusted-publisher = "github:sebastienrousseau/kyberlib"
 
 [[publisher.libloading]]
