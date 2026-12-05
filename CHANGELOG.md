@@ -38,6 +38,10 @@ versioning and support policy.
   previous one (standards `AGENTS.md` section 3).
 - Highlights for every published release, 0.0.1 to 0.0.20, are recorded
   in `.github/releases/`, so each release page can be regenerated.
+- Versions 0.0.8, 0.0.9 and 0.0.12 to 0.0.16 now have signed tags and
+  GitHub releases on the commits that carried them. None of them went to
+  crates.io; each release says so and names the version that carried it
+  there (0.0.10 or 0.0.17). Each has a source tarball and its SHA-256.
 - The devcontainer base image is pinned by digest, and Dependabot keeps it
   current. CI installs wasm-pack 0.15.1 from its release tarball after
   checking the SHA-256, instead of piping an installer script into `sh`.
