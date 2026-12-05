@@ -10,6 +10,8 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.21] - 2026-12-05
+
 ### Added
 
 - The `kem-traits` feature implements the RustCrypto `kem` 0.3 traits

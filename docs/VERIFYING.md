@@ -7,11 +7,11 @@ Every `kyberlib` release produces signed `.crate` archives, CycloneDX 1.5 SBOMs,
 
 ## 1. Download release assets
 
-Replace `0.0.20` with the version you are verifying:
+Replace `0.0.21` with the version you are verifying:
 
 ```bash
-gh release download v0.0.20 -R sebastienrousseau/kyberlib \
-  --pattern 'kyberlib-0.0.20.crate*' --pattern 'SHA256SUMS'
+gh release download v0.0.21 -R sebastienrousseau/kyberlib \
+  --pattern 'kyberlib-0.0.21.crate*' --pattern 'SHA256SUMS'
 ```
 
 ## 2. Verify SHA-256 checksums
@@ -23,7 +23,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 ## 3. Verify SLSA Level 3 provenance
 
 ```bash
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.20.crate
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.21.crate
 ```
 
 ## 4. Verify Cosign keyless signature
@@ -32,8 +32,8 @@ gh attestation verify --owner sebastienrousseau kyberlib-0.0.20.crate
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --bundle kyberlib-0.0.20.crate.cosign-bundle.json \
-  kyberlib-0.0.20.crate
+  --bundle kyberlib-0.0.21.crate.cosign-bundle.json \
+  kyberlib-0.0.21.crate
 ```
 
 ## 5. Verify Git commits and tags
@@ -41,6 +41,6 @@ cosign verify-blob \
 Signed commits and tags can be verified against [`KEYS.asc`](../KEYS.asc) using Git's SSH `allowedSignersFile`:
 
 ```bash
-git -c gpg.ssh.allowedSignersFile=KEYS.asc verify-tag v0.0.20
+git -c gpg.ssh.allowedSignersFile=KEYS.asc verify-tag v0.0.21
 git -c gpg.ssh.allowedSignersFile=KEYS.asc log --show-signature -n 5
 ```

@@ -43,7 +43,7 @@
 
 - [Migrating to FIPS 203 ML-KEM](#migrating-to-fips-203-ml-kem) — `diff`-style snippets from `pqcrypto-kyber`, `RustCrypto/ml-kem`, `libcrux-ml-kem`, `oqs-rs`, and the legacy `kyberlib` 0.0.6 surface
 - [Why this approach?](#why-this-approach) — design rationale
-- [Capabilities in 0.0.20](#capabilities-in-0020) — release inventory
+- [Capabilities in 0.0.21](#capabilities-in-0021) — release inventory
 - [Two APIs, one KEM](#two-apis-one-kem) — legacy free functions vs. type-state `KemCore`
 - [Features](#features) — Cargo-feature capability list
 - [Library usage](#library-usage) — keygen, encapsulate, decapsulate
@@ -67,7 +67,7 @@
 
 ```toml
 [dependencies]
-kyberlib = "0.0.20"
+kyberlib = "0.0.21"
 ```
 
 You need [Rust](https://rustup.rs/) stable ≥ 1.89 (the declared MSRV).
@@ -85,7 +85,7 @@ make ci          # fmt + clippy + doc + test + deny + machete + kyberslash-guard
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.20", default-features = false }
+kyberlib = { version = "0.0.21", default-features = false }
 ```
 
 Requires `alloc` (because of `Vec` buffers in the rejection sampler).
@@ -159,7 +159,7 @@ build of `kyberlib`.
 
 ## Migrating to FIPS 203 ML-KEM
 
-`kyberlib` v0.0.20 implements **FIPS 203 ML-KEM** (NIST, August
+`kyberlib` v0.0.21 implements **FIPS 203 ML-KEM** (NIST, August
 2024) — the standardised form of CRYSTALS-Kyber Round 3. v0.0.6
 and earlier shipped the Round-3 surface. The byte-level deltas
 (K-byte domain separator, dropped `m' = H(m)` pre-hash, dropped
@@ -179,7 +179,7 @@ migration paths follow.
 -[dependencies]
 -kyberlib = "0.0.6"
 +[dependencies]
-+kyberlib = "0.0.20"
++kyberlib = "0.0.21"
 ```
 
 ```diff
@@ -203,7 +203,7 @@ with every other FIPS 203 endpoint.
 -[dependencies]
 -pqcrypto-kyber = "0.8"
 +[dependencies]
-+kyberlib = "0.0.20"
++kyberlib = "0.0.21"
 ```
 
 ```diff
@@ -226,7 +226,7 @@ is pure Rust. Wire-format identical (both FIPS 203 final).
 -[dependencies]
 -ml-kem = "0.2"
 +[dependencies]
-+kyberlib = "0.0.20"
++kyberlib = "0.0.21"
 ```
 
 ```diff
@@ -323,19 +323,19 @@ soft-deprecated in favour of the typed split (see
 Verification recipes in [Release artefacts](#release-artefacts).
 
 **Backend flexibility, not lock-in.** The same public API
-(`KemCore` trait) routes to one of three planned backends:
+(`KemCore` trait) routes to one of these backends:
 
 | Backend | Status | Feature |
 |---|---|---|
 | Pure Rust (default) | shipped | — |
-| `aws-lc-rs` (FIPS 140-3) | planned | `fips` ([#170](https://github.com/sebastienrousseau/kyberlib/issues/170)) |
-| `libcrux-ml-kem` (formally verified) | planned | `verified` ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) |
+| `aws-lc-rs` (FIPS 140-3) | shipped (0.0.12) | `fips` ([#170](https://github.com/sebastienrousseau/kyberlib/issues/170)) |
+| `libcrux-ml-kem` (formally verified) | deferred (D3, recheck 2027-03-01) | `verified` ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) |
 
 Downstream consumers flip a feature flag; the call sites don't change.
 
 ---
 
-## Capabilities in 0.0.20
+## Capabilities in 0.0.21
 
 | Capability | Status |
 |---|---|
@@ -347,11 +347,12 @@ Downstream consumers flip a feature flag; the call sites don't change.
 | `KemCore` trait (sealed, generic) | ✓ |
 | `Zeroize` / `ZeroizeOnDrop` on secrets | ✓ unconditional |
 | `no_std` + `alloc` | ✓ |
-| SIMD acceleration | planned through the libcrux backend ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171)); the AVX2 backend was removed in 0.0.16 ([ADR 0009](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0009-remove-avx2-backend.md)) |
-| NEON / AArch64 acceleration | planned [#172](https://github.com/sebastienrousseau/kyberlib/issues/172) |
-| FIPS 140-3 delegation (`aws-lc-rs`) | planned [#170](https://github.com/sebastienrousseau/kyberlib/issues/170) |
-| Verified delegation (`libcrux-ml-kem`) | planned [#171](https://github.com/sebastienrousseau/kyberlib/issues/171) |
-| SLSA L3 + cosign signed releases | ✓ release pipeline dry-run verified |
+| SIMD acceleration | deferred with the libcrux backend until the eprint 2026/192 fixes land (decision D3, recheck 2027-03-01, [#171](https://github.com/sebastienrousseau/kyberlib/issues/171)); the AVX2 backend was removed in 0.0.16 ([ADR 0009](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0009-remove-avx2-backend.md)) |
+| NEON / AArch64 acceleration | deferred with the libcrux backend (D3, [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)) |
+| FIPS 140-3 delegation (`aws-lc-rs`) | ✓ `fips` feature since 0.0.12 ([`docs/FIPS.md`](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/FIPS.md)) |
+| Verified delegation (`libcrux-ml-kem`) | deferred (D3, recheck 2027-03-01, [#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) |
+| RustCrypto `kem` traits | ✓ `kem-traits` feature since 0.0.21 ([#155](https://github.com/sebastienrousseau/kyberlib/issues/155)) |
+| SLSA L3 + cosign signed releases | ✓ every crates.io release since 0.0.7 (`docs/VERIFYING.md`) |
 | CycloneDX 1.6 CBOM | ✓ generated per release |
 | WebAssembly bindings | ✓ via [`kyberlib-wasm`](https://crates.io/crates/kyberlib-wasm) |
 | TLS hybrids (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024) and X-Wing | ✓ via [`kyberlib-hybrid`](https://github.com/sebastienrousseau/kyberlib/tree/main/crates/kyberlib-hybrid) (unpublished until the audit) |
@@ -403,7 +404,7 @@ application needs.
 ```toml
 # Example: run ML-KEM inside the AWS-LC FIPS module (needs CMake, Go, a C compiler)
 [dependencies]
-kyberlib = { version = "0.0.20", features = ["fips"] }
+kyberlib = { version = "0.0.21", features = ["fips"] }
 ```
 
 ---
@@ -590,14 +591,14 @@ Verification recipes for downstream consumers:
 
 ```sh
 # Verify SLSA L3 provenance:
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.20.crate
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.21.crate
 
 # Verify cosign signature:
 cosign verify-blob \
     --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    --bundle kyberlib-0.0.20.crate.cosign-bundle.json \
-    kyberlib-0.0.20.crate
+    --bundle kyberlib-0.0.21.crate.cosign-bundle.json \
+    kyberlib-0.0.21.crate
 ```
 
 ---
@@ -623,7 +624,7 @@ cosign verify-blob \
 
 `kyberlib` is the core of a small workspace of focused crates:
 
-| Crate | What it is | Status (v0.0.20) |
+| Crate | What it is | Status (v0.0.21) |
 |---|---|---|
 | **[`kyberlib`](https://crates.io/crates/kyberlib)** (this) | Core library — FIPS 203 ML-KEM | Published; ACVP 180/180 |
 | [`kyberlib-hybrid`](https://github.com/sebastienrousseau/kyberlib/tree/main/crates/kyberlib-hybrid) | TLS 1.3 hybrid KEMs and X-Wing | All three TLS groups and X-Wing; unpublished until the audit |

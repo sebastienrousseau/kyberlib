@@ -3,14 +3,18 @@
 
 # kyberlib Implementation Plan
 
-- **STATUS:** Active, plan v2.2 (2026-12-05); `v0.0.19` released; `main` at `dc9d3e2` (PR #270)
+- **STATUS:** Active, plan v2.3 (2026-12-05); `v0.0.20` released, `v0.0.21` in its bump PR; `main` at `cf10dc5` (PR #273)
 - **SCOPE:** The kyberlib workspace (`kyberlib`, `kyberlib-wasm`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `xtask`, `atty-compat`) and the `kyberlib.com` site repository (`kyberlib.github.io`)
 - **OWNER:** Sebastien Rousseau
-- **NEXT REVIEW:** 2026-12-29, or at `v0.0.20` release if sooner
+- **NEXT REVIEW:** 2026-12-29, or when the fuzz soak ends if sooner
 
 This file is the in-repository copy of the implementation plan. Plan v1 (2026-11-29) was scored at `920a1a2` (`v0.0.18`); its findings F1 to F18 are summarised in each work package below.
 
 ## 1. Status
+
+### Status on 2026-12-05 (v2.3)
+
+`v0.0.20` is released, and PR #273 merged as `cf10dc5` with every check green. It brings the RustCrypto `kem` traits (`#155`, the `kem-traits` feature), the release-notes generator and its 0.0.1 increment gate, and pinned devcontainer and wasm-pack inputs. Every version from 0.0.1 to 0.0.20 now has a signed tag and a release that follows the standards; 0.0.8, 0.0.9 and 0.0.12 to 0.0.16 say they never reached crates.io. Decisions D3 and D5 are made (section 2), and issues #169, #171 and #172 are closed. Scorecard alerts #23 and #26 are dismissed with the reason in `GOVERNANCE.md`. #24 and #25 clear on the next scan of `main`, and #27 waits for the bestpractices.dev form, which the maintainer submits. The `v0.0.21` dudect run passed (`max |t|` 2.40). What remains: the 28-day fuzz soak, decisions D1, D2 and D4, and moving the site and `tunnelward` to 0.0.21.
 
 ### Status on 2026-12-05 (v2.1)
 
@@ -19,9 +23,9 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | MEASURE | VALUE | HOW IT WAS MEASURED |
 | --- | --- | --- |
 | `main` | `dc9d3e2` (PR #270, after #268 and the bump #269), required checks green | `gh pr view 270`, 2026-12-05 |
-| Release | `v0.0.19`: kyberlib and kyberlib-wasm 0.0.19 on crates.io; signed tag; release run green, 5 assets | crates.io API; `gh release view v0.0.19` |
+| Release | `v0.0.20` on crates.io; 20 releases, 0.0.1 to 0.0.20, no gaps, all passing the release audit | crates.io API; `gh api repos/sebastienrousseau/kyberlib/releases` |
 | OpenSSF Scorecard | 7.5 at `dc9d3e2` (first result); lychee exclusion removed | `api.securityscorecards.dev`, 2026-12-05 |
-| dudect (full) | PASS: `max \|t\|` 1.48 (n 0.256M) and 1.78 (n 0.049M) against ±4.5, 200k samples per class, pinned core, boost on | [`docs/audits/dudect/0.0.20.md`](audits/dudect/0.0.20.md) |
+| dudect (full) | PASS for 0.0.21: `max \|t\|` 1.57 (n 0.300M) and 2.40 (n 0.400M) against ±4.5, 200k samples per class, pinned core, boost on | [`docs/audits/dudect/0.0.21.md`](audits/dudect/0.0.21.md) |
 | Conformance | 180/180 ACVP; Wycheproof; CCTV `strcmp` and all 2,595 `modulus` keys; Go `crypto/mlkem` accumulated 10,000 vectors | `make acvp`; `test_extra_vectors` and `test_cctv` with the cfg flag |
 | Modulus mutation | widening the q bound in `input_check::coefficients_reduced` to 4096 fails `modulus_512` at `t[0][0] = 3329` | local, 2026-12-05 |
 | Benchmarks | within ±0.55% of `v0.0.18` on every operation; run-to-run noise ±0.45% | [`docs/BENCHMARKS.md`](BENCHMARKS.md) |
@@ -32,12 +36,12 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | MILESTONE | STATE | DONE | WHAT IS LEFT |
 | --- | --- | --- | --- |
 | M1: gates and release truth (`v0.0.19`) | DONE | WP-K1, WP-K2; #268 and #269 merged; #266 and #267 closed; `v0.0.19` released; first Scorecard result (7.5) | none |
-| M2: constant-time evidence (`v0.0.20`) | DONE (unreleased) | WP-K3, WP-K4, WP-K14, merged in #270 | Tag `v0.0.20`; re-run dudect on an isolated core before `v1.0.0` |
-| M3: conformance, fuzzing, supply chain (`v0.0.21`) | PARTIAL | WP-K8, WP-K15, WP-K16; WP-K5 except the soak; WP-K9 except `criterion` | 28-day soak (WP-K5); `criterion` exemption kept (D12) |
-| M4: site and governance (`v0.0.22`) | PARTIAL | Governance files; site PR #7 (content at 0.0.18, version check) green | Theme PR #63 in `ssg-themes.github.io`, then the home-page stats; merge site PR #7; WP-K6 items |
-| M5: audit, satellites, backends | BLOCKED | none | Owner decisions D1 to D5 |
+| M2: constant-time evidence (`v0.0.20`) | DONE | WP-K3, WP-K4, WP-K14, merged in #270; `v0.0.20` released | Re-run dudect on an isolated core before `v1.0.0` |
+| M3: conformance, fuzzing, supply chain (`v0.0.21`) | PARTIAL | WP-K8, WP-K15, WP-K16; WP-K5 except the soak; WP-K9 except `criterion`; WP-K13 (`kem-traits`, #273) | 28-day soak (WP-K5); `criterion` exemption kept (D12) |
+| M4: site and governance (`v0.0.22`) | PARTIAL | Governance files, including the one-maintainer review rationale; theme PR #63 and site PR #7 merged (site at 0.0.19) | Site to 0.0.21; bestpractices.dev badge (#27); WP-K6 items |
+| M5: audit, satellites, backends | BLOCKED | D3 and D5 decided | Owner decisions D1, D2 and D4; libcrux recheck 2027-03-01 |
 
-**Next:** WP-K7 (theme PR #63, then site PR #7); tag `v0.0.20` with its dudect report; let the fuzz soak run.
+**Next:** merge the `v0.0.21` bump and tag it; move the site and `tunnelward` to 0.0.21; let the fuzz soak run.
 
 Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`) had red CI on `main` and an unparseable `release.yml` (`${{ github.ref_name#v }}`); both are fixed and merged. `tunnelward` uses `kyberlib` 0.0.18 in tests and can move to 0.0.19.
 
