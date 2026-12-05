@@ -519,7 +519,7 @@ jobs:
           toolchain: nightly
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz --locked
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
       - name: Replay corpus and fuzz_decap for 60s
         working-directory: fuzz
         run: cargo +nightly fuzz run fuzz_decap -- -max_total_time=60
