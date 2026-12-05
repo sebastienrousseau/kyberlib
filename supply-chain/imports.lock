@@ -178,15 +178,15 @@ user-login = "madsmtm"
 user-name = "Mads Marquart"
 
 [[publisher.clap]]
-version = "4.6.9"
-when = "2026-11-20"
+version = "4.6.10"
+when = "2026-11-24"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
 [[publisher.clap_builder]]
-version = "4.6.7"
-when = "2026-09-14"
+version = "4.6.10"
+when = "2026-11-24"
 user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
@@ -598,8 +598,8 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.sha2]]
-version = "0.11.1"
-when = "2026-10-12"
+version = "0.11.2"
+when = "2026-11-25"
 trusted-publisher = "github:RustCrypto/hashes"
 
 [[publisher.slab]]
