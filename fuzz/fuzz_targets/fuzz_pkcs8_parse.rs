@@ -6,7 +6,8 @@
 #![no_main]
 use kyberlib::MlKem768;
 use kyberlib_pkcs8::{
-    DecodePrivateKey, DecodePublicKey, DecryptLimits, PrivateKey, PublicKey,
+    DecodePrivateKey, DecodePublicKey, DecryptLimits, PrivateKey,
+    PublicKey,
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -19,5 +20,13 @@ fuzz_target!(|data: &[u8]| {
         .with_max_pbkdf2_iterations(1_000)
         .with_max_scrypt_memory(1 << 20)
         .with_max_scrypt_parallelization(1);
-    let _ = PrivateKey::<MlKem768>::decrypt_pkcs8_der_with_limits(data, b"fuzz", &limits);
+    // The password comes from the input (first byte = length, up to 16),
+    // so password handling is fuzzed too and no constant is hard-coded.
+    if let Some((&n, rest)) = data.split_first() {
+        let (password, der) =
+            rest.split_at(usize::from(n % 17).min(rest.len()));
+        let _ = PrivateKey::<MlKem768>::decrypt_pkcs8_der_with_limits(
+            der, password, &limits,
+        );
+    }
 });
