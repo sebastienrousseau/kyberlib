@@ -123,8 +123,9 @@ check-docs: ## Verify README structure, PR template sync, and version carriers.
 check-lock: ## Verify Cargo.lock third-party package count against baseline.
 	python3 scripts/check_lock.py
 
-check-complexity: ## Verify Rust file/function LOC against complexity baseline.
+check-complexity: ## Verify Rust LOC, cyclomatic, cognitive and Halstead limits against the baselines.
 	python3 scripts/check_complexity.py
+	python3 scripts/check_complexity_metrics.py
 
 ct-asm-check: ## Emit release assembly and verify CT functions have no secret branches.
 	bash scripts/ct-asm-check.sh

@@ -62,6 +62,7 @@ path = [
     ".pre-commit-config.yaml",
     "lychee.toml",
     "complexity-baseline.json",
+    "complexity-metrics-baseline.json",
     ".devcontainer/**",
     ".clusterfuzzlite/**",
     "crates/*/Cargo.toml",

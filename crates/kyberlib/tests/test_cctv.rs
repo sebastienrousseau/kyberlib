@@ -135,37 +135,18 @@ fn encode_key(polys: &[[u16; 256]], rho: &[u8]) -> Vec<u8> {
 
 /// The `(poly, coefficient, value)` edits in the order upstream's
 /// `modulus.go` writes them: four edge cases per polynomial, then one
-/// walk over every value in `q..4096` and every position.
+/// walk that steps the value through `q..4096` and the position through
+/// every coefficient together, until both have wrapped at least once.
 fn modulus_edits(k: usize) -> Vec<(usize, usize, u16)> {
-    let mut edits = Vec::new();
-    for i in 0..k {
-        edits.extend([
-            (i, 0, Q),
-            (i, 255, Q),
-            (i, 0, 4095),
-            (i, 255, 4095),
-        ]);
-    }
-    let (mut i, mut j, mut x) = (0, 0, Q);
-    let (mut done_values, mut done_positions) = (false, false);
-    while !(done_values && done_positions) {
-        edits.push((i, j, x));
-        x += 1;
-        if x == 4096 {
-            x = Q;
-            done_values = true;
-        }
-        j += 1;
-        if j == 256 {
-            j = 0;
-            i += 1;
-        }
-        if i == k {
-            i = 0;
-            done_positions = true;
-        }
-    }
-    edits
+    let values = usize::from(4096 - Q);
+    let edges = (0..k).flat_map(|i| {
+        [(i, 0, Q), (i, 255, Q), (i, 0, 4095), (i, 255, 4095)]
+    });
+    let walk = (0..values.max(256 * k)).map(|n| {
+        let x = Q + u16::try_from(n % values).expect("below 4096");
+        ((n / 256) % k, n % 256, x)
+    });
+    edges.chain(walk).collect()
 }
 
 fn modulus_case(

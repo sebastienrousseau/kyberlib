@@ -538,6 +538,10 @@ jobs:
         run: python3 scripts/check_lock.py
       - name: Check function and file complexity baseline
         run: python3 scripts/check_complexity.py
+      - name: Install rust-code-analysis-cli
+        run: cargo install rust-code-analysis-cli --version 0.0.25 --locked
+      - name: Check cyclomatic, cognitive and Halstead baseline
+        run: python3 scripts/check_complexity_metrics.py
       - name: markdownlint-cli2
         run: npx --yes markdownlint-cli2
       - name: Link check (lychee)
