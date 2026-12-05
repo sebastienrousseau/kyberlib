@@ -226,7 +226,7 @@ jobs:
           subject-path: dist/*.crate
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
 
       - name: Cosign keyless sign-blob (Fulcio + Rekor)
         working-directory: dist
@@ -308,14 +308,7 @@ jobs:
             gh release edit "${tag}" --title "${title}"
           else
             notes="${RUNNER_TEMP}/release-notes.md"
-            awk -v head="## [${VERSION}]" \
-              'index($0, head) == 1 { found = 1; next }
-               found && /^## \[/ { exit }
-               found { print }' CHANGELOG.md > "${notes}"
-            if [ ! -s "${notes}" ]; then
-              echo "::error::CHANGELOG.md has no section for ${VERSION}"
-              exit 1
-            fi
+            python3 scripts/release_notes.py "${VERSION}" dist/SHA256SUMS > "${notes}"
             gh release create "${tag}" dist/* \
               --verify-tag \
               --title "${title}" \

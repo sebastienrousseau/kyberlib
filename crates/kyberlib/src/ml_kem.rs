@@ -268,9 +268,8 @@ impl fmt::Debug for SharedSecret {
 
 impl PartialEq for SharedSecret {
     fn eq(&self, other: &Self) -> bool {
-        // Constant-time-ish (memcmp loops in stdlib are fixed-length).
-        // For provable CT equality on secrets, use `subtle::ConstantTimeEq`.
-        self.0 == other.0
+        use crate::reference::verify::verify;
+        verify(&self.0, &other.0, self.0.len()) == 0
     }
 }
 

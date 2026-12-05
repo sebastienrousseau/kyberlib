@@ -66,7 +66,7 @@
 ### As a JavaScript module (wasm-pack)
 
 There is no npm package. Build the JavaScript module from source
-with [`wasm-pack`](https://rustwasm.github.io/wasm-pack/):
+with [`wasm-pack`](https://drager.github.io/wasm-pack/):
 
 ```sh
 git clone https://github.com/sebastienrousseau/kyberlib.git

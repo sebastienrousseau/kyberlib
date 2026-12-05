@@ -43,8 +43,8 @@ mv generate_key_pair indcpa_keypair encode outputs/
 
 ### Original Files
 
-* [rng.c](https://github.com/pq-crystals/kyber/blob/master/ref/rng.c)
-* [rng.h](https://github.com/pq-crystals/kyber/blob/master/ref/rng.h)
-* [PQCgenKAT_kem.c](https://github.com/pq-crystals/kyber/blob/master/ref/PQCgenKAT_kem.c)
+* [rng.c](https://github.com/pq-crystals/kyber/blob/main/ref/nistkat/rng.c)
+* [rng.h](https://github.com/pq-crystals/kyber/blob/main/ref/nistkat/rng.h)
+* [PQCgenKAT_kem.c](https://github.com/pq-crystals/kyber/blob/main/ref/nistkat/PQCgenKAT_kem.c)
 
 

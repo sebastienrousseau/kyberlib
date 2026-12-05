@@ -123,7 +123,7 @@ jobs:
           toolchain: stable
       # Pinned: releases before 0.10 reject a `[[trusted.*]]` entry that
       # names a `trusted-publisher` instead of a `user-id`.
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.6, installs cargo-vet
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.6, installs cargo-vet
         with:
           tool: cargo-vet@0.10.2
       - run: cargo vet --locked
@@ -293,6 +293,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Toolchain versions
         run: cmake --version && go version && cc --version
+      # Cargo.lock pins bindgen (via aws-lc-fips-sys) to syn 2: bindgen
+      # 0.73 accepts syn 2 or 3, but its prettyplease 0.2 only speaks syn 2,
+      # so a `cargo update` that moves bindgen to syn 3 breaks this build.
       - name: Test kyberlib on the FIPS backend
         run: cargo test --locked -p kyberlib --features fips
       - name: Test kyberlib-hybrid on the FIPS backend
@@ -311,7 +314,7 @@ jobs:
       # (libcrux-ml-dsa) which uses CVSS 4.0. PR #805 in
       # EmbarkStudios/cargo-deny added the parser support
       # (merged 2025-11-23, shipped in 0.19.6).
-      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd  # v2.1.3
+      - uses: EmbarkStudios/cargo-deny-action@81891abc19297b21343b15ef67dc61e4aea74fda  # v2.1.4
         with:
           command: check
           # `--all-features` here is for advisory/license graph
@@ -492,7 +495,7 @@ jobs:
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c  # v2.90.8
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83  # v2.90.11
         with:
           tool: cargo-llvm-cov
       - name: Run coverage gate
@@ -506,10 +509,9 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   fuzz-smoke:
-    name: Fuzz smoke (10s)
+    name: Fuzz smoke (60s)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    continue-on-error: true   # Soft gate until corpus is seeded; tighten later.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
@@ -518,6 +520,83 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --locked
-      - name: 10-second smoke against fuzz_decap
+      - name: Replay corpus and fuzz_decap for 60s
         working-directory: fuzz
-        run: cargo +nightly fuzz run fuzz_decap -- -runs=0 -max_total_time=10
+        run: cargo +nightly fuzz run fuzz_decap -- -max_total_time=60
+
+  docs-lint:
+    name: Docs & compliance lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Check README, PR template, and version carriers
+        run: python3 scripts/check_docs.py
+      - name: Check Cargo.lock dependency baseline
+        run: python3 scripts/check_lock.py
+      - name: Check function and file complexity baseline
+        run: python3 scripts/check_complexity.py
+      - name: markdownlint-cli2
+        run: npx --yes markdownlint-cli2
+      - name: Link check (lychee)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --config lychee.toml --no-progress '**/*.md'
+
+  examples:
+    name: Examples smoke run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Build and run workspace examples
+        run: |
+          cargo build --examples --workspace --features hazmat --locked
+          cargo run --locked --example typed_kem
+          cargo run --locked --example kem
+          cargo run --locked --features hazmat --example uake
+          cargo run --locked --features hazmat --example ake
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+
+  ct-asm-check:
+    name: CT assembly check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+          targets: aarch64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Check x86_64 release assembly
+        run: bash scripts/ct-asm-check.sh
+      - name: Check aarch64 release assembly
+        run: bash scripts/ct-asm-check.sh --target aarch64-unknown-linux-gnu
+
+  extra-vectors:
+    name: Extra vectors (Wycheproof)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Run Wycheproof ML-KEM vectors
+        env:
+          RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
+        run: cargo test --locked -p kyberlib --test test_extra_vectors

@@ -28,6 +28,8 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 kyberlib      = { path = "../crates/kyberlib", default-features = false, features = ["std"] }
+kyberlib-hybrid = { path = "../crates/kyberlib-hybrid" }
+kyberlib-pkcs8  = { path = "../crates/kyberlib-pkcs8", features = ["alloc", "encryption"] }
 # Direct deps for the fuzz-driver RNG wrappers. Previously these
 # resolved transitively through kyberlib, but `rand` was demoted to
 # dev-only in v0.0.7 so they must be declared explicitly here.
@@ -56,6 +58,22 @@ doctest           = false
 [[bin]]
 name              = "fuzz_pk_parse"
 path              = "fuzz_targets/fuzz_pk_parse.rs"
+test              = false
+doc               = false
+bench             = false
+doctest           = false
+
+[[bin]]
+name              = "fuzz_pkcs8_parse"
+path              = "fuzz_targets/fuzz_pkcs8_parse.rs"
+test              = false
+doc               = false
+bench             = false
+doctest           = false
+
+[[bin]]
+name              = "fuzz_hybrid_decap"
+path              = "fuzz_targets/fuzz_hybrid_decap.rs"
 test              = false
 doc               = false
 bench             = false

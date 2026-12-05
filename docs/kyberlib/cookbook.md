@@ -132,7 +132,7 @@ kyberlib works on `no_std` with the default features + `--no-default-features`.
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.17", default-features = false }
+kyberlib = { version = "0.0.18", default-features = false }
 ```
 
 ```rust
@@ -166,7 +166,7 @@ FIPS 203, has no key confirmation or transcript binding, and has no
 published analysis. Read the module's threat model before using it.
 
 ```rust
-// Cargo.toml: kyberlib = { version = "0.0.16", features = ["hazmat"] }
+// Cargo.toml: kyberlib = { version = "0.0.18", features = ["hazmat"] }
 use kyberlib::{hazmat::kex::Ake, keypair};
 
 fn main() -> Result<(), kyberlib::KyberLibError> {
@@ -232,7 +232,7 @@ directly as a cipher key.
 
 ## TLS-style hybrid
 
-The [`kyberlib-hybrid`](https://docs.rs/kyberlib-hybrid) crate
+The [`kyberlib-hybrid`](../../crates/kyberlib-hybrid/README.md) crate
 combines ML-KEM with classical X25519 per draft-ietf-tls-ecdhe-mlkem-04.
 This is the construction the IETF TLS WG settled on for post-quantum
 TLS 1.3.

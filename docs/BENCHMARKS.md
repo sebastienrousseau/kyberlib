@@ -153,3 +153,18 @@ methodology + reproducible scripts.
 
 [#171]: https://github.com/sebastienrousseau/kyberlib/issues/171
 [#172]: https://github.com/sebastienrousseau/kyberlib/issues/172
+
+## Baseline `0.0.19` (2026-12-04)
+
+Measured on `AMD Ryzen AI 9 HX 370 w/ Radeon 890M`, `Linux 7.3.6-3-cachyos`, `rustc 1.99.1 (58cf8f9c3 2026-10-13)` via `cargo bench --offline --locked -p kyberlib --features benchmarking --bench api -- --quick`:
+
+| Operation | Mean |
+| --- | ---: |
+| `legacy/keypair` | `34.712 µs` |
+| `legacy/encapsulate` | `33.525 µs` |
+| `legacy/decapsulate/valid` | `39.628 µs` |
+| `legacy/decapsulate/invalid` | `39.660 µs` |
+| `typed/MlKem768::generate` | `35.704 µs` |
+| `typed/EncapKey::encapsulate` | `36.156 µs` |
+| `typed/DecapKey::decapsulate` | `39.380 µs` |
+| `handshake/MlKem768/full` | `118.10 µs` (`18.346 MiB/s`) |

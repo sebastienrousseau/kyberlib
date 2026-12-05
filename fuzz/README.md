@@ -42,6 +42,7 @@ that exercised novel paths.
 ## Phase 4 integration
 
 CI (#159):
+
 - Per-PR: 10-second smoke run against `fuzz_decap` (non-blocking).
 - Weekly: matrix of all four targets, each 1 hour, artifacts uploaded
   with 30-day retention.

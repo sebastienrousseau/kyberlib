@@ -173,7 +173,7 @@ contact the crates.io team — but yanking is the standard remedy.
 
 - [ ] Move closed issues out of the milestone.
 - [ ] Open the next milestone.
-- [ ] Update PLAN.md's status (flip 📋 → ✅ for newly-landed work,
+- [ ] Update `docs/IMPLEMENTATION-PLAN.md` status (flip 📋 → ✅ for newly-landed work,
       add new 📋 entries for the next milestone's scope).
 - [ ] Announce: GitHub Discussions, /r/rust, security@rust-lang.org
       mailing list (for CT-relevant releases).

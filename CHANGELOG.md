@@ -8,7 +8,31 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
-## [0.0.18] - Unreleased
+## [Unreleased]
+
+### Security
+
+- `SharedSecret`'s `PartialEq` compares in constant time through the
+  internal `verify`, instead of a slice `==` that may exit early.
+- `poly_frommsg`, `cmov` and `verify` pass their secret masks through a
+  `core::hint::black_box` value barrier (Clangover, CVE-2024-37880), and a
+  `CT assembly check` CI job counts branches in their release assembly.
+- `SECURITY.md` labels each constant-time claim with its evidence.
+
+### Added
+
+- Wycheproof ML-KEM vectors for all three parameter sets
+  (`tests/test_extra_vectors.rs`, `Extra vectors (Wycheproof)` job).
+- Fuzz seed corpus, `fuzz_pkcs8_parse` and `fuzz_hybrid_decap` targets, a
+  60-second smoke job that can fail, a nightly soak and ClusterFuzzLite.
+- OpenSSF Scorecard workflow, governance files and a docs-lint job.
+
+### Removed
+
+- The legacy pq-crystals Round 3 KAT harness (`tests/test_kat.rs`); its
+  vectors predate FIPS 203 and it never ran in CI.
+
+## [0.0.18] - 2026-11-27
 
 ### Changed
 
@@ -82,7 +106,7 @@ The first release since 0.0.11: it also ships everything listed under
 
 - `taiki-e/install-action` 2.90.6 to 2.90.8 (#263).
 
-## [0.0.16] - Unreleased
+## [0.0.16] - 2026-11-27 (shipped in 0.0.17)
 
 ### Removed
 
@@ -136,7 +160,7 @@ The first release since 0.0.11: it also ships everything listed under
   next to the 0.2 that `x25519-dalek` 2 uses, and `x25519-dalek` 3
   needs `rand_core` 0.10.
 
-## [0.0.15] - Unreleased
+## [0.0.15] - 2026-11-27 (shipped in 0.0.17)
 
 ### Changed
 
@@ -189,7 +213,7 @@ The first release since 0.0.11: it also ships everything listed under
   the FIPS 203 domain-separation byte. Do not enable it; the port is
   #143.
 
-## [0.0.14] - Unreleased
+## [0.0.14] - 2026-11-27 (shipped in 0.0.17)
 
 ### Added
 
@@ -211,7 +235,7 @@ The first release since 0.0.11: it also ships everything listed under
   `sha2`, so KDF tests take seconds instead of minutes.
 - The audit RFP targets v0.0.14 and adds PBES2 decryption to the scope.
 
-## [0.0.13] - Unreleased
+## [0.0.13] - 2026-11-27 (shipped in 0.0.17)
 
 ### Added
 
@@ -244,7 +268,7 @@ The first release since 0.0.11: it also ships everything listed under
 - The root README's crate table described kyberlib-hybrid as
   unfinished.
 
-## [0.0.12] - Unreleased
+## [0.0.12] - 2026-11-27 (shipped in 0.0.17)
 
 ### Fixed
 

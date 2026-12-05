@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# The hooks call the same make targets as CI so tool versions stay in one place.
+repos:
+  - repo: local
+    hooks:
+      - id: fmt-check
+        name: make fmt-check
+        entry: make fmt-check
+        language: system
+        pass_filenames: false
+      - id: clippy
+        name: make clippy
+        entry: make clippy
+        language: system
+        pass_filenames: false
+      - id: check-docs
+        name: make check-docs
+        entry: make check-docs
+        language: system
+        pass_filenames: false
+      - id: kyberslash-guard
+        name: make kyberslash-guard
+        entry: make kyberslash-guard
+        language: system
+        pass_filenames: false
+      - id: non-exhaustive-guard
+        name: make non-exhaustive-guard
+        entry: make non-exhaustive-guard
+        language: system
+        pass_filenames: false
