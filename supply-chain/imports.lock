@@ -576,6 +576,13 @@ version = "0.8.1"
 when = "2026-03-31"
 trusted-publisher = "github:RustCrypto/formats"
 
+[[publisher.serde]]
+version = "1.0.229"
+when = "2026-07-18"
+user-id = 3618
+user-login = "dtolnay"
+user-name = "David Tolnay"
+
 [[publisher.serde_core]]
 version = "1.0.229"
 when = "2026-07-18"
