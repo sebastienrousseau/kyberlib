@@ -10,6 +10,16 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Dependencies
+
+- `sha2` 0.11.3 and `hybrid-array` 0.4.15, from Dependabot #275 without
+  its move of `bindgen` to `syn` 3, which breaks the `fips` build.
+  `hybrid-array` is trusted through the RustCrypto/hybrid-array trusted
+  publisher in `cargo vet`, as `sha2` and `kem` already are.
+- GitHub Actions updates from Dependabot #276: `taiki-e/install-action`
+  2.90.12, `cargo-deny-action` 2.1.5, `cargo-semver-checks-action` 2.10
+  and `setup-node` 7.2.0, each pinned to its release commit.
+
 ## [0.0.21] - 2026-12-05
 
 ### Added
