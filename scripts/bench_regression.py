@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+"""Fail when a criterion benchmark regressed past a threshold (WP-K16).
+
+Run after a comparison, e.g. on the release candidate:
+
+    cargo bench -p kyberlib --features benchmarking --bench api \\
+        -- --baseline <previous-release> --noplot
+    python3 scripts/bench_regression.py
+
+It reads criterion's own `change/estimates.json` for every benchmark and
+fails when the mean slowed down by more than the threshold (default 5%)
+and the whole 95% confidence interval is a slowdown, so noise alone does
+not trip it. On the reference host, run-to-run noise is under 0.5%
+(docs/BENCHMARKS.md).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def criterion_dir() -> Path:
+    target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
+    return target / "criterion"
+
+
+def changes(root: Path) -> list[tuple[str, float, float]]:
+    """(benchmark id, mean change, CI lower bound) for each comparison."""
+    out = []
+    for est in sorted(root.glob("**/change/estimates.json")):
+        bench = est.parent.parent
+        meta = bench / "new" / "benchmark.json"
+        name = json.loads(meta.read_text())["full_id"] if meta.is_file() else bench.name
+        mean = json.loads(est.read_text())["mean"]
+        out.append((name, mean["point_estimate"], mean["confidence_interval"]["lower_bound"]))
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--threshold", type=float, default=5.0, help="allowed slowdown, percent")
+    parser.add_argument("--criterion-dir", type=Path, default=None)
+    args = parser.parse_args()
+
+    root = args.criterion_dir or criterion_dir()
+    rows = changes(root)
+    if not rows:
+        print(f"ERROR: no criterion comparisons under {root}; run cargo bench with --baseline first",
+              file=sys.stderr)
+        return 1
+
+    limit = args.threshold / 100
+    failed = []
+    for name, mean, lower in rows:
+        bad = mean > limit and lower > 0
+        print(f"{'FAIL' if bad else 'ok  '} {mean:+7.2%}  {name}")
+        if bad:
+            failed.append(name)
+    if failed:
+        print(f"ERROR: {len(failed)} benchmark(s) slower by more than {args.threshold}%: {failed}",
+              file=sys.stderr)
+        return 1
+    print(f"bench-regression: OK ({len(rows)} benchmarks within {args.threshold}%)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
