@@ -232,7 +232,7 @@ directly as a cipher key.
 
 ## TLS-style hybrid
 
-The [`kyberlib-hybrid`](https://docs.rs/kyberlib-hybrid) crate
+The [`kyberlib-hybrid`](../../crates/kyberlib-hybrid/README.md) crate
 combines ML-KEM with classical X25519 per draft-ietf-tls-ecdhe-mlkem-04.
 This is the construction the IETF TLS WG settled on for post-quantum
 TLS 1.3.

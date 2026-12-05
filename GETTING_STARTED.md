@@ -116,16 +116,16 @@ fn main() -> Result<(), kyberlib::KyberLibError> {
 * [`docs/IMPLEMENTATION-PLAN.md`](docs/IMPLEMENTATION-PLAN.md) — v0.0.7 audit roadmap and the multi-day
   refactors landed under #130b.
 
-[`KemCore`]: https://docs.rs/kyberlib/latest/kyberlib/trait.KemCore.html
-[`MlKem512`]: https://docs.rs/kyberlib/latest/kyberlib/struct.MlKem512.html
-[`MlKem768`]: https://docs.rs/kyberlib/latest/kyberlib/struct.MlKem768.html
-[`MlKem1024`]: https://docs.rs/kyberlib/latest/kyberlib/struct.MlKem1024.html
-[`MlKem768::PUBLIC_KEY_BYTES`]: https://docs.rs/kyberlib/latest/kyberlib/struct.MlKem768.html
-[`MlKem768EncapKey`]: https://docs.rs/kyberlib/latest/kyberlib/struct.MlKem768EncapKey.html
-[`MlKem768DecapKey`]: https://docs.rs/kyberlib/latest/kyberlib/struct.MlKem768DecapKey.html
-[`Uake`]: https://docs.rs/kyberlib/latest/kyberlib/struct.Uake.html
-[`Ake`]: https://docs.rs/kyberlib/latest/kyberlib/struct.Ake.html
-[`keypair`]: https://docs.rs/kyberlib/latest/kyberlib/fn.keypair.html
-[`encapsulate`]: https://docs.rs/kyberlib/latest/kyberlib/fn.encapsulate.html
-[`decapsulate`]: https://docs.rs/kyberlib/latest/kyberlib/fn.decapsulate.html
-[kex]: https://docs.rs/kyberlib/latest/kyberlib/kex/index.html
+[`KemCore`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/trait.KemCore.html
+[`MlKem512`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/struct.MlKem512.html
+[`MlKem768`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/struct.MlKem768.html
+[`MlKem1024`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/struct.MlKem1024.html
+[`MlKem768::PUBLIC_KEY_BYTES`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/struct.MlKem768.html
+[`MlKem768EncapKey`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/struct.MlKem768EncapKey.html
+[`MlKem768DecapKey`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/struct.MlKem768DecapKey.html
+[`Uake`]: https://docs.rs/kyberlib/latest/kyberlib/hazmat/kex/struct.Uake.html
+[`Ake`]: https://docs.rs/kyberlib/latest/kyberlib/hazmat/kex/struct.Ake.html
+[`keypair`]: https://docs.rs/kyberlib/latest/kyberlib/api/fn.keypair.html
+[`encapsulate`]: https://docs.rs/kyberlib/latest/kyberlib/api/fn.encapsulate.html
+[`decapsulate`]: https://docs.rs/kyberlib/latest/kyberlib/api/fn.decapsulate.html
+[kex]: https://docs.rs/kyberlib/latest/kyberlib/hazmat/kex/index.html

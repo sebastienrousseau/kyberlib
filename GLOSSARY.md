@@ -158,4 +158,4 @@ See `crates/kyberlib/src/oid.rs` for the canonical constants.
 The working group that produced the ML-KEM `AlgorithmIdentifier`
 encoding kyberlib's typed API exposes via [`KemCore::ALGORITHM_ID`].
 
-[`KemCore::ALGORITHM_ID`]: https://docs.rs/kyberlib/latest/kyberlib/trait.KemCore.html#associatedconstant.ALGORITHM_ID
+[`KemCore::ALGORITHM_ID`]: https://docs.rs/kyberlib/latest/kyberlib/ml_kem/trait.KemCore.html#associatedconstant.ALGORITHM_ID

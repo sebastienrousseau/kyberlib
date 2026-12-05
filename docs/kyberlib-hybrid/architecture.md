@@ -10,7 +10,7 @@ under [`draft-ietf-tls-ecdhe-mlkem-04`][draft], settled in
 Feb 2026 as the migration path away from pure ECDHE.
 
 For the per-item API reference see
-[docs.rs/kyberlib-hybrid](https://docs.rs/kyberlib-hybrid)
+[crate README](../../crates/kyberlib-hybrid/README.md) (not yet on crates.io)
 and the inline `///` rustdoc on `src/lib.rs`. For *using*
 the crate see [`guide.md`](./guide.md); for the wire format
 see [`spec.md`](./spec.md).

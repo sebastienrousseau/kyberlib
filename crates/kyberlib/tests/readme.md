@@ -45,8 +45,6 @@ KAT=1 ./run_all_tests.sh
 
 Test files:
 
-* [test_kat.rs](./test_kat.rs) - Legacy CRYSTALS-Kyber Round 3 Known Answer Test harness. Its KAT data files are not in the repository; FIPS 203 conformance is checked by [test_acvp.rs](./test_acvp.rs) (NIST ACVP, 180 vectors).
-
 * [test_kex.rs](./test_kex.rs) - Full `Uake` and `Ake` key exchanges (`kyberlib::hazmat::kex`, needs `--features hazmat`).
 
 * [test_kem.rs](./test_kem.rs) - Random key generation, encapsulation and decapsulation.
