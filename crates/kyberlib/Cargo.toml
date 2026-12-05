@@ -46,6 +46,8 @@ rand_core = { workspace = true }
 sha2      = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 zeroize   = { workspace = true }
+rustcrypto-kem = { workspace = true, optional = true }
+hybrid-array   = { workspace = true, optional = true }
 
 [dev-dependencies]
 criterion  = { workspace = true }
@@ -119,6 +121,11 @@ std          = ["zeroize/std"]
 # public API is `keypair` / `encapsulate` / `decapsulate` and the typed
 # `MlKem768::*` surface. See lib.rs:285 for the gated re-export.
 benchmarking = []
+
+# `kem-traits` implements the RustCrypto `kem` 0.3 traits (`Kem`,
+# `Encapsulate`, `Decapsulate`, `Generate`, `FromSeed`) for `MlKem512`,
+# `MlKem768` and `MlKem1024`; see `kyberlib::kem_traits` (#155).
+kem-traits = ["dep:rustcrypto-kem", "dep:hybrid-array"]
 
 # --- Phase 5 backend selection ---------------------------------------------
 #

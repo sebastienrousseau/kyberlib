@@ -240,6 +240,12 @@ jobs:
         run: cargo test --locked -p kyberlib --features hazmat
       - name: Clippy kyberlib with hazmat
         run: cargo clippy --locked -p kyberlib --all-targets --features hazmat -- -D warnings
+      - name: Test kyberlib with the RustCrypto kem traits
+        run: |
+          cargo test --locked -p kyberlib --features kem-traits
+          cargo check --locked -p kyberlib --lib --no-default-features --features kem-traits
+      - name: Clippy kyberlib with the RustCrypto kem traits
+        run: cargo clippy --locked -p kyberlib --all-targets --features kem-traits -- -D warnings
       - name: Run the Uake / Ake examples
         run: |
           cargo run --locked -p kyberlib --example uake --features hazmat
@@ -297,7 +303,7 @@ jobs:
       # 0.73 accepts syn 2 or 3, but its prettyplease 0.2 only speaks syn 2,
       # so a `cargo update` that moves bindgen to syn 3 breaks this build.
       - name: Test kyberlib on the FIPS backend
-        run: cargo test --locked -p kyberlib --features fips
+        run: cargo test --locked -p kyberlib --features fips,kem-traits
       - name: Test kyberlib-hybrid on the FIPS backend
         run: cargo test --locked -p kyberlib-hybrid --all-features --features kyberlib/fips
       - name: Clippy with fips
@@ -462,9 +468,20 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Install wasm-pack
-        # Pin a known-good release. wasm-pack is a tiny binary; no
-        # need to build from source.
-        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+        # A pinned release, checked against its SHA-256 before it runs
+        # (Scorecard Pinned-Dependencies: no piped installer script).
+        env:
+          WASM_PACK_VERSION: v0.15.1
+          WASM_PACK_SHA256: 410101009739b9d01c7d5affaaad6e9c9a24b4cba6791a4805db8e89b9bf7af2
+        run: |
+          set -euo pipefail
+          name="wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl"
+          curl -sSfL -o "${RUNNER_TEMP}/${name}.tar.gz" \
+            "https://github.com/wasm-bindgen/wasm-pack/releases/download/${WASM_PACK_VERSION}/${name}.tar.gz"
+          echo "${WASM_PACK_SHA256}  ${RUNNER_TEMP}/${name}.tar.gz" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/${name}.tar.gz" -C "${RUNNER_TEMP}"
+          install -m 0755 "${RUNNER_TEMP}/${name}/wasm-pack" "${HOME}/.cargo/bin/wasm-pack"
+          wasm-pack --version
       - name: wasm-pack test --headless --firefox
         # Firefox ships in `ubuntu-latest` runners by default; Chrome
         # requires a separate setup step. Firefox is enough — the

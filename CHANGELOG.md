@@ -10,6 +10,43 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Added
+
+- The `kem-traits` feature implements the RustCrypto `kem` 0.3 traits
+  (`Kem`, `Encapsulate`, `Decapsulate`, `Generate`, `FromSeed`) for
+  `MlKem512`, `MlKem768` and `MlKem1024`, in `kyberlib::kem_traits`
+  (#155). This lets kyberlib work with HPKE crates and other code
+  written against those traits. Its `EncapsulationKey` can only be
+  imported through the FIPS 203 §7.2 modulus check, and it runs the same
+  code as the typed API, including the `fips` backend. New dependencies:
+  `kem` 0.3.0 and `hybrid-array` (already in the graph), both approved
+  by name and both optional. The parameter-set markers now also derive
+  `Default`, `PartialOrd` and `Ord`.
+
+### Changed
+
+- GitHub release notes follow the standards layout. The highlights are
+  written by hand in `.github/releases/v<VERSION>.md`.
+  `scripts/release_notes.py` adds the rest:
+  - What's Changed lists each pull request from the GitHub API, where the
+    notes for 0.0.19 and 0.0.20 had a placeholder line;
+  - the checksums cover every attached asset, where they listed only 2 of 5;
+  - the Full Changelog link is back, because the publish job now fetches
+    every tag.
+- The release workflow stops before publishing when the highlights are
+  missing or malformed, or when the tag is not exactly 0.0.1 above the
+  previous one (standards `AGENTS.md` section 3).
+- Highlights for every published release, 0.0.1 to 0.0.20, are recorded
+  in `.github/releases/`, so each release page can be regenerated.
+- Versions 0.0.8, 0.0.9 and 0.0.12 to 0.0.16 now have signed tags and
+  GitHub releases on the commits that carried them. None of them went to
+  crates.io; each release says so and names the version that carried it
+  there (0.0.10 or 0.0.17). Each has a source tarball and its SHA-256.
+- The devcontainer base image is pinned by digest, and Dependabot keeps it
+  current. CI installs wasm-pack 0.15.1 from its release tarball after
+  checking the SHA-256, instead of piping an installer script into `sh`.
+  This clears OpenSSF Scorecard's two Pinned-Dependencies alerts.
+
 ## [0.0.20] - 2026-12-05
 
 ### Security

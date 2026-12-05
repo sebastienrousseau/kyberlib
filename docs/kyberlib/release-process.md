@@ -93,6 +93,14 @@ GitHub Release.
 5. **Refresh `README.md`** install instructions if the version
    number appears in the install snippet.
 
+6. **Write the highlights** in `.github/releases/v<VERSION>.md`: 2 to 4
+   bullets of the form `* **<Headline>**: <plain sentences>`, saying
+   what changed and why, with no em dashes. They are the only
+   hand-written part of the release notes. Check them, and that the
+   version is exactly 0.0.1 above the previous tag, with
+   `python3 scripts/release_notes.py v<VERSION> --check`; the release
+   workflow runs the same check and stops before publishing if it fails.
+
 ## Pre-publish dry-run
 
 ```sh
@@ -140,18 +148,18 @@ cosign keyless signing, and CBOM generation are all exercised.
    - Publishes to crates.io (workspace order: `kyberlib` then
      `kyberlib-wasm`).
    - Publishes the GitHub Release titled `kyberlib <VERSION>` (no
-     leading `v`) with every artefact attached, using this version's
-     CHANGELOG section as provisional notes.
+     leading `v`) with every artefact attached. `scripts/release_notes.py`
+     writes the notes in the standard layout: `## Highlights ⭐️` from
+     `.github/releases/v<VERSION>.md`, `## What's Changed`
+     (`* <PR title> by @<author> in <PR URL>`, from the GitHub API),
+     `## New Contributors` (only if any), `## Checksums` (SHA-256 of
+     every asset attached) and the `**Full Changelog**` compare link.
 
-4. **Rewrite the release notes** to the house format (`~/Code/AGENTS.md`
-   §3, modelled on passmcp v0.0.5), with no em dashes:
-   `## Highlights ⭐️` (2 to 4 bullets), `## What's Changed`
-   (`* <PR title> by @<author> in <PR URL>`), `## New Contributors`
-   (only if any), `## Checksums` (`SHA-256 of every asset attached to
-   this release:` and a `text` block with every asset), and
-   `**Full Changelog**: …/compare/<prev_tag>...<tag>`. Apply with
-   `gh release edit <tag> --title "kyberlib <VERSION>" --notes-file <file>`,
-   then check the live page with `gh release view <tag> --json name,body`.
+4. **Audit the live release**: `gh release view v<VERSION> --json name,body`.
+   The title is `kyberlib <VERSION>` and the body has the five sections
+   above. If anything differs, regenerate the notes with
+   `release_notes.py v<VERSION> --assets <downloaded assets>` and apply
+   them with `gh release edit v<VERSION> --notes-file <file>`.
 
 ## Verification recipe for downstream consumers
 

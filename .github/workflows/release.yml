@@ -53,6 +53,8 @@ jobs:
       is_dry_run: ${{ steps.dry_run.outputs.is_dry_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # every tag: release_notes.py finds the previous one
 
       - id: dry_run
         run: |
@@ -136,6 +138,15 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
         run: bash scripts/check-dudect-report.sh "$VERSION"
+
+      # Standards AGENTS.md, Key Release Invariants and section 3: the
+      # hand-written highlights exist in the standard's shape, and the tag
+      # is exactly 0.0.1 above the previous one. Checked before anything
+      # is built or published.
+      - name: Require release highlights and a 0.0.1 version step
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: python3 scripts/release_notes.py "v${VERSION}" --check
 
       # The release-pipeline validation gates run against each
       # workspace member's default features — same surface as
@@ -269,6 +280,8 @@ jobs:
       id-token: write       # OIDC token for crates.io trusted publishing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # every tag: release_notes.py finds the previous one
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: stable
@@ -304,7 +317,7 @@ jobs:
       # "v<version>"). If the release already exists (notes written by
       # hand and published first), attach the signed artefacts to it
       # instead of opening a second, draft release; otherwise create it
-      # published, with this version's CHANGELOG section as the notes.
+      # published. Either way the notes come from release_notes.py.
       - name: Publish artefacts on the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -312,12 +325,15 @@ jobs:
         run: |
           tag="v${VERSION}"
           title="kyberlib ${VERSION}"
+          # The notes hash every file in dist/, which is every asset this
+          # release carries (SHA256SUMS, SHA512SUMS and the cosign bundle
+          # included).
+          notes="${RUNNER_TEMP}/release-notes.md"
+          python3 scripts/release_notes.py "${tag}" --assets dist > "${notes}"
           if gh release view "${tag}" --json tagName >/dev/null 2>&1; then
             gh release upload "${tag}" dist/* --clobber
-            gh release edit "${tag}" --title "${title}"
+            gh release edit "${tag}" --title "${title}" --notes-file "${notes}"
           else
-            notes="${RUNNER_TEMP}/release-notes.md"
-            python3 scripts/release_notes.py "${VERSION}" dist/SHA256SUMS > "${notes}"
             gh release create "${tag}" dist/* \
               --verify-tag \
               --title "${title}" \

@@ -6,9 +6,10 @@ adding one, unless the update brings new crates with it.
 
 | Crate | Approved | For | Status |
 | :-- | :-- | :-- | :-- |
-| `kem` | 2026-11-27 | RustCrypto `Encapsulate` / `Decapsulate` traits (#155) | approved, not yet used |
-| `coset` | 2026-11-27 | COSE_Encrypt with ML-KEM in `kyberlib-cose` (#169) | approved, not yet used |
-| `libcrux-ml-kem` | 2026-11-27 | the `verified` backend (#171) | approved, not yet used |
+| `kem` | 2026-11-27 | RustCrypto `Encapsulate` / `Decapsulate` traits (#155) | used since 0.0.21, behind `kem-traits` (confirmed 2026-12-05) |
+| `hybrid-array` | 2026-12-05 | the ML-KEM array sizes (`extra-sizes`) for `kem-traits` | used since 0.0.21; already in the graph through `kem` |
+| `coset` | 2026-11-27 | COSE_Encrypt with ML-KEM in `kyberlib-cose` (#169) | withdrawn 2026-12-05: #169 closed (D5 = B) |
+| `libcrux-ml-kem` | 2026-11-27 | the `verified` backend (#171) | deferred 2026-12-05: #171 closed until the eprint 2026/192 fixes land (D3 = B, recheck 2027-03-01) |
 
 ## Removed
 

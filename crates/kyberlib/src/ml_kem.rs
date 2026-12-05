@@ -147,7 +147,9 @@ pub trait KemCore: sealed::Sealed + Sized {
 /// no `--features kyber512` needed. The default build supports
 /// `MlKem512`, [`MlKem768`], and [`MlKem1024`] concurrently (Phase 3e
 /// of #130b — see `crates/kyberlib/src/paramsets.rs`).
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd,
+)]
 #[non_exhaustive]
 pub struct MlKem512;
 impl sealed::Sealed for MlKem512 {}
@@ -174,7 +176,9 @@ impl MlKem512 {
 ///
 /// Module rank `k = 3`. Public key 1184 B, secret key 2400 B,
 /// ciphertext 1088 B, shared secret 32 B.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd,
+)]
 #[non_exhaustive]
 pub struct MlKem768;
 impl sealed::Sealed for MlKem768 {}
@@ -204,7 +208,9 @@ impl MlKem768 {
 ///
 /// [`KemCore`] is implemented unconditionally — works alongside
 /// [`MlKem512`] and [`MlKem768`] in any build.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(
+    Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd,
+)]
 #[non_exhaustive]
 pub struct MlKem1024;
 impl sealed::Sealed for MlKem1024 {}

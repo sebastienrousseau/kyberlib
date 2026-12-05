@@ -674,6 +674,12 @@ user-id = 1 # Alex Crichton (alexcrichton)
 start = "2019-03-04"
 end = "2027-10-14"
 
+[[trusted.kem]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:RustCrypto/traits"
+start = "2026-04-03"
+end = "2027-11-07"
+
 [[trusted.kyberlib]]
 criteria = "safe-to-deploy"
 trusted-publisher = "github:sebastienrousseau/kyberlib"

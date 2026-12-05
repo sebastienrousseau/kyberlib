@@ -30,6 +30,7 @@ build: ## cargo build across the workspace (default features).
 test: ## cargo test as CI runs it: the workspace, then each crate's feature sets.
 	$(CARGO) test --workspace
 	$(CARGO) test -p kyberlib --features hazmat
+	$(CARGO) test -p kyberlib --features kem-traits
 	$(CARGO) test -p kyberlib-hybrid --all-features
 	$(CARGO) test -p kyberlib-pkcs8 --all-features
 
@@ -40,6 +41,7 @@ test-no-std: ## Build the safe core with no default features.
 clippy: ## clippy -D warnings as CI runs it (the fips feature needs AWS-LC, so CI runs it separately).
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 	$(CARGO) clippy -p kyberlib --all-targets --features hazmat -- -D warnings
+	$(CARGO) clippy -p kyberlib --all-targets --features kem-traits -- -D warnings
 	$(CARGO) clippy -p kyberlib-hybrid --all-targets --all-features -- -D warnings
 	$(CARGO) clippy -p kyberlib-pkcs8 --all-targets --all-features -- -D warnings
 
