@@ -22,6 +22,10 @@ versioning and support policy.
   `core::hint::black_box` value barrier (Clangover, CVE-2024-37880), and a
   `CT assembly check` CI job counts branches in their release assembly.
 - `SECURITY.md` labels each constant-time claim with its evidence.
+- A full dudect run (200k samples per class, pinned core) finds no leak
+  in decapsulation: `max |t|` 1.78 against ±4.5
+  (`docs/audits/dudect/0.0.20.md`). The release workflow now refuses a
+  tag without a full, passing dudect report for that version.
 
 ### Added
 
@@ -30,6 +34,23 @@ versioning and support policy.
 - Fuzz seed corpus, `fuzz_pkcs8_parse` and `fuzz_hybrid_decap` targets, a
   60-second smoke job that can fail, a nightly soak and ClusterFuzzLite.
 - OpenSSF Scorecard workflow, governance files and a docs-lint job.
+- C2SP CCTV `strcmp` and `modulus` vectors (all 2,595 invalid
+  encapsulation keys, regenerated and digest-checked) and Go
+  `crypto/mlkem`'s final-FIPS-203 accumulated test (10,000 vectors), in
+  `tests/test_cctv.rs`.
+- A nightly fuzz crash keeps its input as a workflow artifact and opens
+  or updates a `Fuzz soak failure` issue.
+- `make bench-compare` and `scripts/bench_regression.py`: a release
+  fails on any operation more than 5% slower than the previous release.
+- `scripts/check_complexity_metrics.py`: cyclomatic, cognitive and
+  Halstead-difficulty ceilings against a baseline that may only shrink.
+
+### Changed
+
+- `sha2` 0.11.2 (kyberlib's `90s` feature, and `pkcs5`) and `clap` 4.6.10
+  (`xtask` only).
+  `check_lock.py` fails if `bindgen` resolves to `syn` 3, which breaks
+  the `fips` build.
 
 ### Removed
 
