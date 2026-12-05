@@ -19,6 +19,10 @@ versioning and support policy.
 - GitHub Actions updates from Dependabot #276: `taiki-e/install-action`
   2.90.12, `cargo-deny-action` 2.1.5, `cargo-semver-checks-action` 2.10
   and `setup-node` 7.2.0, each pinned to its release commit.
+- The devcontainer image moves from `devcontainers/rust` 1 to 2.1
+  (Dependabot #274), still pinned by digest. Built and checked locally:
+  Rust 1.100.0 on Debian bookworm, the `vscode` user, cargo-deny and
+  cargo-machete install, and the `postCreateCommand` passes.
 
 ## [0.0.21] - 2026-12-05
 
