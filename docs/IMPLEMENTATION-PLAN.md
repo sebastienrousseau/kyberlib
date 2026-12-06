@@ -14,7 +14,7 @@ This file is the in-repository copy of the implementation plan. Plan v1 (2026-11
 
 ### Status on 2026-12-05 (v2.3)
 
-`v0.0.20` is released, and PR #273 merged as `cf10dc5` with every check green. It brings the RustCrypto `kem` traits (`#155`, the `kem-traits` feature), the release-notes generator and its 0.0.1 increment gate, and pinned devcontainer and wasm-pack inputs. Every version from 0.0.1 to 0.0.20 now has a signed tag and a release that follows the standards; 0.0.8, 0.0.9 and 0.0.12 to 0.0.16 say they never reached crates.io. Decisions D3 and D5 are made (section 2), and issues #169, #171 and #172 are closed. Scorecard alerts #23 and #26 are dismissed with the reason in `GOVERNANCE.md`. #24 and #25 clear on the next scan of `main`, and #27 waits for the bestpractices.dev form, which the maintainer submits. The `v0.0.21` dudect run passed (`max |t|` 2.40). What remains: the 28-day fuzz soak, decisions D1, D2 and D4, and moving the site and `tunnelward` to 0.0.21.
+`v0.0.20` is released, and PR #273 merged as `cf10dc5` with every check green. It brings the RustCrypto `kem` traits (`#155`, the `kem-traits` feature), the release-notes generator and its 0.0.1 increment gate, and pinned devcontainer and wasm-pack inputs. Every version from 0.0.1 to 0.0.20 now has a signed tag and a release that follows the standards; 0.0.8, 0.0.9 and 0.0.12 to 0.0.16 say they never reached crates.io. Decisions D3 and D5 are made (section 2), and issues #169, #171 and #172 are closed. Scorecard alerts #23 and #26 are dismissed with the reason in `GOVERNANCE.md`. #24 and #25 clear on the next scan of `main`, and #27 is answered: kyberlib holds the OpenSSF Best Practices passing badge (project 17546). The `v0.0.21` dudect run passed (`max |t|` 2.40). The site (PR #8) and `tunnelward` (PR #34) are on 0.0.21. What remains: the 28-day fuzz soak, which started on 2026-12-05, and decisions D1, D2 and D4.
 
 ### Status on 2026-12-05 (v2.1)
 
@@ -38,7 +38,7 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | M1: gates and release truth (`v0.0.19`) | DONE | WP-K1, WP-K2; #268 and #269 merged; #266 and #267 closed; `v0.0.19` released; first Scorecard result (7.5) | none |
 | M2: constant-time evidence (`v0.0.20`) | DONE | WP-K3, WP-K4, WP-K14, merged in #270; `v0.0.20` released | Re-run dudect on an isolated core before `v1.0.0` |
 | M3: conformance, fuzzing, supply chain (`v0.0.21`) | PARTIAL | WP-K8, WP-K15, WP-K16; WP-K5 except the soak; WP-K9 except `criterion`; WP-K13 (`kem-traits`, #273) | 28-day soak (WP-K5); `criterion` exemption kept (D12) |
-| M4: site and governance (`v0.0.22`) | PARTIAL | Governance files, including the one-maintainer review rationale; theme PR #63 and site PR #7 merged (site at 0.0.19) | Site to 0.0.21; bestpractices.dev badge (#27); WP-K6 items |
+| M4: site and governance (`v0.0.22`) | PARTIAL | Governance files, including the one-maintainer review rationale; theme PR #63 and site PRs #7 and #8 merged (site at 0.0.21); OpenSSF Best Practices passing badge, project 17546 (#27) | WP-K6 items |
 | M5: audit, satellites, backends | BLOCKED | D3 and D5 decided | Owner decisions D1, D2 and D4; libcrux recheck 2027-03-01 |
 
 **Next:** merge the `v0.0.21` bump and tag it; move the site and `tunnelward` to 0.0.21; let the fuzz soak run.

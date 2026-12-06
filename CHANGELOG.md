@@ -10,6 +10,13 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Added
+
+- The project holds the OpenSSF Best Practices passing badge
+  ([project 17546](https://www.bestpractices.dev/projects/17546)); the
+  README shows it beside the Scorecard badge. This answers Scorecard's
+  best-practices check (code-scanning alert #27).
+
 ### Dependencies
 
 - `sha2` 0.11.3 and `hybrid-array` 0.4.15, from Dependabot #275 without
