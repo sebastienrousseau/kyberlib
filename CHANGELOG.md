@@ -35,6 +35,15 @@ versioning and support policy.
   tracks secret RNG output through keygen, encapsulation and
   decapsulation at opt-level 0, 1, 2, 3, s and z.
 
+### Changed
+
+- **The API docs move to docs.kyberlib.com**, on Cloudflare Workers
+  instead of GitHub Pages, through the shared `docs.yml` with `host:
+  cloudflare`. `/` and `/kyberlib` answer with a 301 to
+  `/kyberlib/index.html`, every page gets security headers, a missing
+  page gets a 404 status, and doc.kyberlib.com answers with a 301 to the
+  same path on docs.kyberlib.com.
+
 ## [0.0.22] - 2026-12-06
 
 ### Added
