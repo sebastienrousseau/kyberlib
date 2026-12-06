@@ -31,6 +31,10 @@ versioning and support policy.
   cache in `/usr/local/cargo`, so `cargo fetch` was denied. The image now
   drops that cache, as the base image ships without one. The new
   devcontainer job found it.
+- `make vet` runs `cargo vet --locked`, as CI does. `cargo vet check`
+  fetched missing records in memory, so a version bump without its
+  `[[unpublished.*]]` entries in `supply-chain/imports.lock` passed
+  locally and failed in CI; the release process now says to record them.
 
 ### Changed
 
