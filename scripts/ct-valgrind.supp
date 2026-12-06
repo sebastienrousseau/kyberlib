@@ -1,0 +1,16 @@
+# Valgrind suppressions for scripts/ct-valgrind.sh.
+#
+# rej_uniform samples the matrix A from the seed rho. rho is public (it
+# is part of the encapsulation key) but memcheck sees it as derived from
+# the secret keygen seed d, so its rejection loop is reported. FIPS 203
+# allows this branch: it depends on public data only.
+{
+   rej_uniform-cond
+   Memcheck:Cond
+   fun:*rej_uniform*
+}
+{
+   rej_uniform-value8
+   Memcheck:Value8
+   fun:*rej_uniform*
+}

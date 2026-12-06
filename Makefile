@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity ct-asm-check \
+        check-docs check-lock check-complexity ct-asm-check ct-valgrind \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -131,6 +131,9 @@ check-complexity: ## Verify Rust LOC, cyclomatic, cognitive and Halstead limits 
 
 ct-asm-check: ## Emit release assembly and verify CT functions have no secret branches.
 	bash scripts/ct-asm-check.sh
+
+ct-valgrind: ## Run the Valgrind constant-time check at every opt level (needs valgrind + musl target).
+	bash scripts/ct-valgrind.sh
 
 # --------------------------------------------------------------- ACVP (phase 2)
 acvp: ## Run NIST ACVP ML-KEM-512/768/1024 vectors (180 cases). Reports pass / fail per group.

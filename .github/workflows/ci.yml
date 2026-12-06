@@ -608,6 +608,24 @@ jobs:
       - name: Check aarch64 release assembly
         run: bash scripts/ct-asm-check.sh --target aarch64-unknown-linux-gnu
 
+  # GHSA-h7mh-pvcw-w44r: LLVM turned constant-time masks into branches at
+  # non-default opt levels. Memcheck tracks secret RNG output through a
+  # build at each of opt-level 0, 1, 2, 3, s and z.
+  ct-valgrind:
+    name: CT Valgrind check (all opt levels)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind
+      - name: Run memcheck at every opt level
+        run: bash scripts/ct-valgrind.sh
+
   extra-vectors:
     name: Extra vectors (Wycheproof)
     runs-on: ubuntu-latest
