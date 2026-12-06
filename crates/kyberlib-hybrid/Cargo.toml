@@ -33,9 +33,9 @@ crate-type = ["rlib"]
 [features]
 default = ["x25519", "xwing"]
 # Per-share enable. All three hybrids will eventually be on-demand.
-x25519       = ["dep:x25519-dalek"]
+x25519       = ["dep:x25519-dalek", "dep:curve25519-dalek"]
 # X-Wing general-purpose KEM (draft-connolly-cfrg-xwing-kem).
-xwing        = ["dep:x25519-dalek"]
+xwing        = ["dep:x25519-dalek", "dep:curve25519-dalek"]
 secp256r1    = ["dep:p256", "dep:crypto-bigint"]
 secp384r1    = ["dep:p384", "dep:crypto-bigint"]
 
@@ -47,6 +47,9 @@ secp384r1    = ["dep:p384", "dep:crypto-bigint"]
 kyberlib = { path = "../kyberlib", version = "0.0.22", default-features = false }
 # X25519 classical KEM. Activated only when the `x25519` feature is on.
 x25519-dalek = { workspace = true, optional = true }
+# A version floor, not an import: >= 5.1.0 keeps RUSTSEC-2026-0620
+# (AVX-512 scalar multiplication) from resolving under x25519-dalek 3.
+curve25519-dalek = { workspace = true, optional = true }
 # SHAKE256 / SHA3-256 for X-Wing key expansion and its combiner.
 # NIST curves for the SecP*MLKEM TLS hybrids.
 p256         = { workspace = true, optional = true }
@@ -67,8 +70,9 @@ rand_chacha = { workspace = true }
 workspace = true
 
 [package.metadata.cargo-machete]
-# crypto-bigint is a version floor for a security advisory, not an import.
-ignored = ["crypto-bigint"]
+# crypto-bigint and curve25519-dalek are version floors for security
+# advisories, not imports.
+ignored = ["crypto-bigint", "curve25519-dalek"]
 
 [package.metadata.docs.rs]
 features     = ["x25519"]
