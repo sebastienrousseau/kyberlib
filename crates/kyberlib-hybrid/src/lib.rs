@@ -111,13 +111,26 @@ mod x25519_impl {
     /// ML-KEM-768 ciphertext length: the split point of the server share.
     const ML_KEM_768_CT: usize = 1088;
 
+    /// An X25519 secret drawn as 32 bytes from `rng`, exactly as
+    /// x25519-dalek 2's `StaticSecret::random_from_rng` drew it. Filling
+    /// the bytes here keeps x25519-dalek's own `rand_core` out of this
+    /// crate's public API, which stays on the workspace `rand_core`.
+    fn random_secret<R: RngCore + CryptoRng>(rng: &mut R) -> [u8; 32] {
+        let mut bytes = [0u8; 32];
+        rng.fill_bytes(&mut bytes);
+        bytes
+    }
+
     /// Client-side decapsulation key for X25519MLKEM768: the
     /// ML-KEM-768 secret key plus the X25519 ephemeral secret.
     #[derive(Zeroize, ZeroizeOnDrop)]
     #[non_exhaustive]
     pub struct X25519MlKem768Client {
         ml_kem_dk: MlKem768DecapKey,
-        x25519_sk: StaticSecret,
+        /// The X25519 secret's bytes. x25519-dalek 3's `StaticSecret`
+        /// is only wiped on drop, not by `Zeroize`, so the struct holds
+        /// the bytes and builds a `StaticSecret` for each use.
+        x25519_sk: [u8; 32],
     }
 
     impl fmt::Debug for X25519MlKem768Client {
@@ -142,8 +155,9 @@ mod x25519_impl {
             KyberLibError,
         > {
             let (ml_kem_dk, ml_kem_ek) = MlKem768::generate(rng)?;
-            let x25519_sk = StaticSecret::random_from_rng(&mut *rng);
-            let x25519_pk = PublicKey::from(&x25519_sk);
+            let x25519_sk = random_secret(&mut *rng);
+            let x25519_pk =
+                PublicKey::from(&StaticSecret::from(x25519_sk));
 
             let mut share = [0u8; X25519_MLKEM768_CLIENT_SHARE];
             share[..1184].copy_from_slice(ml_kem_ek.as_bytes());
@@ -186,7 +200,8 @@ mod x25519_impl {
             x25519_peer.copy_from_slice(&server_share[ML_KEM_768_CT..]);
             let x25519_peer = PublicKey::from(x25519_peer);
 
-            let x25519_ss = self.x25519_sk.diffie_hellman(&x25519_peer);
+            let x25519_ss = StaticSecret::from(self.x25519_sk)
+                .diffie_hellman(&x25519_peer);
             if !x25519_ss.was_contributory() {
                 return Err(KyberLibError::InvalidKey);
             }
@@ -244,7 +259,8 @@ mod x25519_impl {
             let peer_pk = PublicKey::from(peer_pk_bytes);
 
             // Server's X25519 ephemeral.
-            let server_sk = StaticSecret::random_from_rng(&mut *rng);
+            let server_sk =
+                StaticSecret::from(random_secret(&mut *rng));
             let server_pk = PublicKey::from(&server_sk);
 
             // Encapsulate against the client's ML-KEM key.

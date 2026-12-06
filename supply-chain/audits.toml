@@ -770,6 +770,19 @@ user-id = 267 # Tony Arcieri (tarcieri)
 start = "2021-02-16"
 end = "2027-11-07"
 
+[[trusted.pin-project-lite]]
+criteria = "safe-to-deploy"
+user-id = 33035 # Taiki Endo (taiki-e)
+start = "2019-10-22"
+end = "2027-12-06"
+
+[[trusted.pin-project-lite]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:taiki-e/pin-project-lite"
+start = "2026-01-01"
+end = "2027-12-06"
+notes = "Taiki Endo's own repository, publishing through crates.io trusted publishing; the project already trusts taiki-e (user-id 33035)."
+
 [[trusted.pkcs5]]
 criteria = "safe-to-deploy"
 trusted-publisher = "github:RustCrypto/formats"
@@ -1094,6 +1107,12 @@ criteria = "safe-to-deploy"
 trusted-publisher = "github:RustCrypto/elliptic-curves"
 start = "2026-06-23"
 end = "2027-11-06"
+
+[[trusted.x25519-dalek]]
+criteria = "safe-to-deploy"
+user-id = 6979 # Michael Rosenberg (rozbb)
+start = "2023-03-31"
+end = "2027-12-06"
 
 [[trusted.zeroize]]
 criteria = "safe-to-deploy"

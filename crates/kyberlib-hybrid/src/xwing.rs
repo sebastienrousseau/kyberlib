@@ -48,7 +48,10 @@ const LABEL: &[u8; 6] = b"\\.//^\\";
 pub struct XWingDecapKey {
     seed: [u8; XWING_SEED_BYTES],
     sk_m: MlKem768DecapKey,
-    sk_x: StaticSecret,
+    /// The X25519 secret's bytes. x25519-dalek 3's `StaticSecret` is
+    /// only wiped on drop, not by `Zeroize`, so the key holds the bytes
+    /// and builds a `StaticSecret` for each use.
+    sk_x: [u8; 32],
     #[zeroize(skip)]
     pk_x: [u8; 32],
 }
@@ -173,9 +176,10 @@ impl XWingDecapKey {
         z.zeroize();
         let (sk_m, pk_m) = keys?;
 
-        let sk_x = StaticSecret::from(sk_x_bytes);
+        let pk_x = *PublicKey::from(&StaticSecret::from(sk_x_bytes))
+            .as_bytes();
+        let sk_x = sk_x_bytes;
         sk_x_bytes.zeroize();
-        let pk_x = *PublicKey::from(&sk_x).as_bytes();
 
         let mut ek = [0u8; XWING_ENCAP_KEY_BYTES];
         ek[..ML_KEM_EK].copy_from_slice(pk_m.as_bytes());
@@ -211,7 +215,8 @@ impl XWingDecapKey {
 
         let mut ct_x_arr = [0u8; 32];
         ct_x_arr.copy_from_slice(ct_x);
-        let ss_x = self.sk_x.diffie_hellman(&PublicKey::from(ct_x_arr));
+        let ss_x = StaticSecret::from(self.sk_x)
+            .diffie_hellman(&PublicKey::from(ct_x_arr));
         combiner(
             ss_m.as_bytes(),
             ss_x.as_bytes(),

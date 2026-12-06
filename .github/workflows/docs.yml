@@ -1,84 +1,37 @@
-name: docs
+name: Docs
+
+# Builds the API documentation and serves it on docs.kyberlib.com from
+# Cloudflare Workers, through the shared pipelines docs.yml: main
+# deploys production, other pushed branches deploy a workers.dev
+# preview, and pull requests only build.
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "crates/**/*.rs"
-      - "crates/**/Cargo.toml"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/docs.yml"
+    branches: [main, "feat/**"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build rustdoc (strict)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
-        with:
-          toolchain: stable
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-
-      - name: cargo doc --no-deps --workspace (strict)
-        env:
-          RUSTDOCFLAGS: >-
-            -D warnings
-            -D rustdoc::broken_intra_doc_links
-            -D rustdoc::private_intra_doc_links
-            -D rustdoc::invalid_codeblock_attributes
-            -D rustdoc::invalid_html_tags
-            -D rustdoc::bare_urls
-        run: cargo doc --no-deps --workspace
-
-      - name: Inject root index.html redirect to kyberlib/
-        run: |
-          cat > target/doc/index.html <<'EOF'
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <title>kyberlib — FIPS 203 ML-KEM for Rust</title>
-            <meta http-equiv="refresh" content="0; url=kyberlib/index.html">
-            <link rel="canonical" href="kyberlib/index.html">
-          </head>
-          <body>
-            <p>Redirecting to <a href="kyberlib/index.html">the kyberlib crate documentation</a>.</p>
-          </body>
-          </html>
-          EOF
-
-      - name: Disable Jekyll on Pages (preserve _* dirs)
-        run: touch target/doc/.nojekyll
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: target/doc
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  docs:
+    # docs.yml's GitHub Pages job asks for pages and id-token write, and
+    # GitHub checks that at startup even though host: cloudflare skips
+    # the job.
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@2f3ebe23f20ee612d22a56963a57b7bb6ddc9ba8 # main 2026-12-06
+    with:
+      type: rust
+      redirect-crate: kyberlib
+      host: cloudflare
+      domain: docs.kyberlib.com
+    secrets: inherit

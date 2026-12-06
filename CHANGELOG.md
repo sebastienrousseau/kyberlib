@@ -12,6 +12,16 @@ versioning and support policy.
 
 ### Security
 
+- **curve25519-dalek >= 5.1.0 (RUSTSEC-2026-0620).** kyberlib-hybrid
+  moves to x25519-dalek 3.0 and sets a curve25519-dalek floor of 5.1.0,
+  so no version with the AVX-512 scalar-multiplication bug resolves; the
+  advisory's deny.toml ignore is gone. The X25519 secrets are now held
+  as bytes, because x25519-dalek 3's `StaticSecret` is wiped only on
+  drop and not by `Zeroize`; a `StaticSecret` is built for each use. The
+  secret is still 32 bytes drawn from the caller's RNG, so outputs are
+  unchanged, and the public API stays on rand_core 0.6. Cargo.lock also
+  leaves yanked chacha20 0.10.0 and pin-project-lite 0.2.17 and unsound
+  rustix 1.1.4 (RUSTSEC-2026-0486).
 - GHSA-h7mh-pvcw-w44r:
   in 0.0.18 and earlier, LLVM compiled the masks in `poly_frommsg`,
   `cmov` and `verify` into secret-dependent branches or addresses at
@@ -24,6 +34,15 @@ versioning and support policy.
   (`scripts/ct-valgrind.sh`, `examples/ct_valgrind.rs`): memcheck
   tracks secret RNG output through keygen, encapsulation and
   decapsulation at opt-level 0, 1, 2, 3, s and z.
+
+### Changed
+
+- **The API docs move to docs.kyberlib.com**, on Cloudflare Workers
+  instead of GitHub Pages, through the shared `docs.yml` with `host:
+  cloudflare`. `/` and `/kyberlib` answer with a 301 to
+  `/kyberlib/index.html`, every page gets security headers, a missing
+  page gets a 404 status, and doc.kyberlib.com answers with a 301 to the
+  same path on docs.kyberlib.com.
 
 ## [0.0.22] - 2026-12-06
 

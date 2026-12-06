@@ -66,7 +66,10 @@ serde_json       = { version = "1.0",   default-features = false, features = ["a
 # `default-features = false` keeps the dep no_std-friendly; the
 # downstream crate re-enables features it needs (e.g. zeroize via the
 # `static_secrets` feature for symmetric secret-key storage).
-x25519-dalek     = { version = "2.0",   default-features = false, features = ["zeroize", "static_secrets"] }
+# 3.0 pulls curve25519-dalek 5; >= 5.1.0 keeps RUSTSEC-2026-0620
+# (AVX-512 scalar multiplication) from resolving.
+x25519-dalek     = { version = "3.0",   default-features = false, features = ["zeroize", "static_secrets"] }
+curve25519-dalek = { version = "5.1",   default-features = false }
 # Property-based / snapshot testing (dev-only).
 proptest         = { version = "1.5" }
 rand_chacha      = { version = "0.3" }

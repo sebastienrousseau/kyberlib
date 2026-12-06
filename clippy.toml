@@ -53,3 +53,9 @@ doc-valid-idents = [
 # Allow `// kyberslash-guard: safe — …` annotations (ADR 0003) without
 # `clippy::needless_doctest_main` complaints.
 disallowed-names = []
+
+# rand_core 0.10 arrives only inside x25519-dalek 3, which kyberlib-hybrid
+# needs so that curve25519-dalek >= 5.1.0 resolves (RUSTSEC-2026-0620).
+# kyberlib's public API stays on rand_core 0.6; moving it to 0.10 is a
+# breaking change for callers. Drop this entry when the workspace moves.
+allowed-duplicate-crates = ["rand_core"]
