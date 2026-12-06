@@ -10,6 +10,21 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Security
+
+- GHSA-h7mh-pvcw-w44r:
+  in 0.0.18 and earlier, LLVM compiled the masks in `poly_frommsg`,
+  `cmov` and `verify` into secret-dependent branches or addresses at
+  some optimisation levels, including the default opt level 3 for
+  `verify`. Fixed in 0.0.19. Reported by Gabriel Byers.
+
+### Added
+
+- `CT Valgrind check` CI job and `make ct-valgrind`
+  (`scripts/ct-valgrind.sh`, `examples/ct_valgrind.rs`): memcheck
+  tracks secret RNG output through keygen, encapsulation and
+  decapsulation at opt-level 0, 1, 2, 3, s and z.
+
 ## [0.0.22] - 2026-12-06
 
 ### Added
