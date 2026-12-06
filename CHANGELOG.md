@@ -10,12 +10,41 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.22] - 2026-12-06
+
 ### Added
 
+- `.github/workflows/devcontainer.yml` builds the dev container whenever
+  `.devcontainer/` changes, checks the tools it promises and runs its
+  `postCreateCommand` as the `vscode` user.
+- `docs/audits/dudect/0.0.22.md`: a full dudect run on this release
+  passes (`max |t|` 1.95 against the ±4.5 gate).
 - The project holds the OpenSSF Best Practices passing badge
   ([project 17546](https://www.bestpractices.dev/projects/17546)); the
   README shows it beside the Scorecard badge. This answers Scorecard's
   best-practices check (code-scanning alert #27).
+
+### Fixed
+
+- The dev container's `postCreateCommand` failed for the `vscode` user:
+  the image's `cargo install` ran as root and left a root-owned crate
+  cache in `/usr/local/cargo`, so `cargo fetch` was denied. The image now
+  drops that cache, as the base image ships without one. The new
+  devcontainer job found it.
+
+### Changed
+
+- The third-party audit is tracked in #280, which replaces the closed
+  #177. Decision D1 is made: the audit follows M2, which is done, so the
+  RFP (`docs/audits/RFP-v1.0.md`) now targets `v0.0.22`. Decision D2 is
+  made too: `kyberlib-hybrid` and `kyberlib-pkcs8` stay unpublished until
+  the audit closes.
+- `docs/RELEASE-1.0-CHECKLIST.md` is refreshed with current evidence for
+  items 2 and 4 to 7: no SemVer-breaking change since `v0.0.19`, the fuzz
+  soak and the API freeze can both be met from 2027-01-02, and only the
+  `criterion` exemption remains in `cargo vet`.
+- `SECURITY.md` cites the 0.0.22 dudect run as the constant-time
+  evidence for decapsulation.
 
 ### Dependencies
 

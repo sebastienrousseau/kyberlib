@@ -19,8 +19,8 @@
 * **Language:** Rust (edition 2021, MSRV 1.89)
 * **License:** MIT OR Apache-2.0 (dual)
 * **Repository:** <https://github.com/sebastienrousseau/kyberlib>
-* **Audit target tag:** `v0.0.16`. Fixes from the
-  audit land as `v0.0.17` onward; `v1.0.0` is tagged after the
+* **Audit target tag:** `v0.0.22`. Fixes from the
+  audit land as `v0.0.23` onward; `v1.0.0` is tagged after the
   re-verification round.
 * **Maintainer / point-of-contact:** Sebastien Rousseau
   &lt;contact@kyberlib.com&gt; `[ADJUST — confirm or replace before sending]`
@@ -79,8 +79,18 @@ v0.0.15 moves the `Uake` / `Ake` key exchanges
 under `hazmat::kex` (ADR 0008) and marks public types
 `#[non_exhaustive]`.
 
-v0.0.16 (the audit target) removes the AVX2 backend, which never
-compiled, so the crate has no `unsafe` in any build (ADR 0009).
+v0.0.16 removes the AVX2 backend, which never compiled, so the crate
+has no `unsafe` in any build (ADR 0009).
+
+v0.0.17 to v0.0.22 (the audit target) harden what is already there and
+add one optional API. A crafted encrypted PKCS#8 key no longer panics
+(0.0.17). `SharedSecret` (0.0.19) and every other secret type (0.0.20)
+compare in constant time, and the secret masks in `poly_frommsg`,
+`cmov` and `verify` pass through an optimisation barrier (0.0.19).
+Wycheproof and C2SP CCTV vectors join the ACVP ones, and a full dudect
+run passes at each release from 0.0.20. The `kem-traits` feature (0.0.21)
+implements the RustCrypto `kem` 0.3 traits over the same code as the
+typed API.
 
 The v1.0.0 release will not ship until this audit signs off.
 
@@ -234,4 +244,4 @@ written agreement; budget impact agreed in advance.
 **Maintainer point-of-contact:** Sebastien Rousseau
 &lt;contact@kyberlib.com&gt;
 **Date prepared:** _(see git log of this commit)_
-**Tracking issue:** [#177](https://github.com/sebastienrousseau/kyberlib/issues/177)
+**Tracking issue:** [#280](https://github.com/sebastienrousseau/kyberlib/issues/280)

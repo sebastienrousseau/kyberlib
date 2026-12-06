@@ -107,7 +107,7 @@ the alternatives currently ship as a complete package.
 
 That's the target v1.0 picture. v0.0.7 is the structural foundation;
 the cryptographic substance follows the Phase 2(b) FIPS 203 patch and
-the third-party audit (#177) gating v1.0.
+the third-party audit (#280) gating v1.0.
 
 ## Methodology
 
