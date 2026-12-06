@@ -8,11 +8,11 @@ upstream consumers should track the latest patch number.
 
 | Version  | Supported |
 |----------|:---------:|
-| `0.0.21`  |     ✅    |
-| `< 0.0.21`|     ❌    |
+| `0.0.22`  |     ✅    |
+| `< 0.0.22`|     ❌    |
 
 A `v1.0.0` will not be tagged until the
-[third-party security audit](https://github.com/sebastienrousseau/kyberlib/issues/177)
+[third-party security audit](https://github.com/sebastienrousseau/kyberlib/issues/280)
 is complete and all findings have been resolved + re-verified.
 The audit RFP, materials package, and readiness checklist live at
 [`docs/audits/`](docs/audits/README.md).
@@ -94,7 +94,7 @@ nothing measures it directly. None of them is a proof.
 
 | Claim | Evidence | Label |
 |---|---|---|
-| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.20.md`](docs/audits/dudect/0.0.20.md) (full run, 200k samples per class, `max \|t\| = 1.78` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
+| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.22.md`](docs/audits/dudect/0.0.22.md) (full run, 200k samples per class, `max \|t\| = 1.95` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
 | `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
 | `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (static branch count in `x86_64` + `aarch64` release asm, run in CI) | `reviewed` |
 | Equality on every secret type (`SharedSecret`, decapsulation keys, `Keypair`, hazmat `Uake`/`Ake`, `kyberlib-hybrid` shared secrets) | [`crates/kyberlib/src/ct.rs`](crates/kyberlib/src/ct.rs) (`ct_eq` via `verify`); [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) fails if a secret type derives or hand-writes `PartialEq`, and counts `ct_eq` branches in release asm | `reviewed` |

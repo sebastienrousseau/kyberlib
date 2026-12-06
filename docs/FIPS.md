@@ -12,7 +12,7 @@ and key formats.
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.21", features = ["fips"] }
+kyberlib = { version = "0.0.22", features = ["fips"] }
 ```
 
 Building the module needs CMake, Go and a C compiler. Check the module

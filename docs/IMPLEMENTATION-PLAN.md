@@ -3,7 +3,7 @@
 
 # kyberlib Implementation Plan
 
-- **STATUS:** Active, plan v2.3 (2026-12-05); `v0.0.20` released, `v0.0.21` in its bump PR; `main` at `cf10dc5` (PR #273)
+- **STATUS:** Active, plan v2.4 (2026-12-06); `v0.0.21` released, `v0.0.22` in its bump PR; `main` at `4b2569d` (PR #279)
 - **SCOPE:** The kyberlib workspace (`kyberlib`, `kyberlib-wasm`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `xtask`, `atty-compat`) and the `kyberlib.com` site repository (`kyberlib.github.io`)
 - **OWNER:** Sebastien Rousseau
 - **NEXT REVIEW:** 2026-12-29, or when the fuzz soak ends if sooner
@@ -11,6 +11,10 @@
 This file is the in-repository copy of the implementation plan. Plan v1 (2026-11-29) was scored at `920a1a2` (`v0.0.18`); its findings F1 to F18 are summarised in each work package below.
 
 ## 1. Status
+
+### Status on 2026-12-06 (v2.4)
+
+`v0.0.21` is released and the site and `tunnelward` run it. kyberlib holds the OpenSSF Best Practices passing badge (project 17546, PR #279), which cleared Scorecard alert #27; code scanning, Dependabot and issues are at zero except the audit tracker #280. D1 and D2 are made: the audit proceeds against `v0.0.22` (RFP ready for the maintainer to send) and the satellites stay unpublished until it closes. M4 is done: the v1.0 checklist is refreshed, #280 replaces #177, a CI job builds the dev container, and the site audit (WP-K7) passes. `v0.0.22`'s full dudect run passed (`max |t|` 1.95). What remains: the fuzz soak (day 1 passed on 2026-12-05; met on 2027-01-02 if no night fails), sending the RFP, and decision D4.
 
 ### Status on 2026-12-05 (v2.3)
 
@@ -23,9 +27,9 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | MEASURE | VALUE | HOW IT WAS MEASURED |
 | --- | --- | --- |
 | `main` | `dc9d3e2` (PR #270, after #268 and the bump #269), required checks green | `gh pr view 270`, 2026-12-05 |
-| Release | `v0.0.20` on crates.io; 20 releases, 0.0.1 to 0.0.20, no gaps, all passing the release audit | crates.io API; `gh api repos/sebastienrousseau/kyberlib/releases` |
+| Release | `v0.0.21` on crates.io; 21 releases, 0.0.1 to 0.0.21, no gaps, all passing the release audit | crates.io API; `gh api repos/sebastienrousseau/kyberlib/releases` |
 | OpenSSF Scorecard | 7.5 at `dc9d3e2` (first result); lychee exclusion removed | `api.securityscorecards.dev`, 2026-12-05 |
-| dudect (full) | PASS for 0.0.21: `max \|t\|` 1.57 (n 0.300M) and 2.40 (n 0.400M) against ±4.5, 200k samples per class, pinned core, boost on | [`docs/audits/dudect/0.0.21.md`](audits/dudect/0.0.21.md) |
+| dudect (full) | PASS for 0.0.22: `max \|t\|` 1.95 (n 0.385M) and 1.60 (n 0.336M) against ±4.5, 200k samples per class, pinned core, boost on | [`docs/audits/dudect/0.0.22.md`](audits/dudect/0.0.22.md) |
 | Conformance | 180/180 ACVP; Wycheproof; CCTV `strcmp` and all 2,595 `modulus` keys; Go `crypto/mlkem` accumulated 10,000 vectors | `make acvp`; `test_extra_vectors` and `test_cctv` with the cfg flag |
 | Modulus mutation | widening the q bound in `input_check::coefficients_reduced` to 4096 fails `modulus_512` at `t[0][0] = 3329` | local, 2026-12-05 |
 | Benchmarks | within ±0.55% of `v0.0.18` on every operation; run-to-run noise ±0.45% | [`docs/BENCHMARKS.md`](BENCHMARKS.md) |
@@ -38,8 +42,8 @@ PR #268 merged as `129473f` with all required checks green; Dependabot #266 and 
 | M1: gates and release truth (`v0.0.19`) | DONE | WP-K1, WP-K2; #268 and #269 merged; #266 and #267 closed; `v0.0.19` released; first Scorecard result (7.5) | none |
 | M2: constant-time evidence (`v0.0.20`) | DONE | WP-K3, WP-K4, WP-K14, merged in #270; `v0.0.20` released | Re-run dudect on an isolated core before `v1.0.0` |
 | M3: conformance, fuzzing, supply chain (`v0.0.21`) | PARTIAL | WP-K8, WP-K15, WP-K16; WP-K5 except the soak; WP-K9 except `criterion`; WP-K13 (`kem-traits`, #273) | 28-day soak (WP-K5); `criterion` exemption kept (D12) |
-| M4: site and governance (`v0.0.22`) | PARTIAL | Governance files, including the one-maintainer review rationale; theme PR #63 and site PRs #7 and #8 merged (site at 0.0.21); OpenSSF Best Practices passing badge, project 17546 (#27) | WP-K6 items |
-| M5: audit, satellites, backends | BLOCKED | D3 and D5 decided | Owner decisions D1, D2 and D4; libcrux recheck 2027-03-01 |
+| M4: site and governance (`v0.0.22`) | DONE | Governance files, including the one-maintainer review rationale; theme PRs #63 and #68 and site PRs #7 and #8 merged (site at 0.0.21); OpenSSF Best Practices passing badge, project 17546 (#27); WP-K6 and WP-K7 | Tag `v0.0.22` |
+| M5: audit, satellites, backends | PARTIAL | D1, D2, D3 and D5 decided; audit RFP ready, tracked in #280 | Send the RFP and run the audit (WP-K10); satellites after it (WP-K11, D2); decision D4; libcrux recheck 2027-03-01 |
 
 **Next:** merge the `v0.0.21` bump and tag it; move the site and `tunnelward` to 0.0.21; let the fuzz soak run.
 
@@ -58,8 +62,6 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 
 | ID | QUESTION | OPTIONS | RECOMMENDATION | BLOCKS |
 | --- | --- | --- | --- | --- |
-| D1 | Fund and schedule the third-party audit now, or after M2? | A: issue RFP now; B: after M2 closes CT evidence gaps; C: stay labelled unaudited | B | WP-K10 |
-| D2 | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` before the audit? | A: publish now; B: keep `publish = false` until audit | B unless a named user asks | WP-K11 |
 | D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 is decided | WP-K10 |
 
 ### Made
@@ -75,6 +77,8 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 | D11 | Constant-time compare for `kyberlib-hybrid`: a `#[doc(hidden)]` `kyberlib::ct` module, no `subtle` | 2026-12-05 | WP-K14 done with no new dependency |
 | D3 | B: adopt `libcrux-ml-kem` only after the eprint 2026/192 fixes; `#171` closed, `#172` closed as obsolete (`kyberlib-asm` gone, ADR 0009) | 2026-12-05 | WP-K12 deferred; recheck 2027-03-01 |
 | D5 | B: keep the RustCrypto `kem` traits (`#155`), drop `kyberlib-cose` (`#169`, closed); `kem` 0.3.0 and `hybrid-array` approved by name | 2026-12-05 | WP-K13: `kem-traits` feature on `feat/v0.0.21` |
+| D1 | B: the audit follows M2. M2 is done, so it proceeds now against `v0.0.22`: the RFP (`docs/audits/RFP-v1.0.md`) is ready for the maintainer to send, tracked in #280 (replaces #177) | 2026-12-06 | WP-K10 unblocked |
+| D2 | B: `kyberlib-hybrid` and `kyberlib-pkcs8` stay `publish = false` until the audit closes, unless a named user asks first | 2026-12-06 | WP-K11 waits on WP-K10 |
 
 ## 3. Work packages
 
@@ -99,13 +103,13 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 
 ### Milestone M4 (`v0.0.22`): site and governance
 
-- **WP-K6** (PARTIAL): governance files added; this plan replaces `PLAN.md`; `Docs & compliance lint` required and green after F27. Left: refresh `docs/RELEASE-1.0-CHECKLIST.md` (new tracking issue, items 5 and 7); replace closed audit issue #177; build `.devcontainer/` in CI when it changes.
-- **WP-K7** (PARTIAL): rechecked 2026-12-05 (v2.1). `main` describes 0.0.11; site PR #7 (green) moves every page to 0.0.18, keeps AVX2 only as history and adds a scheduled changelog-vs-release check. Its home-page stats are still "counted at 0.0.10" (MSRV 1.74, lists `kyberlib-asm`), and `_layouts/` must match theme commit `c198a29` on `ssg-themes.github.io` PR #63 (behind `main`). Merge or close PR #7, generate site facts from the latest release, remove AVX2 statements, add a scheduled site-vs-release version check.
+- **WP-K6** (DONE): governance files added; this plan replaces `PLAN.md`; `Docs & compliance lint` required and green after F27. The v1.0 checklist is refreshed (2026-12-06: items 4 to 7, with evidence); #280 replaces the closed audit issue #177; `.github/workflows/devcontainer.yml` builds the dev container and runs its `postCreateCommand` whenever `.devcontainer/` changes. Done.
+- **WP-K7** (DONE, rechecked 2026-12-06): the site describes 0.0.21 and counts its stats from it (three parameter sets, 180 ACVP vectors, MSRV 1.89, two crates on crates.io; `kyberlib-asm` gone); AVX2 appears only as history; `version-check.yml` runs the scheduled site-vs-release check; the site's layouts match the pinned theme commit in the quality gate.
 
 ### Milestone M5 (later): audit, satellites, backends
 
-- **WP-K10**: Third-party audit (blocked on D1).
-- **WP-K11**: Publish `kyberlib-hybrid` and `kyberlib-pkcs8` (blocked on D2).
+- **WP-K10** (READY): third-party audit. D1 made; `docs/audits/RFP-v1.0.md` targets `v0.0.22`; the maintainer confirms its `[ADJUST]` fields and sends it (#280).
+- **WP-K11** (WAITING): publish `kyberlib-hybrid` and `kyberlib-pkcs8` after the audit (D2), or sooner if a named user asks.
 - **WP-K12**: `verified` backend + NEON via `libcrux-ml-kem` (deferred by D3; `#171` and `#172` closed; recheck 2027-03-01).
 - **WP-K13**: RustCrypto `kem` traits (`#155`): the `kem-traits` feature, on `feat/v0.0.21`. `kyberlib-cose` (`#169`) dropped by D5.
 
@@ -135,14 +139,14 @@ Scores are estimates for `main` once PR #268 merges; the definition of done coun
 | --- | --- | --- | --- | --- | --- | --- |
 | P5 | Site accuracy | 3 | 3 | 10 | All of WP-K7 | WP-K7 |
 | P4 | Performance | 5 | 8 | 10 | Dudect-host baseline; regression gate per release | WP-K9, WP-K16 |
-| C5 | Packaging | 5 | 5 | 6 until D2 | Publish the two satellites; written decision on a C FFI | WP-K11 |
+| C5 | Packaging | 5 | 5 | 6 after the audit (D2) | Publish the two satellites; written decision on a C FFI | WP-K11 |
 | P2 | Constant time | 4 | 9 | 10 (quiet host) | Constant-time equality for every secret; full dudect run per release; tag gate | WP-K14, WP-K3 |
-| P3 | Security | 7 | 7 | 8 until D1 | 28-day fuzz soak; Miri weekly stays green; WP-K14; third-party audit | WP-K5, WP-K14, WP-K10 |
-| C2 | Documentation | 6 | 8 | 10 | Refresh the v1.0 checklist; replace audit issue #177; keep this plan current | WP-K6 |
+| P3 | Security | 7 | 7 | 8 after the audit (D1) | 28-day fuzz soak; Miri weekly stays green; WP-K14; third-party audit | WP-K5, WP-K14, WP-K10 |
+| C2 | Documentation | 6 | 8 | 10 | Keep this plan and the v1.0 checklist current (both refreshed 2026-12-06) | WP-K6 |
 | C6 | CI quality gates | 6 | 9 | 10 | #268 merged green; crash issue filing; planted-crash proof; soak; complexity metrics | WP-K5, WP-K15 |
 | C7 | Supply chain | 7 | 8 | 9 (one maintainer) | Raise Scorecard from 7.5; `criterion` exemption (kept by D12); zero code-scanning alerts | WP-K2 |
 | C1 | Identity and README | 7 | 9 | 10 | Scorecard badge live; drop its lychee exclusion | WP-K2 |
-| C3 | Build and install | 8 | 9 | 10 | Build `.devcontainer/` in CI | WP-K6 |
+| C3 | Build and install | 8 | 9 | 10 | Done: `devcontainer.yml` builds it on every change | WP-K6 |
 | C4 | Releases | 8 | 9 | 10 | One more release (`v0.0.20`) with no manual edits; `v0.0.19` needed none | WP-K2 |
 | C8 | Community | 4 | 9 | 10 | Merge #268 so the files and the docs-lint gate are on `main` | WP-K6 |
 | P1 | Conformance | 7 | 10 | 10 | C2SP CCTV vectors; record the modulus-check mutation test | WP-K8 |

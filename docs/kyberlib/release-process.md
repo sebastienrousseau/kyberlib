@@ -78,7 +78,12 @@ GitHub Release.
 2. **Update path-dep version pins.** The three satellites
    (`kyberlib-hybrid`, `kyberlib-pkcs8`, `kyberlib-wasm`) declare
    `kyberlib = { path = "../kyberlib", version = "0.0.7", ... }`.
-   Update the `version` field in each manifest to match.
+   Update the `version` field in each manifest to match. Then run
+   `cargo vet` (without `--locked`): it records the new, unpublished
+   `kyberlib` and `kyberlib-wasm` versions in
+   `supply-chain/imports.lock` as `[[unpublished.*]]` entries audited as
+   the previous release. CI runs `cargo vet --locked` and fails without
+   them; commit the file with the bump.
 
 3. **Update `html_root_url`** in `crates/kyberlib/src/lib.rs`'s
    `#![doc(html_root_url = "https://docs.rs/kyberlib")]` if your

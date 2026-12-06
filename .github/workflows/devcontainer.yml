@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+name: devcontainer
+
+# Builds the dev container whenever .devcontainer/ changes, and runs its
+# postCreateCommand inside it as the `vscode` user, so a base-image or
+# tool bump that breaks the container fails here instead of on a
+# contributor's machine.
+
+on:
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - ".github/workflows/devcontainer.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".devcontainer/**"
+      - ".github/workflows/devcontainer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check the dev container
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --pull -t kyberlib-devcontainer .devcontainer
+
+      - name: Tools the image promises
+        run: |
+          docker run --rm --user vscode kyberlib-devcontainer bash -lc \
+            'rustc --version && cargo --version && cargo clippy --version \
+             && cargo fmt --version && cargo deny --version \
+             && cargo machete --version && id -un'
+
+      - name: postCreateCommand
+        run: |
+          cmd="$(python3 -c 'import json; print(json.load(open(".devcontainer/devcontainer.json"))["postCreateCommand"])')"
+          docker run --rm --user vscode -v "$PWD:/workspace:ro" -w /workspace \
+            kyberlib-devcontainer bash -lc "$cmd"

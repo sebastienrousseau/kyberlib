@@ -58,8 +58,8 @@ doc: ## Strict rustdoc build.
 deny: ## cargo deny check (advisories, bans, licenses, sources).
 	$(CARGO) deny --all-features check
 
-vet: ## cargo vet check (audited deps; requires `cargo install cargo-vet`).
-	$(CARGO) vet check
+vet: ## cargo vet --locked, as CI runs it (audited deps; requires `cargo install cargo-vet`).
+	$(CARGO) vet --locked
 
 machete: ## cargo machete (unused dep detection).
 	$(CARGO) machete
