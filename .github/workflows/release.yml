@@ -14,15 +14,18 @@
 #   3. publish — upload to crates.io (skipped when dry_run = true),
 #      create a GitHub Release with every artefact attached.
 #
-# Verification recipe for downstream consumers:
+# Verification recipe for downstream consumers (docs/VERIFYING.md):
 #
-#   gh attestation verify --owner sebastienrousseau kyberlib-0.0.7.crate
+#   gh attestation verify --owner sebastienrousseau kyberlib-0.0.23.crate
 #   cosign verify-blob \
 #     --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-#     --signature kyberlib-0.0.7.crate.sig \
-#     --certificate kyberlib-0.0.7.crate.pem \
-#     kyberlib-0.0.7.crate
+#     --bundle kyberlib-0.0.23.crate.sigstore.json \
+#     kyberlib-0.0.23.crate
+#
+# Asset names follow what OpenSSF Scorecard recognises (F33): the
+# signature is `<crate>.sigstore.json` and the SLSA provenance bundle is
+# attached as `<crate>.intoto.jsonl`.
 
 name: Release
 
@@ -223,27 +226,33 @@ jobs:
 
       - name: Generate SBOM (CycloneDX 1.5)
         run: |
-          cargo cyclonedx --spec-version 1.5 --format json --override-filename sbom --all
-          # cargo-cyclonedx writes per-crate sbom.cdx.json; collect them
-          find . -name 'sbom.cdx.json' -exec cp {} dist/ \;
+          cargo cyclonedx --spec-version 1.5 --format json --all
+          # One <package>.cdx.json per workspace member, written beside
+          # its Cargo.toml. The names differ per crate, so none overwrites
+          # another. A fixed --override-filename made every crate write
+          # the same name, which the old copy pattern never matched, so
+          # releases up to 0.0.22 shipped without an SBOM.
+          find crates -maxdepth 2 -name '*.cdx.json' -exec cp {} dist/ \;
+          ls dist/*.cdx.json
 
       - name: Generate CBOM (CycloneDX 1.6 with cryptoProperties)
         run: bash scripts/cbom.sh && cp target/cbom.cdx.json dist/
 
-      - name: SHA-256 + SHA-512 checksums
-        working-directory: dist
-        run: |
-          for f in *.crate *.json; do
-            [ -e "$f" ] || continue
-            shasum -a 256 "$f" >> SHA256SUMS
-            shasum -a 512 "$f" >> SHA512SUMS
-          done
-          ls -la
-
       - name: SLSA L3 build provenance attestation
+        id: provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: dist/*.crate
+
+      # The attestation also lives in GitHub's store; attaching the bundle
+      # lets Scorecard see the provenance and lets anyone verify offline
+      # with `gh attestation verify --bundle`.
+      - name: Attach the provenance bundle
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          crate=$(basename dist/*.crate)
+          cp "${BUNDLE}" "dist/${crate}.intoto.jsonl"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
@@ -258,9 +267,21 @@ jobs:
           for crate in *.crate; do
             cosign sign-blob \
               --yes \
-              --bundle "${crate}.cosign-bundle.json" \
+              --bundle "${crate}.sigstore.json" \
               "$crate"
           done
+
+      # Last, so the sums cover every asset: crate, SBOMs, CBOM, the
+      # signature bundle and the provenance bundle.
+      - name: SHA-256 + SHA-512 checksums
+        working-directory: dist
+        run: |
+          for f in *.crate *.json *.jsonl; do
+            [ -e "$f" ] || continue
+            shasum -a 256 "$f" >> SHA256SUMS
+            shasum -a 512 "$f" >> SHA512SUMS
+          done
+          ls -la
 
       - name: Upload artefacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -326,7 +347,8 @@ jobs:
           tag="v${VERSION}"
           title="kyberlib ${VERSION}"
           # The notes hash every file in dist/, which is every asset this
-          # release carries (SHA256SUMS, SHA512SUMS and the cosign bundle
+          # release carries (SHA256SUMS, SHA512SUMS, the signature and
+          # provenance bundles
           # included).
           notes="${RUNNER_TEMP}/release-notes.md"
           python3 scripts/release_notes.py "${tag}" --assets dist > "${notes}"

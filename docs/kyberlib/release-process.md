@@ -178,7 +178,7 @@ gh attestation verify --owner sebastienrousseau kyberlib-0.0.7.crate
 cosign verify-blob \
     --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    --bundle kyberlib-0.0.7.crate.cosign-bundle.json \
+    --bundle kyberlib-0.0.7.crate.sigstore.json \
     kyberlib-0.0.7.crate
 ```
 
