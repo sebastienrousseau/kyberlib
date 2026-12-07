@@ -132,7 +132,7 @@ kyberlib works on `no_std` with the default features + `--no-default-features`.
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.22", default-features = false }
+kyberlib = { version = "0.0.23", default-features = false }
 ```
 
 ```rust
@@ -166,7 +166,7 @@ FIPS 203, has no key confirmation or transcript binding, and has no
 published analysis. Read the module's threat model before using it.
 
 ```rust
-// Cargo.toml: kyberlib = { version = "0.0.22", features = ["hazmat"] }
+// Cargo.toml: kyberlib = { version = "0.0.23", features = ["hazmat"] }
 use kyberlib::{hazmat::kex::Ake, keypair};
 
 fn main() -> Result<(), kyberlib::KyberLibError> {

@@ -155,6 +155,14 @@ fn modulus_edits(k: usize) -> Vec<(usize, usize, u16)> {
     edges.chain(walk).collect()
 }
 
+/// Miri interprets every instruction, so the full walk (about 3,100
+/// keys per parameter set) does not fit the weekly sweep's time limit
+/// (F32). Under Miri keep the `4 * k` edge cases and every 64th step of
+/// the walk; the full set runs natively in every other job.
+fn under_miri_keep(n: usize, k: usize) -> bool {
+    !cfg!(miri) || n < 4 * k || n.is_multiple_of(64)
+}
+
 fn modulus_case(
     set: u32,
     k: usize,
@@ -169,7 +177,9 @@ fn modulus_case(
         "base key is valid"
     );
     let (mut text, mut keys) = (String::new(), 0usize);
-    for (i, j, x) in modulus_edits(k) {
+    let edits = modulus_edits(k).into_iter().enumerate();
+    for (_, (i, j, x)) in edits.filter(|&(n, _)| under_miri_keep(n, k))
+    {
         let mut t = polys.clone();
         t[i][j] = x;
         let ek = encode_key(&t, rho);
@@ -181,8 +191,12 @@ fn modulus_case(
         text.push('\n');
         keys += 1;
     }
-    let digest = to_hex(&kyberlib::hash::sha3_256(text.as_bytes()));
-    assert_eq!(digest, sha3, "ML-KEM-{set}: not the upstream file");
+    // The digest covers every key, so it is checked only when every key
+    // was built: natively, not in Miri's sample.
+    if !cfg!(miri) {
+        let digest = to_hex(&kyberlib::hash::sha3_256(text.as_bytes()));
+        assert_eq!(digest, sha3, "ML-KEM-{set}: not the upstream file");
+    }
     println!(
         "ML-KEM-{set}: {keys} invalid encapsulation keys rejected"
     );
