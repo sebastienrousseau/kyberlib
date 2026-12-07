@@ -61,7 +61,7 @@ rustcrypto-kem   = { package = "kem", version = "0.3.0", default-features = fals
 hybrid-array     = { version = "0.4.13", default-features = false, features = ["extra-sizes"] }
 criterion        = { version = "0.5.1" }
 serde            = { version = "1.0",   default-features = false, features = ["derive"] }
-serde_json       = { version = "1.0",   default-features = false, features = ["alloc"] }
+serde_json       = { version = "1.0.157", default-features = false, features = ["alloc"] }
 # X25519 classical KEM (used by `kyberlib-hybrid`'s X25519MLKEM768).
 # `default-features = false` keeps the dep no_std-friendly; the
 # downstream crate re-enables features it needs (e.g. zeroize via the
