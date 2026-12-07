@@ -1043,7 +1043,7 @@ dependencies = [
 
 [[package]]
 name = "kyberlib"
-version = "0.0.22"
+version = "0.0.23"
 dependencies = [
  "aes",
  "aws-lc-rs",
@@ -1065,7 +1065,7 @@ dependencies = [
 
 [[package]]
 name = "kyberlib-hybrid"
-version = "0.0.22"
+version = "0.0.23"
 dependencies = [
  "crypto-bigint",
  "curve25519-dalek",
@@ -1081,7 +1081,7 @@ dependencies = [
 
 [[package]]
 name = "kyberlib-pkcs8"
-version = "0.0.22"
+version = "0.0.23"
 dependencies = [
  "der",
  "kyberlib",
@@ -1094,7 +1094,7 @@ dependencies = [
 
 [[package]]
 name = "kyberlib-wasm"
-version = "0.0.22"
+version = "0.0.23"
 dependencies = [
  "criterion",
  "getrandom 0.2.15",

@@ -10,6 +10,8 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.23] - 2026-12-07
+
 ### Security
 
 - **curve25519-dalek >= 5.1.0 (RUSTSEC-2026-0620).** kyberlib-hybrid
@@ -22,6 +24,13 @@ versioning and support policy.
   unchanged, and the public API stays on rand_core 0.6. Cargo.lock also
   leaves yanked chacha20 0.10.0 and pin-project-lite 0.2.17 and unsound
   rustix 1.1.4 (RUSTSEC-2026-0486).
+- **serde_json >= 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).** The
+  workspace floor moves from 1.0 to 1.0.157, so no version with the
+  `RawValue` validation skip or the stack overflow on deeply nested
+  input resolves. serde_json is a dev-dependency only (the ACVP and
+  Wycheproof vector parsers, and criterion); no published crate links
+  it. `cargo update --precise` also moved errno, rustix and tempfile's
+  Windows-only `windows-sys` requirement to 0.61.2, already in the lock.
 - GHSA-h7mh-pvcw-w44r:
   in 0.0.18 and earlier, LLVM compiled the masks in `poly_frommsg`,
   `cmov` and `verify` into secret-dependent branches or addresses at
@@ -43,6 +52,32 @@ versioning and support policy.
   `/kyberlib/index.html`, every page gets security headers, a missing
   page gets a 404 status, and doc.kyberlib.com answers with a 301 to the
   same path on docs.kyberlib.com.
+- **Release assets Scorecard can see, and the SBOM that was missing.**
+  The cosign signature is now `kyberlib-<v>.crate.sigstore.json` (was
+  `.cosign-bundle.json`) and the SLSA provenance bundle is attached as
+  `kyberlib-<v>.crate.intoto.jsonl`, the names OpenSSF Scorecard's
+  Signed-Releases check looks for; it scored 0 although every release
+  was signed. The CycloneDX SBOM step wrote every crate's SBOM under one
+  fixed name that the copy pattern never matched, so releases up to
+  0.0.22 shipped without one; each crate's `<package>.cdx.json` is now
+  attached. `SHA256SUMS` and `SHA512SUMS` are computed last, so they
+  cover the signature and provenance bundles too. `docs/VERIFYING.md`
+  shows the offline `gh attestation verify --bundle` check.
+- CI actions: `taiki-e/install-action` 2.90.13, and the shared docs
+  pipeline at `sebastienrousseau/pipelines` `c7ae0ef`, which puts the
+  rustdoc stub 301s before the dynamic rules (Dependabot #284).
+
+### Fixed
+
+- **The weekly full Miri sweep fits its 240-minute limit again.** The
+  CCTV `modulus` walk and the Wycheproof suites ran every vector under
+  Miri, so the 2026-12-07 sweep was cancelled at the limit with
+  `test_cctv` alone at 3 h 15 min; the last green sweep predated those
+  suites. Under Miri only, they now check a fixed sample (every edge
+  case and every 64th modulus edit; every 16th Wycheproof case), so
+  Miri still runs each decoding and rejection path. Native runs, and the
+  required `Extra vectors (Wycheproof)` job, still check every vector
+  and the upstream digest.
 
 ## [0.0.22] - 2026-12-06
 
