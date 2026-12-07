@@ -43,6 +43,13 @@ struct TestCase {
     k: String,
 }
 
+/// Miri interprets every instruction, so running each Wycheproof case
+/// does not fit the weekly sweep's time limit (F32). Under Miri keep
+/// every 16th case of each group; the full set runs natively.
+fn under_miri_keep(n: usize) -> bool {
+    !cfg!(miri) || n.is_multiple_of(16)
+}
+
 fn decode_hex(s: &str) -> Vec<u8> {
     assert!(s.len() & 1 == 0, "odd hex length");
     (0..s.len())
@@ -89,7 +96,8 @@ fn wycheproof_encaps_modulus_and_key_validation() {
         let vf = load_vectors(file);
         let mut count = 0usize;
         for group in &vf.test_groups {
-            for tc in &group.tests {
+            let cases = group.tests.iter().enumerate();
+            for (_, tc) in cases.filter(|&(n, _)| under_miri_keep(n)) {
                 let ek = decode_hex(&tc.ek);
                 let ok = check_ek(&group.parameter_set, &ek);
                 match tc.result.as_str() {
@@ -230,7 +238,8 @@ fn wycheproof_mlkem_key_and_ciphertext_vectors() {
     ] {
         let vf = load_vectors(file);
         for group in &vf.test_groups {
-            for tc in &group.tests {
+            let cases = group.tests.iter().enumerate();
+            for (_, tc) in cases.filter(|&(n, _)| under_miri_keep(n)) {
                 check_mlkem_test_case(file, &group.parameter_set, tc);
             }
         }
