@@ -10,18 +10,31 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.24] - 2026-12-08
+
+No change to the library: `crates/kyberlib/src` is identical to 0.0.23.
+This release corrects what the release ships and records the evidence
+0.0.23 left open.
+
 ### Changed
 
 - **Release SBOMs for published crates only.** The release attaches the
   CycloneDX SBOMs of `kyberlib` and `kyberlib-wasm`, the crates on
   crates.io, and fails if either is missing. 0.0.23 also attached those of
   the unpublished `atty`, `xtask`, `kyberlib-hybrid` and `kyberlib-pkcs8`.
+- **`mise.toml` pins the tools `make ci` and the release audit use**
+  (cargo-machete, cargo-deny, cargo-vet, cargo-cyclonedx, cosign,
+  actionlint and others), so their mise shims resolve in this repository
+  instead of stopping with "No version is set".
 
 ### Documentation
 
 - **v1.0 checklist item 3 met.** The full Miri sweep, big-endian
   included, passed on the 0.0.23 release commit
   ([run 47948771365](https://github.com/sebastienrousseau/kyberlib/actions/runs/47948771365)).
+- **Signed releases now count.** OpenSSF Scorecard's Signed-Releases
+  check reads the 0.0.23 assets: it rose from 0 to 2 and the overall
+  score from 7.7 to 7.9.
 
 ## [0.0.23] - 2026-12-07
 

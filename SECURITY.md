@@ -8,8 +8,8 @@ upstream consumers should track the latest patch number.
 
 | Version  | Supported |
 |----------|:---------:|
-| `0.0.23`  |     ✅    |
-| `< 0.0.23`|     ❌    |
+| `0.0.24`  |     ✅    |
+| `< 0.0.24`|     ❌    |
 
 A `v1.0.0` will not be tagged until the
 [third-party security audit](https://github.com/sebastienrousseau/kyberlib/issues/280)
@@ -94,7 +94,7 @@ nothing measures it directly. None of them is a proof.
 
 | Claim | Evidence | Label |
 |---|---|---|
-| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.23.md`](docs/audits/dudect/0.0.23.md) (full run, 200k samples per class, `max \|t\| = 1.82` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
+| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.24.md`](docs/audits/dudect/0.0.24.md) (full run, 200k samples per class, `max \|t\| = 2.98` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
 | `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
 | `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (static branch count in `x86_64` + `aarch64` release asm, run in CI); [`scripts/ct-valgrind.sh`](scripts/ct-valgrind.sh) (Valgrind memcheck over keygen, encapsulation and decapsulation with secret RNG output, `x86_64` at opt-level 0, 1, 2, 3, s and z, run in CI; GHSA-h7mh-pvcw-w44r) | `reviewed` |
 | Equality on every secret type (`SharedSecret`, decapsulation keys, `Keypair`, hazmat `Uake`/`Ake`, `kyberlib-hybrid` shared secrets) | [`crates/kyberlib/src/ct.rs`](crates/kyberlib/src/ct.rs) (`ct_eq` via `verify`); [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) fails if a secret type derives or hand-writes `PartialEq`, and counts `ct_eq` branches in release asm | `reviewed` |
