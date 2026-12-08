@@ -232,7 +232,15 @@ jobs:
           # another. A fixed --override-filename made every crate write
           # the same name, which the old copy pattern never matched, so
           # releases up to 0.0.22 shipped without an SBOM.
-          find crates -maxdepth 2 -name '*.cdx.json' -exec cp {} dist/ \;
+          # Attach only the crates published to crates.io (`publish = false`
+          # reads as `[]` in cargo metadata): 0.0.23 also shipped the SBOMs
+          # of atty, xtask, kyberlib-hybrid and kyberlib-pkcs8, which no
+          # user installs. A published crate without its SBOM fails here.
+          cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.publish != []) | (.manifest_path | rtrimstr("Cargo.toml")) + .name + ".cdx.json"' \
+            > target/published-sboms.txt
+          test -s target/published-sboms.txt
+          while IFS= read -r sbom; do cp -- "$sbom" dist/; done < target/published-sboms.txt
           ls dist/*.cdx.json
 
       - name: Generate CBOM (CycloneDX 1.6 with cryptoProperties)

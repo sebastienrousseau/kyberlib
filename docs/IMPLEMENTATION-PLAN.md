@@ -3,7 +3,7 @@
 
 # kyberlib Implementation Plan
 
-- **STATUS:** Active, plan v2.5 (2026-12-07); `v0.0.22` released, `v0.0.23` in its release PR; `main` at `15adbcc` (PR #283)
+- **STATUS:** Active, plan v2.6 (2026-12-08); `v0.0.23` released; `main` at `986ef80` (PR #285); `v0.0.24` on `feat/v0.0.24`
 - **SCOPE:** The kyberlib workspace (`kyberlib`, `kyberlib-wasm`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `xtask`, `atty-compat`) and the `kyberlib.com` site repository (`kyberlib.github.io`)
 - **OWNER:** Sebastien Rousseau
 - **NEXT REVIEW:** 2026-12-29, or when the fuzz soak ends if sooner
@@ -11,6 +11,17 @@
 This file is the in-repository copy of the implementation plan. Plan v1 (2026-11-29) was scored at `920a1a2` (`v0.0.18`); its findings F1 to F18 are summarised in each work package below.
 
 ## 1. Status
+
+### Status on 2026-12-08 (v2.6)
+
+`v0.0.23` is released (PR #285, `986ef80`): `kyberlib` and `kyberlib-wasm` 0.0.23 are on crates.io, and the release carries `<crate>.sigstore.json`, `<crate>.intoto.jsonl`, the SBOMs, the CBOM and `SHA256SUMS`/`SHA512SUMS`; the cosign bundle, the provenance and the sums all verify. The full Miri sweep of the release commit passed in 30 minutes, big-endian included ([run 47948771365](https://github.com/sebastienrousseau/kyberlib/actions/runs/47948771365)), so v1.0 checklist item 3 is met and WP-K17 is done. One new finding, F34: the release also attached the SBOMs of the four unpublished crates (WP-K20, on `feat/v0.0.24`). Open owner items: send the audit RFP (#280) and decide D4. GHSA-h7mh-pvcw-w44r still waits for its CVE (WP-K19).
+
+| MILESTONE | STATE | DONE | WHAT IS LEFT |
+| --- | --- | --- | --- |
+| M1 to M4 | DONE | `v0.0.19` to `v0.0.22` released | Re-run dudect on an isolated core before `v1.0.0` |
+| M3 fuzz soak | PARTIAL | Nightly green since 2026-12-05 | Met on 2027-01-02 if no night fails |
+| M5: audit, satellites, backends | PARTIAL | D1, D2, D3, D5 made; RFP ready (#280) | Send the RFP; WP-K11 after the audit; D4; libcrux recheck 2027-03-01 |
+| M6: evidence that stays current | PARTIAL | WP-K17, WP-K18 released in `v0.0.23` | WP-K20 in `v0.0.24`; WP-K19 when the CVE exists |
 
 ### Status on 2026-12-07 (v2.5)
 
@@ -119,9 +130,10 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 
 ### Milestone M6 (`v0.0.23`): evidence that stays current
 
-- **WP-K17** (DONE on `feat/v0.0.23`, F32): under `cfg(miri)` only, `test_cctv` checks every modulus edge case and every 64th walk edit (no whole-file digest, which needs every key) and `test_extra_vectors` every 16th Wycheproof case; native runs and the required `Extra vectors (Wycheproof)` job still check every vector. Done when `miri-weekly.yml` passes on the release commit and checklist item 3 cites it.
-- **WP-K18** (DONE on `feat/v0.0.23`, F33): `release.yml` writes the cosign bundle as `<crate>.sigstore.json`, attaches the SLSA provenance bundle as `<crate>.intoto.jsonl`, attaches each crate's CycloneDX `<package>.cdx.json` SBOM, and computes `SHA256SUMS` and `SHA512SUMS` last so they cover every asset; `docs/VERIFYING.md` shows the offline `gh attestation verify --bundle` check. Done when `v0.0.23` carries the assets and both verifications pass on them.
+- **WP-K17** (DONE, released in `v0.0.23`, F32): under `cfg(miri)` only, `test_cctv` checks every modulus edge case and every 64th walk edit (no whole-file digest, which needs every key) and `test_extra_vectors` every 16th Wycheproof case; native runs and the required `Extra vectors (Wycheproof)` job still check every vector. Done: `miri-weekly.yml` passed on the release commit `986ef80` in 30 minutes ([run 47948771365](https://github.com/sebastienrousseau/kyberlib/actions/runs/47948771365)) and checklist item 3 cites it.
+- **WP-K18** (DONE, released in `v0.0.23`, F33): `release.yml` writes the cosign bundle as `<crate>.sigstore.json`, attaches the SLSA provenance bundle as `<crate>.intoto.jsonl`, attaches each crate's CycloneDX `<package>.cdx.json` SBOM, and computes `SHA256SUMS` and `SHA512SUMS` last so they cover every asset; `docs/VERIFYING.md` shows the offline `gh attestation verify --bundle` check. Done: `v0.0.23` carries the assets, and `cosign verify-blob` with the bundle, `gh attestation verify` and the sums pass on them.
 - **WP-K19** (WAITING for the CVE): publish GHSA-h7mh-pvcw-w44r, then the RUSTSEC entry from the owner's fork.
+- **WP-K20** (DONE on `feat/v0.0.24`, F34): the SBOM step reads `cargo metadata` and attaches only the SBOMs of crates published to crates.io (`kyberlib`, `kyberlib-wasm`), and fails if one of them is missing. Done when `v0.0.24` carries exactly those two SBOMs.
 
 ### Milestone M5 (later): audit, satellites, backends
 
@@ -149,6 +161,7 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 | F31 | LOW | P2 | `dudect-bencher` 0.7.0 writes class 0 for both classes in its raw log | Documented in the dudect report |
 | F32 | HIGH | C6, P3 | The weekly full Miri sweep was cancelled at its 240-minute limit on `15adbcc` (2026-12-07): `test_cctv` ran 3 h 15 min under Miri. The last green sweep ran on `920a1a2`, before the vector suites, so checklist item 3 did not cover released code | WP-K17 |
 | F33 | MEDIUM | C4, C7 | Scorecard Signed-Releases 0: the signature ships as `.cosign-bundle.json` and the provenance is not a release asset. The SBOM step's copy pattern never matched, so no release carried an SBOM | WP-K18 |
+| F34 | LOW | C4 | `v0.0.23` also attached `atty.cdx.json`, `xtask.cdx.json`, `kyberlib-hybrid.cdx.json` and `kyberlib-pkcs8.cdx.json`: SBOMs of crates with `publish = false`, which no user installs | WP-K20 |
 
 ## 5. Scorecard and the path to 10/10
 
@@ -203,7 +216,7 @@ Scores are estimates for `main` once PR #268 merges; the definition of done coun
 | `0.0.21` | M3 | WP-K5 (soak), WP-K8 (CCTV), WP-K9, WP-K15, WP-K16 | No |
 | `0.0.22` | M4 | WP-K6, WP-K7 | No |
 | `0.0.23` | M6 | WP-K17, WP-K18; #282 and #283; Dependabot #284 | No |
-| `0.0.24` | M5, M6 | WP-K19 once the CVE exists | No |
+| `0.0.24` | M5, M6 | WP-K20; WP-K19 once the CVE exists | No |
 | later | M5 | WP-K10 to WP-K13 | No (additive) |
 
 ## 7. Risks added in v2
@@ -222,3 +235,4 @@ Scores are estimates for `main` once PR #268 merges; the definition of done coun
 | 2.1 | 2026-12-05 | #268 merged; M2 and M3 code done on `feat/v0.0.20`; F29 to F31; D11 made, D12 opened; rescore 7.9 |
 | 2.2 | 2026-12-05 | `v0.0.19` released; #270 merged; D12 made; Scorecard 7.5; satellite CI and release workflows fixed |
 | 2.5 | 2026-12-07 | `v0.0.22` released; `v0.0.23` prepared; F32 and F33; M6 with WP-K17 to WP-K19; Scorecard 7.7 |
+| 2.6 | 2026-12-08 | `v0.0.23` released; Miri sweep green on the release commit, checklist item 3 met; F34 and WP-K20 |

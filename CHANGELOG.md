@@ -10,6 +10,19 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Changed
+
+- **Release SBOMs for published crates only.** The release attaches the
+  CycloneDX SBOMs of `kyberlib` and `kyberlib-wasm`, the crates on
+  crates.io, and fails if either is missing. 0.0.23 also attached those of
+  the unpublished `atty`, `xtask`, `kyberlib-hybrid` and `kyberlib-pkcs8`.
+
+### Documentation
+
+- **v1.0 checklist item 3 met.** The full Miri sweep, big-endian
+  included, passed on the 0.0.23 release commit
+  ([run 47948771365](https://github.com/sebastienrousseau/kyberlib/actions/runs/47948771365)).
+
 ## [0.0.23] - 2026-12-07
 
 ### Security
