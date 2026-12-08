@@ -3,7 +3,7 @@
 
 # kyberlib Implementation Plan
 
-- **STATUS:** Active, plan v2.6 (2026-12-08); `v0.0.23` released; `main` at `986ef80` (PR #285); `v0.0.24` on `feat/v0.0.24`
+- **STATUS:** Active, plan v2.7 (2026-12-08); `v0.0.24` released; `main` at `83fa86c` (PR #287)
 - **SCOPE:** The kyberlib workspace (`kyberlib`, `kyberlib-wasm`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `xtask`, `atty-compat`) and the `kyberlib.com` site repository (`kyberlib.github.io`)
 - **OWNER:** Sebastien Rousseau
 - **NEXT REVIEW:** 2026-12-29, or when the fuzz soak ends if sooner
@@ -11,6 +11,10 @@
 This file is the in-repository copy of the implementation plan. Plan v1 (2026-11-29) was scored at `920a1a2` (`v0.0.18`); its findings F1 to F18 are summarised in each work package below.
 
 ## 1. Status
+
+### Status on 2026-12-08 (v2.7)
+
+`v0.0.24` is released (PR #287, `83fa86c`): `kyberlib` and `kyberlib-wasm` 0.0.24 are on crates.io, and the release carries exactly two SBOMs (`kyberlib`, `kyberlib-wasm`) beside the CBOM, the cosign bundle, the provenance and the sums, all of which verify. WP-K20 is done and F34 is closed. The full dudect run passed (`max |t|` 2.98, [report](audits/dudect/0.0.24.md)). The Miri sweep of the release commit passed in 28 minutes ([run 48165753560](https://github.com/sebastienrousseau/kyberlib/actions/runs/48165753560)). Open owner items are unchanged: the audit RFP (#280) and D4. GHSA-h7mh-pvcw-w44r still waits for its CVE (WP-K19, `v0.0.25`).
 
 ### Status on 2026-12-08 (v2.6)
 
@@ -21,7 +25,7 @@ This file is the in-repository copy of the implementation plan. Plan v1 (2026-11
 | M1 to M4 | DONE | `v0.0.19` to `v0.0.22` released | Re-run dudect on an isolated core before `v1.0.0` |
 | M3 fuzz soak | PARTIAL | Nightly green since 2026-12-05 | Met on 2027-01-02 if no night fails |
 | M5: audit, satellites, backends | PARTIAL | D1, D2, D3, D5 made; RFP ready (#280) | Send the RFP; WP-K11 after the audit; D4; libcrux recheck 2027-03-01 |
-| M6: evidence that stays current | PARTIAL | WP-K17, WP-K18 released in `v0.0.23` | WP-K20 in `v0.0.24`; WP-K19 when the CVE exists |
+| M6: evidence that stays current | PARTIAL | WP-K17, WP-K18 released in `v0.0.23`; WP-K20 in `v0.0.24` | WP-K19 when the CVE exists |
 
 ### Status on 2026-12-07 (v2.5)
 
@@ -133,7 +137,7 @@ Ecosystem (2026-12-05): the four satellites (`kyberlib-c`, `kyberlib-cli`, `kybe
 - **WP-K17** (DONE, released in `v0.0.23`, F32): under `cfg(miri)` only, `test_cctv` checks every modulus edge case and every 64th walk edit (no whole-file digest, which needs every key) and `test_extra_vectors` every 16th Wycheproof case; native runs and the required `Extra vectors (Wycheproof)` job still check every vector. Done: `miri-weekly.yml` passed on the release commit `986ef80` in 30 minutes ([run 47948771365](https://github.com/sebastienrousseau/kyberlib/actions/runs/47948771365)) and checklist item 3 cites it.
 - **WP-K18** (DONE, released in `v0.0.23`, F33): `release.yml` writes the cosign bundle as `<crate>.sigstore.json`, attaches the SLSA provenance bundle as `<crate>.intoto.jsonl`, attaches each crate's CycloneDX `<package>.cdx.json` SBOM, and computes `SHA256SUMS` and `SHA512SUMS` last so they cover every asset; `docs/VERIFYING.md` shows the offline `gh attestation verify --bundle` check. Done: `v0.0.23` carries the assets, and `cosign verify-blob` with the bundle, `gh attestation verify` and the sums pass on them. Scorecard confirms the names count: Signed-Releases rose from 0 to 2 ("1 out of the last 5 releases have a total of 2 signed artifacts") and the overall score from 7.7 to 7.9 at `028b0c4` on 2026-12-08; it climbs as later releases replace the unsigned ones in its window.
 - **WP-K19** (WAITING for the CVE): publish GHSA-h7mh-pvcw-w44r, then the RUSTSEC entry from the owner's fork.
-- **WP-K20** (DONE on `feat/v0.0.24`, F34): the SBOM step reads `cargo metadata` and attaches only the SBOMs of crates published to crates.io (`kyberlib`, `kyberlib-wasm`), and fails if one of them is missing. Done when `v0.0.24` carries exactly those two SBOMs.
+- **WP-K20** (DONE, released in `v0.0.24`, F34): the SBOM step reads `cargo metadata` and attaches only the SBOMs of crates published to crates.io (`kyberlib`, `kyberlib-wasm`), and fails if one of them is missing. Done when `v0.0.24` carries exactly those two SBOMs.
 
 ### Milestone M5 (later): audit, satellites, backends
 
@@ -237,3 +241,4 @@ Scores are estimates for `main` once PR #268 merges; the definition of done coun
 | 2.2 | 2026-12-05 | `v0.0.19` released; #270 merged; D12 made; Scorecard 7.5; satellite CI and release workflows fixed |
 | 2.5 | 2026-12-07 | `v0.0.22` released; `v0.0.23` prepared; F32 and F33; M6 with WP-K17 to WP-K19; Scorecard 7.7 |
 | 2.6 | 2026-12-08 | `v0.0.23` released; Miri sweep green on the release commit, checklist item 3 met; F34 and WP-K20; Scorecard 7.9 (Signed-Releases 0 to 2), WP-K18 confirmed; `v0.0.24` prepared |
+| 2.7 | 2026-12-08 | `v0.0.24` released with exactly two SBOMs; WP-K20 done, F34 closed |
