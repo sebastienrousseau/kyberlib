@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Versions of the tools `make ci`, `make check-docs` and the release
+# audit run, so they resolve in this repository whatever the global mise
+# config holds. Without a version, mise's shims stop with "No version is
+# set" (cosign failed the 0.0.23 signature check that way). The Rust
+# toolchain itself stays in rust-toolchain.toml.
+[tools]
+actionlint = "1.7.12"
+cosign = "3.1.4"
+lychee = "0.24.2"
+zizmor = "1.33.1"
+"pipx:reuse" = "6.2.0"
+"cargo:cargo-audit" = "0.23.0"
+"cargo:cargo-cyclonedx" = "0.5.10"
+"cargo:cargo-deny" = "0.22.0"
+"cargo:cargo-fuzz" = "0.13.2"
+"cargo:cargo-llvm-cov" = "0.9.1"
+"cargo:cargo-machete" = "0.10.1"
+"cargo:cargo-vet" = "0.10.2"
+"cargo:rust-code-analysis-cli" = "0.0.25"
