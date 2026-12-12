@@ -153,8 +153,8 @@ Flag if they're materially different from how we've documented them:
 * **The legacy `keypair()` / `Keypair`** is soft-deprecated. Audits
   attention should be on the typed `MlKem768::generate()` path.
 * **`dudect` isolated-core rerun before `v1.0.0`.** Full `dudect` runs
-  are recorded per release from `v0.0.20` on (latest: `v0.0.24`,
-  `max |t|` 2.98, `docs/audits/dudect/0.0.24.md`), captured on a pinned
+  are recorded per release from `v0.0.20` on (latest: `v0.0.25`,
+  `max |t|` 2.70, `docs/audits/dudect/0.0.25.md`), captured on a pinned
   laptop core with boost on. An isolated-core rerun with boost off is
   still required before `v1.0.0` (`docs/RELEASE-1.0-CHECKLIST.md`,
   item 2).

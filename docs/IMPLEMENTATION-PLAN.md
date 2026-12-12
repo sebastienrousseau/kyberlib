@@ -54,7 +54,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | Open alerts | 0 Dependabot, 0 code scanning, 0 secret scanning | `gh api .../alerts`, 2026-12-12 |
 | Open issues and PRs | 1 issue (`#280`, audit tracker), 0 PRs | `gh issue list`, `gh pr list`, 2026-12-12 |
 | OpenSSF Scorecard | 7.9 (2026-12-08) | `api.securityscorecards.dev`, 2026-12-12 |
-| dudect (full) | PASS for 0.0.24 (`max \|t\|` 2.98) | [`docs/audits/dudect/0.0.24.md`](audits/dudect/0.0.24.md) |
+| dudect (full) | PASS for 0.0.25 (`max \|t\|` 2.70) | [`docs/audits/dudect/0.0.25.md`](audits/dudect/0.0.25.md) |
 | Miri weekly | PASS (28 min, release commit) | [run 48165753560](https://github.com/sebastienrousseau/kyberlib/actions/runs/48165753560) |
 | REUSE lint | 352 / 352 clean | `reuse lint`, 2026-12-12 |
 | Complexity | 0 regressions (31 baselined offenders) | `make check-complexity`, 2026-12-12 |
@@ -63,7 +63,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
 | P0.1 Gates & release truth (WP-K1, WP-K2) | Done | PRs `#268`, `#269`, `v0.0.19` | Nothing |
-| P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Done | PR `#270`, `v0.0.20`, `dudect/0.0.24.md` | Re-run dudect on isolated core before `v1.0.0` |
+| P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Done | PR `#270`, `v0.0.20`, `dudect/0.0.25.md` | Re-run dudect on isolated core before `v1.0.0` |
 | P0.3 Evidence & SBOM scoping (WP-K17, WP-K18, WP-K20) | Done | `v0.0.23`, `v0.0.24`, PR `#287` | Nothing |
 | P0.4 Publish GHSA advisory (WP-K19) | Blocked | Waiting for CVE assignment | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry |
 | P0.5 Move README demo GIF to cloudcdn.pro | Partial | GIF re-rendered (`1194071`); upload requested from the cloudcdn.pro session; `demo-0.0.25.gif` still 404 | Upload, then switch `README.md:28` |
@@ -301,7 +301,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
 | P0.1 Gates, release truth, conformance, governance (WP-K1, WP-K2, WP-K6, WP-K7, WP-K8, WP-K13, WP-K15, WP-K16) | Kept | Done | 30 required contexts, Scorecard, CCTV, Go vectors, complexity metrics, `kem-traits`, bench regression gate, governance | Merged on `main` (`v0.0.19` to `v0.0.22`) |
-| P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Kept | Done | Value barriers, `ct_partial_eq!`, `CT assembly check`, release-gated full dudect reports | `dudect/0.0.24.md` passes (`max \|t\|` 2.98) |
+| P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Kept | Done | Value barriers, `ct_partial_eq!`, `CT assembly check`, release-gated full dudect reports | `dudect/0.0.25.md` passes (`max \|t\|` 2.70) |
 | P0.3 Evidence that stays current (WP-K17, WP-K18, WP-K20) | Kept | Done | Miri subsetting, cosign/SLSA asset naming, published-only SBOMs | `v0.0.23` and `v0.0.24` released and verified |
 | P0.4 Publish GHSA advisory (WP-K19) | Kept | Blocked | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry | Blocked until CVE is assigned |
 | P0.5 Move README demo GIF to `cloudcdn.pro` | Added | Partial | Publish `.github/demo.gif` to `cloudcdn.pro` as `demo-<version>.gif` and update `README.md:28` | `curl -sI` returns 200 and `README.md` has no `raw.githubusercontent.com` image |
@@ -313,7 +313,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P0.11 Dependency sweep | Added | Done | 45 updates covered by imported cargo-vet audits (aws-lc-rs 1.20.0, serde 1.0.230); 37 unaudited updates held; no audit certified | `cargo vet` 251 audited, 1 exempted; lock 250/250; MSRV, `fips` and wasm builds pass (`c039019`) |
 | P0.12 Re-measure benchmarks on the reference host | Added | Done | Full criterion windows, core 4 (Zen 5c); `v0.0.24` baseline from its tag; `make bench-compare` | All 8 operations within 1.5% of `v0.0.24` (gate 5%) (`eb56564`) |
 | P0.13 Family repositories on 0.0.25 | Added | In progress | Owner decision 2026-12-12: worked from this session; bump each to 0.0.25 on `kyberlib` 0.0.25, make every README say what the code does today, mark the CLI, C library and SDKs experimental previews, signed GitHub releases only, no registry packages until they are built out (same reasoning as D2). One canonical ecosystem table in every README. PRs: kyberlib-c #3, kyberlib-cli #3, SDKs and site in review | CI on each PR goes green only once `kyberlib` 0.0.25 is on crates.io; then refresh lockfiles |
-| P0.14 Full dudect run for 0.0.25 | Added | Done | `docs/audits/dudect/0.0.25.md`, pinned core, about 399,000 samples per class | Both decapsulation tests under the 4.5 gate (t = 2.06, -2.70); `scripts/check-dudect-report.sh 0.0.25` OK (`0138c72`) |
+| P0.14 Full dudect run for 0.0.25 | Added | Done | `docs/audits/dudect/0.0.25.md`, pinned core, 200,000 samples per class | Both decapsulation tests under the 4.5 gate (t = 2.06, -2.70); `scripts/check-dudect-report.sh 0.0.25` OK (`0138c72`) |
 | P0.15 `criterion` 0.8.2 (revises D12) | Added | Done | Benchmark-only `criterion` 0.5.1 to 0.8.2 without default features; `std::hint::black_box` | Lockfile 250 to 241; `cargo vet` passes with the one exemption moved to 0.8.2; MSRV 1.89 builds; benches compile (`bcb1070`) |
 | P0.16 ADR 0010, C FFI boundary | Added | Done | C ABI stays in `kyberlib-c`, outside the `forbid(unsafe_code)` core; publishing conditions written down | `docs/adr/0010-c-ffi-boundary.md` (`6a9df8b`, `713fefb`) |
 | P0.17 RFC 10024 clause-by-clause reconciliation | Added | Done | Six normative statements mapped to checks, errors, alerts and tests in `docs/kyberlib-hybrid/spec.md`; client ML-KEM errors pinned to `Decapsulation` | `p384_backend_failure_is_decapsulation` passes on both backends (`1106063`) |

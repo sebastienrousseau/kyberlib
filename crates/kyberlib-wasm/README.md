@@ -44,7 +44,7 @@
 
 - [Migrating to `kyberlib-wasm`](#migrating-to-kyberlib-wasm) — `diff`-style snippets from `@noble/post-quantum`, `@cloudflare/pq`, and pre-FIPS-203 Kyber libs
 - [Why this approach?](#why-this-approach) — design rationale
-- [Capabilities in 0.0.24](#capabilities-in-0024) — release inventory
+- [Capabilities in 0.0.25](#capabilities-in-0025) — release inventory
 - [JS API surface](#js-api-surface) — what every export does
 - [Bundle anatomy](#bundle-anatomy) — output shape, sizes, budgets
 - [Parameter set](#parameter-set) — ML-KEM-768 only
@@ -85,7 +85,7 @@ your project, or add it as a local dependency
 
 ```toml
 [dependencies]
-kyberlib-wasm = "0.0.24"
+kyberlib-wasm = "0.0.25"
 ```
 
 You need [Rust](https://rustup.rs/) stable ≥ 1.89 (the declared
@@ -275,7 +275,7 @@ without its own signed artefacts; see
 
 ---
 
-## Capabilities in 0.0.24
+## Capabilities in 0.0.25
 
 | Capability | Status |
 |---|---|

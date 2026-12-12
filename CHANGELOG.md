@@ -10,6 +10,8 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.25] - 2026-12-12
+
 ### Added
 
 - **Strict FIPS decapsulation.** `kyberlib::fips::try_decapsulate::<P>`
@@ -63,7 +65,7 @@ versioning and support policy.
   `docs/kyberlib-hybrid/spec.md` records RFC 10024 as published.
 - `docs/COMPARISON.md` refreshed for 0.0.25 with dated crates.io facts.
 - `docs/audits/dudect/0.0.25.md`: a full dudect run on this release
-  (about 399,000 samples per class on a pinned core) finds no leak in
+  (200,000 samples per class on a pinned core) finds no leak in
   either decapsulation test: |t| = 2.06 and 2.70, under the 4.5 gate.
 - `docs/kyberlib-hybrid/spec.md` reconciles kyberlib-hybrid with RFC 10024
   clause by clause: each of its six normative statements, the check that

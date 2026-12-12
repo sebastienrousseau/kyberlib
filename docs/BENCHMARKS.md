@@ -94,8 +94,8 @@ dudect-bencher runs Welch's t-test on two timing distributions
 (Reparaz, Balasch and Verbauwhede, eprint 2016/1123). The release gate
 fails when `max |t|` reaches 4.5. Each release's full run (200k samples
 per class) is committed under [`docs/audits/dudect/`](audits/dudect/);
-the latest, [`0.0.24.md`](audits/dudect/0.0.24.md), passed with
-`max |t|` 2.98 on a pinned laptop core with boost on. A rerun on an
+the latest, [`0.0.25.md`](audits/dudect/0.0.25.md), passed with
+`max |t|` 2.70 on a pinned laptop core with boost on. A rerun on an
 isolated core with boost off is still owed before `v1.0.0`.
 
 Quick check (5k samples per class):

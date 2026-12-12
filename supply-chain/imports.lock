@@ -13,6 +13,10 @@ audited_as = "0.0.22"
 version = "0.0.24"
 audited_as = "0.0.23"
 
+[[unpublished.kyberlib]]
+version = "0.0.25"
+audited_as = "0.0.24"
+
 [[unpublished.kyberlib-wasm]]
 version = "0.0.22"
 audited_as = "0.0.21"
@@ -24,6 +28,10 @@ audited_as = "0.0.22"
 [[unpublished.kyberlib-wasm]]
 version = "0.0.24"
 audited_as = "0.0.23"
+
+[[unpublished.kyberlib-wasm]]
+version = "0.0.25"
+audited_as = "0.0.24"
 
 [[publisher.aead]]
 version = "0.6.1"
@@ -385,13 +393,13 @@ when = "2026-04-03"
 trusted-publisher = "github:RustCrypto/traits"
 
 [[publisher.kyberlib]]
-version = "0.0.23"
-when = "2026-12-07"
+version = "0.0.24"
+when = "2026-12-08"
 trusted-publisher = "github:sebastienrousseau/kyberlib"
 
 [[publisher.kyberlib-wasm]]
-version = "0.0.23"
-when = "2026-12-07"
+version = "0.0.24"
+when = "2026-12-08"
 trusted-publisher = "github:sebastienrousseau/kyberlib"
 
 [[publisher.libloading]]
