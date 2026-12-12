@@ -56,6 +56,12 @@ versioning and support policy.
   matrix, reconciled with the v1.0 checklist and `docs/FIPS.md`;
   `docs/kyberlib-hybrid/spec.md` records RFC 10024 as published.
 - `docs/COMPARISON.md` refreshed for 0.0.25 with dated crates.io facts.
+- [ADR 0010](docs/adr/0010-c-ffi-boundary.md): the C ABI stays in
+  `kyberlib-c`, outside the `#![forbid(unsafe_code)]` core, and stays
+  unpublished until it has the full API, a checked header, C-side ACVP
+  tests and a third-party review.
+- The README's ecosystem table states each component's real status; the
+  CLI, C library and SDKs are marked experimental previews.
 - Benchmarks re-measured on the release reference host; every operation is
   within 1.5% of 0.0.24 (`docs/BENCHMARKS.md`). The demo GIF is re-rendered.
 - The README states that kyberlib is maintained in a personal capacity,
