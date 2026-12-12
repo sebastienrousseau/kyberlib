@@ -175,12 +175,37 @@ fn strict_fips_decapsulate_all_sets_and_implicit_rejection() {
             assert_eq!(rej.as_bytes(), &pure_rej);
             assert_ne!(rej.as_bytes(), ss.as_bytes());
 
-            // Invalid decapsulation key must fail explicitly (no fallback).
+            // Invalid decapsulation key length must fail explicitly (no fallback).
             let err = kyberlib::fips::try_decapsulate::<$p>(
                 &[0u8; 32],
                 &[0u8; $ct_len],
             );
             assert_eq!(err, Err(kyberlib::KyberLibError::InvalidKey));
+
+            // Valid key with wrong-sized ciphertext must fail explicitly (no fallback).
+            let bad_ct_err = kyberlib::fips::try_decapsulate::<$p>(
+                dk.as_bytes(),
+                &[0u8; 16],
+            );
+            assert_eq!(bad_ct_err, Err(kyberlib::KyberLibError::Decapsulation));
+
+            // Correctly sized malformed decapsulation key (corrupted embedded H(ek))
+            // must fail explicitly rather than silently falling back.
+            let mut bad_dk = dk.as_bytes().to_vec();
+            let len = bad_dk.len();
+            bad_dk[len - 40] ^= 0xFF;
+            let bad_dk_err = kyberlib::fips::try_decapsulate::<$p>(
+                &bad_dk,
+                ct.as_bytes(),
+            );
+            assert!(
+                matches!(
+                    bad_dk_err,
+                    Err(kyberlib::KyberLibError::InvalidKey)
+                        | Err(kyberlib::KyberLibError::Decapsulation)
+                ),
+                "expected explicit error for corrupted dk, got {bad_dk_err:?}"
+            );
         }};
     }
     check_strict!(MlKem512, 768);

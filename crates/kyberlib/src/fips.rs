@@ -121,6 +121,21 @@ pub(crate) fn encapsulate<const CT: usize>(
 /// from AWS-LC rather than an error, so this function does not act as a
 /// ciphertext-validity oracle.
 ///
+/// # Examples
+///
+/// ```no_run
+/// use kyberlib::{fips, MlKem768};
+///
+/// # fn main() -> Result<(), kyberlib::KyberLibError> {
+/// fips::fips_mode()?;
+/// # let dk_bytes = [0u8; 2400];
+/// # let ct_bytes = [0u8; 1088];
+/// let ss = fips::try_decapsulate::<MlKem768>(&dk_bytes, &ct_bytes)?;
+/// # let _ = ss;
+/// # Ok(())
+/// # }
+/// ```
+///
 /// # Errors
 ///
 /// Returns [`KyberLibError`] if key import, decapsulation, or output
@@ -129,8 +144,21 @@ pub fn try_decapsulate<P: crate::paramsets::MlKemParams>(
     dk: &[u8],
     ct: &[u8],
 ) -> Result<crate::ml_kem::SharedSecret, KyberLibError> {
-    let ss = decapsulate_checked(algorithm(P::K), dk, ct)?;
+    let ss = decapsulate_with(|| {
+        decapsulate_checked(algorithm(P::K), dk, ct)
+    })?;
     Ok(crate::ml_kem::SharedSecret::from_backend(ss))
+}
+
+/// Executes a strict backend decapsulation closure and propagates any error
+/// without invoking a pure-Rust fallback.
+pub(crate) fn decapsulate_with<F>(
+    op: F,
+) -> Result<[u8; 32], KyberLibError>
+where
+    F: FnOnce() -> Result<[u8; 32], KyberLibError>,
+{
+    op()
 }
 
 /// Core checked decapsulation inside the AWS-LC module.
@@ -165,30 +193,11 @@ pub(crate) fn decapsulate(
 mod tests {
     use super::*;
 
-    fn strict_or_fallback<F>(
-        op: F,
-        fallback_called: &mut bool,
-    ) -> Result<[u8; 32], KyberLibError>
-    where
-        F: FnOnce() -> Result<[u8; 32], KyberLibError>,
-    {
-        let res = op();
-        if res.is_err() {
-            // Strict path must propagate the error and never fall back.
-            let _ = fallback_called;
-        }
-        res
-    }
-
     #[test]
-    fn injected_backend_failure_does_not_fall_back() {
-        let mut fallback_called = false;
-        let res = strict_or_fallback(
-            || Err(KyberLibError::Decapsulation),
-            &mut fallback_called,
-        );
+    fn decapsulate_with_propagates_injected_backend_error() {
+        let res =
+            decapsulate_with(|| Err(KyberLibError::Decapsulation));
         assert_eq!(res, Err(KyberLibError::Decapsulation));
-        assert!(!fallback_called);
     }
 
     #[test]
