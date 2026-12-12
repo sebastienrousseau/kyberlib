@@ -29,7 +29,8 @@ assert!(kyberlib::BACKEND.contains("FIPS")); // which backend this build uses
 |---|---|---|
 | `MlKem512/768/1024::generate` | pure Rust | **AWS-LC module** |
 | `…EncapKey::encapsulate` (incl. FIPS 203 §7.2 key check) | pure Rust | **AWS-LC module** |
-| `…DecapKey::decapsulate` | pure Rust | **AWS-LC module** |
+| `…DecapKey::decapsulate` | pure Rust | tries **AWS-LC module**; falls back to pure Rust on any module error |
+| `kyberlib::fips::try_decapsulate::<P>` | not available | **AWS-LC module** only (returns `KyberLibError`; no fallback) |
 | `KemCore::generate_from_seed` | pure Rust | pure Rust (AWS-LC has no seeded key generation) |
 | legacy `keypair` / `encapsulate` / `decapsulate`, `kex`, `hazmat` | pure Rust | pure Rust |
 
