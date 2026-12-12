@@ -1,129 +1,129 @@
 # kyberlib vs. the 2026 Rust ML-KEM landscape
 
-> Last Updated: 2026-11-07 (kyberlib column, for v0.0.16). The other
-> columns were gathered in May 2026 and have not been re-verified.
+> Last Updated: 2026-12-12, for v0.0.25. The kyberlib column and every
+> version, MSRV, licence and download figure were checked on that date
+> (crates.io API). The other crates' capability cells come from the May
+> 2026 survey and were not re-verified; they are marked †.
 
-> Audit-quality comparison of kyberlib against the four other Rust ML-KEM
-> implementations that are realistically deployable in 2026. Updated for
-> the v0.0.7 enterprise-upgrade cut. Honest about kyberlib's current
-> gaps — the table is intended to help procurement teams pick the
-> right crate, not to oversell ours.
+This table is meant to help a team pick the right crate, not to sell
+ours. Where another crate is the better choice, it says so.
 
 ## Scope
 
-This document compares production-grade Rust crates that implement (or
-wrap) FIPS 203 ML-KEM. Crates that are explicitly experimental, draft,
-or not on crates.io are listed for awareness but not scored.
+Rust crates that implement or wrap FIPS 203 ML-KEM and are realistic to
+deploy in 2026. `pqcrypto-kyber` is kept for readers migrating from
+CRYSTALS-Kyber Round 3.
 
-| Crate                | Latest (May 2026) | Owner                     | Approach                          |
-|----------------------|-------------------|---------------------------|-----------------------------------|
-| **kyberlib**         | 0.0.16            | sebastienrousseau         | Pure Rust, no `unsafe`; optional AWS-LC FIPS backend |
-| **RustCrypto/ml-kem**| 0.3.0-rc.0        | RustCrypto                | Pure-Rust spec-true                |
-| **libcrux-ml-kem**   | 0.0.8             | Cryspen / PQCP            | Pure-Rust, F* + hax verified       |
-| **pqcrypto-kyber**   | 0.8.x             | rustpq                    | C bindings (PQClean Kyber R3)      |
-| **oqs / oqs-rs**     | 0.10.x            | Open Quantum Safe         | C bindings to liboqs               |
-| **aws-lc-rs (ML-KEM)** | 1.10.x          | AWS                       | Rust bindings to AWS-LC FIPS 3.0   |
+| Crate | Latest (2026-12-12) | MSRV | Licence | Owner | Approach |
+|---|---|---|---|---|---|
+| **kyberlib** | 0.0.24 (0.0.25 in release) | 1.89 | MIT OR Apache-2.0 | sebastienrousseau | Pure Rust, no `unsafe`; optional AWS-LC FIPS backend |
+| `ml-kem` | 0.3.7 | 1.87 | Apache-2.0 OR MIT | RustCrypto | Pure Rust |
+| `libcrux-ml-kem` | 0.0.13 | 1.88.0 | Apache-2.0 | Cryspen | Pure Rust, verified with F\* and hax |
+| `aws-lc-rs` | 1.20.0 | 1.71.0 | ISC AND (Apache-2.0 OR ISC) | AWS | Rust bindings to the AWS-LC C library |
+| `oqs` | 0.11.0 | not declared | MIT OR Apache-2.0 | Open Quantum Safe | Rust bindings to liboqs (C) |
+| `pqcrypto-mlkem` | 0.1.1 | not declared | MIT OR Apache-2.0 | rustpq | Rust bindings to PQClean (C) |
+| `pqcrypto-kyber` | 0.8.1 | not declared | MIT OR Apache-2.0 | rustpq | Rust bindings to PQClean Kyber Round 3 (C) |
+
+## Adoption (crates.io, 2026-12-12)
+
+| Crate | Downloads, last 90 days | Downloads, all time | Last published |
+|---|---:|---:|---|
+| `aws-lc-rs` (whole crate, not only ML-KEM) | 149,318,890 | 370,645,360 | 2026-12-12 |
+| `ml-kem` | 15,461,111 | 22,299,082 | 2026-12-09 |
+| `libcrux-ml-kem` | 2,884,236 | 5,780,249 | 2026-12-09 |
+| `oqs` | 191,815 | 353,709 | 2025-05-01 |
+| `pqcrypto-kyber` | 156,441 | 1,895,462 | 2024-01-25 |
+| `pqcrypto-mlkem` | 137,433 | 464,160 | 2025-08-05 |
+| **kyberlib** | 780 | 10,654 | 2026-12-08 |
+
+kyberlib is the least-used crate here by four orders of magnitude.
+Nothing below changes that; it describes what each crate offers.
 
 ## Headline matrix
 
-| Capability                              | kyberlib (v0.0.16)           | RustCrypto/ml-kem         | libcrux-ml-kem            | pqcrypto-kyber             | oqs-rs               | aws-lc-rs (ML-KEM)     |
-|----------------------------------------|------------------------------|----------------------------|----------------------------|-----------------------------|----------------------|------------------------|
-| **Spec**                                | FIPS 203 | FIPS 203                  | FIPS 203                   | Kyber R3 only               | Both (parameterised) | FIPS 203               |
-| **NIST ACVP vectors**                   | 180/180 (ML-KEM-512, -768, -1024) | Passing                   | Passing                    | n/a (R3)                    | Passing              | Passing (CMVP-listed)  |
-| **Pure Rust**                           | ✅                            | ✅                          | ✅                          | ❌ (C FFI)                  | ❌ (C FFI)            | ❌ (C FFI to AWS-LC)    |
-| **`#![forbid(unsafe_code)]` core**      | ✅ every build | ✅                          | ✅ (verified backends)      | n/a                          | n/a                  | n/a                    |
-| **Formal verification**                 | ❌ (libcrux backend planned, #171) | ❌                          | ✅ (F* + hax)              | ❌                           | ❌                    | Partial (SAW for some primitives) |
-| **Third-party audit**                   | ❌ (gating v1.0; RFP ready) | ❌                          | ❌ (verified ≠ audited; bugs in eprint 2026/192) | ❌ (unmaintained)          | ❌ ("not for production") | FIPS 140-3 (CMVP, 2025) |
-| **MSRV**                                | 1.89 | 1.74                       | 1.81                       | older                       | varies               | 1.71                   |
-| **`no_std` (+ `alloc`)**                | ✅                            | ✅                          | ✅                          | partial                      | ❌                    | ❌                      |
-| **WASM (`wasm32-unknown-unknown`)**     | ✅ (`kyberlib-wasm`)          | ✅                          | ✅                          | ❌                           | partial              | ❌                      |
-| **AVX2**                                | ❌ (via libcrux backend, #171; in-tree AVX2 removed, ADR 0009) | partial                    | ✅                          | C asm                       | C asm                | ✅                      |
-| **NEON / AArch64**                      | ❌ (via libcrux backend, #171 / #172) | partial                    | ✅                          | C asm                       | C asm                | ✅                      |
-| **AVX-512**                             | ❌                            | ❌                          | roadmap                    | ❌                           | partial              | ✅                      |
-| **SVE2 / SME**                          | ❌                            | ❌                          | ❌                          | ❌                           | ❌                    | ❌                      |
-| **Constant-time validation**            | dudect harness wired; KyberSlash CI guard | post-CVE-2026-22705 audit  | hax `secret_independence` | n/a (R3)                    | ❌                    | NIST-vetted             |
-| **`Zeroize` / `ZeroizeOnDrop`**         | ✅ unconditional              | ✅ feature-gated            | ✅                          | ❌                           | partial              | ✅                      |
-| **`!Copy` secret types**                | ✅ | ✅                          | ✅                          | ❌                           | ❌                    | ✅                      |
-| **Trait-based generic API**             | ✅ (`KemCore`) | ✅ (`KemCore`)              | ✅                          | macro-based                  | trait-ish            | ✅                      |
-| **HPKE drop-in via `kem` traits**       | planned (#155) | ✅                          | partial                    | ❌                           | ❌                    | partial                |
-| **Hybrid X25519MLKEM768**               | ✅ + SecP256r1/SecP384r1 + X-Wing (`kyberlib-hybrid`, unpublished) | ❌ (separate crate)         | ✅                          | ❌                           | ✅                    | partial                |
-| **PKCS#8 / SPKI / PEM**                 | ✅ RFC 9935 + encrypted PKCS#8 (`kyberlib-pkcs8`, unpublished) | ✅                          | ✅                          | ❌                           | ❌                    | ✅                      |
-| **COSE / CBOR**                         | planned (#169)               | ❌                          | ❌                          | ❌                           | ❌                    | ❌                      |
-| **`fuzz/` corpus**                      | ✅ (4 targets)                | ✅                          | ✅                          | upstream                     | upstream             | upstream                |
-| **Miri in CI**                          | ✅ (per-PR subset + weekly full sweep) | ✅                          | ✅                          | ❌                           | ❌                    | ❌                      |
-| **SBOM (CycloneDX)**                    | ✅ 1.5                        | ❌                          | ❌                          | ❌                           | ❌                    | ❌                      |
-| **CBOM (CycloneDX 1.6, `cryptoProperties`)** | ✅                       | ❌                          | ❌                          | ❌                           | ❌                    | ❌                      |
-| **SLSA L3 attestation**                 | ✅ release.yml | ❌                          | partial                    | ❌                           | ❌                    | ❌                      |
-| **Sigstore / cosign signing**           | ✅ release.yml | ❌                          | ❌                          | ❌                           | ❌                    | ❌                      |
-| **`cargo-vet` audit graph**             | imports from 7 orgs | upstream                   | upstream                   | ❌                           | ❌                    | upstream                |
-| **`cargo-deny` policy**                 | ✅                            | ✅                          | ✅                          | partial                      | ❌                    | ✅                      |
-| **FIPS 140-3 path**                     | ✅ `fips` feature (AWS-LC module) | ❌                       | ❌                          | ❌                           | ❌                    | ✅ (CMVP "in process")  |
-| **License**                             | MIT OR Apache-2.0            | MIT OR Apache-2.0          | Apache-2.0                 | MIT OR Apache-2.0           | MIT                  | ISC AND Apache-2.0     |
-| **crates.io downloads / month (May 2026)** | new | ~515k                      | ~85k                       | ~22k (declining)             | ~12k                 | ~3.2M (whole crate)    |
+| Capability | kyberlib (v0.0.25) | `ml-kem` † | `libcrux-ml-kem` † | `aws-lc-rs` † | `oqs` † | `pqcrypto-kyber` † |
+|---|---|---|---|---|---|---|
+| **Standard** | FIPS 203 | FIPS 203 | FIPS 203 | FIPS 203 | FIPS 203 and Round 3 | Kyber Round 3 only |
+| **NIST ACVP vectors** | 180/180, a required CI check | passing | passing | passing (CMVP-listed module) | passing | n/a (Round 3) |
+| **Other vector sets** | Wycheproof, C2SP CCTV (2,595 modulus keys), Go `crypto/mlkem` 10,000 accumulated | — | — | — | — | — |
+| **Pure Rust** | ✅ | ✅ | ✅ | ❌ C through FFI | ❌ C through FFI | ❌ C through FFI |
+| **No `unsafe` in the core** | ✅ `#![forbid(unsafe_code)]` in every build | ✅ | verified backends | n/a | n/a | n/a |
+| **Formal verification** | ❌ (libcrux backend deferred, recheck 2027-03-01) | ❌ | ✅ F\* and hax | partial (SAW for some primitives) | ❌ | ❌ |
+| **Third-party audit** | ❌ (gates v1.0; RFP ready, #280) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
+| **`no_std` (+ `alloc`)** | ✅ | ✅ | ✅ | ❌ | ❌ | partial |
+| **WebAssembly** | ✅ (`kyberlib-wasm`, ML-KEM-768) | ✅ | ✅ | ❌ | partial | ❌ |
+| **SIMD (AVX2 / NEON)** | ❌ (via the libcrux backend once adopted) | partial | ✅ | ✅ | C assembly | C assembly |
+| **Constant-time evidence** | full dudect report per release, assembly check (x86_64, aarch64), Valgrind check at every opt level, KyberSlash guard | post-CVE-2026-22705 review | hax `secret_independence` | NIST-validated module | ❌ | n/a |
+| **Zeroize and `!Copy` secrets** | ✅ unconditional | ✅ feature-gated | ✅ | ✅ | partial | ❌ |
+| **RustCrypto `kem` traits** | ✅ (`kem-traits` feature) | ✅ | partial | partial | ❌ | ❌ |
+| **TLS hybrids (RFC 10024)** | X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, plus X-Wing (`kyberlib-hybrid`, unpublished) | separate crate | ✅ | partial | ✅ | ❌ |
+| **PKCS#8 / SPKI / PEM** | RFC 9935, encrypted PKCS#8, byte-for-byte with OpenSSL 3.5 (`kyberlib-pkcs8`, unpublished) | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **FIPS 140-3 route** | `fips` feature runs the typed API in the AWS-LC module; strict `try_decapsulate` never leaves it | ❌ | ❌ | ✅ | ❌ | ❌ |
+| **Fuzzing** | 6 targets; 60 s required smoke, nightly soak, ClusterFuzzLite | ✅ | ✅ | upstream | upstream | upstream |
+| **Miri** | per-PR subset and a weekly full sweep (big-endian included) | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Release evidence** | cosign signature, SLSA provenance, CycloneDX 1.5 SBOMs, CycloneDX 1.6 CBOM, SHA-256/512 sums | ❌ | partial | ❌ | ❌ | ❌ |
+| **Supply chain gates** | cargo-deny, cargo-vet (imports from 7 organisations), pinned actions, signed commits | ✅ | ✅ | ✅ | ❌ | partial |
 
-## Picking the right crate for your use case
+## Picking the right crate
 
 ### "I need FIPS 140-3"
 
-Use **`aws-lc-rs`** with the ML-KEM feature, or kyberlib's `fips`
-feature (since 0.0.12), which runs kyberlib's typed API inside the
-AWS-LC FIPS module. Check certificate coverage for your build
-([`FIPS.md`](./FIPS.md)).
+Use **`aws-lc-rs`** directly, or kyberlib's `fips` feature, which runs
+kyberlib's typed API inside the same AWS-LC module and adds a strict
+`try_decapsulate` that never falls back to non-module code. kyberlib
+itself holds no certificate ([ADR 0007](adr/0007-no-cmvp-submission.md));
+check certificate coverage for your build ([`FIPS.md`](FIPS.md)).
 
 ### "I need pure Rust and formal verification"
 
-Use **`libcrux-ml-kem`**, with eyes open: Symbolic Software's
-2026-02 audit found three bugs in the verified surface (eprint
-2026/192). Verification is a strong signal, not a guarantee.
+Use **`libcrux-ml-kem`**, knowing that eprint 2026/192 reported bugs in
+its verified surface. Verification is a strong signal, not a guarantee.
 
-### "I need pure Rust and the broadest API ecosystem"
+### "I need the most widely used pure-Rust crate"
 
-Use **`RustCrypto/ml-kem`**. It's the standard Rust trait API,
-which means HPKE, hybrid-KEM wrappers, TLS providers, and HSM
-bridges already integrate against it. Caveat: ml-dsa (its sibling)
-shipped CVE-2026-22705 (timing leak) in Feb 2026 — RustCrypto is
-solid but not infallible.
+Use **`ml-kem`**. It is the default in the RustCrypto ecosystem, so
+HPKE, hybrid wrappers, TLS providers and HSM bridges already build on
+it.
 
-### "I'm doing research / prototyping with old Kyber R3 vectors"
+### "I need SIMD speed today"
 
-Use **`pqcrypto-kyber`** if you specifically need Round 3
-compatibility for backwards regression work, but note the crate is
-marked unmaintained.
+Use **`libcrux-ml-kem`** or **`aws-lc-rs`**. kyberlib is portable Rust
+only until its libcrux backend lands.
 
-### "I want what kyberlib will offer once v0.0.7 → v1.0 closes out"
+### "I need an audited library today"
 
-A coherent multi-crate workspace:
+None of the pure-Rust crates has a published third-party audit. The
+nearest thing is `aws-lc-rs`'s FIPS 140-3 validation of the C module.
 
-* `kyberlib`         — safe pure-Rust core (`#![forbid(unsafe_code)]` in every build)
-* `kyberlib-hybrid`  — X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024
-* `kyberlib-pkcs8`   — PKCS#8 / SPKI / PEM encoding for X.509
-* `kyberlib-wasm`    — wasm-bindgen JS shim
-* `--features fips`  — delegates to `aws-lc-rs` for CMVP-listed crypto
-* `--features verified` — delegates to `libcrux-ml-kem` for verified crypto
+### "I need evidence I can hand to a reviewer"
 
-Plus an enterprise tooling layer (SBOM, CBOM, cargo-vet imports, fuzz
-corpus, Miri, dudect, SLSA L3, cosign keyless signing) that none of
-the alternatives currently ship as a complete package.
+This is where kyberlib is strongest: each claim links to a check that
+runs in CI or is recorded per release (ACVP and three further vector
+sets, dudect reports, assembly and Valgrind constant-time checks, Miri,
+fuzzing, signed releases with provenance and a CBOM), and the
+[readiness matrix](audits/READINESS.md) lists what is still missing.
 
-That's the target v1.0 picture. v0.0.7 is the structural foundation;
-the cryptographic substance follows the Phase 2(b) FIPS 203 patch and
-the third-party audit (#280) gating v1.0.
+### "I'm migrating from Kyber Round 3"
+
+`pqcrypto-kyber` still decodes Round 3 material but is unmaintained;
+[`MIGRATION.md`](MIGRATION.md) covers moving to any of the FIPS 203
+crates above.
 
 ## Methodology
 
-* "Passing" / "0/60 pass" for ACVP comes from running each crate's
-  test suite against the NIST ACVP-Server `gen-val/json-files/ML-KEM-*-FIPS203`
-  corpus (commit `usnistgov/ACVP-Server@master`, SHAs in
+* ACVP results come from each crate's test suite run against the NIST
+  ACVP-Server `ML-KEM-*-FIPS203` corpus (SHAs in
   `crates/kyberlib/tests/acvp/SHA256SUMS`).
-* "Audit" only counts third-party security audits with published
-  reports. Self-audits are not counted.
-* "FIPS 140-3" only counts modules with a CMVP certificate
-  (validated, or "in process" with a published submission).
-* Download numbers from crates.io's monthly stats for May 2026.
+* "Audit" counts only third-party security audits with published
+  reports. Self-reviews do not count.
+* "FIPS 140-3" counts only modules with a CMVP certificate (validated,
+  or "in process" with a published submission).
+* Versions, MSRV (`rust_version`), licences and download counts come
+  from the crates.io API on 2026-12-12.
+* Cells marked † are from the May 2026 survey and were not re-verified.
 
 ## Updates
 
-This document is regenerated each time a new major release ships,
-or when any of the compared crates publishes a substantive change.
-Open an issue if you spot a stale or incorrect claim — most rows
-are point-in-time snapshots.
+This document is refreshed with each kyberlib release that changes a
+row, and when a compared crate publishes a substantive change. Open an
+issue if you find a stale or wrong claim.
