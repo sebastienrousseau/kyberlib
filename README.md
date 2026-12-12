@@ -205,16 +205,17 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete mat
 
 ## Benchmarks
 
-Mean time per operation for ML-KEM-768, from Criterion in quick mode.
-These are the figures recorded in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md);
-they were measured on kyberlib 0.0.7 and have not been re-measured since.
+Mean time per operation for ML-KEM-768 with the typed API, from full
+Criterion windows on the release reference host, pinned to one compact
+core. Each release is checked against the previous one and fails on a
+slowdown above 5%; 0.0.25 is within 1.5% of 0.0.24 on every operation.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Key generation (typed API) | 22.91 µs | Apple M1 Pro, macOS 26.5, rustc 1.95.0, kyberlib 0.0.7, pure Rust |
-| Encapsulation (typed API) | 20.91 µs | same |
-| Decapsulation (typed API) | 19.93 µs | same |
-| Full handshake (generate, encapsulate, decapsulate) | 66.99 µs | same |
+| Key generation | 35.69 µs | AMD Ryzen AI 9 HX 370, Zen 5c core, Linux, rustc 1.100.1, kyberlib 0.0.25, pure Rust |
+| Encapsulation | 35.77 µs | same |
+| Decapsulation | 39.41 µs | same |
+| Full handshake (generate, encapsulate, decapsulate) | 116.92 µs | same |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
