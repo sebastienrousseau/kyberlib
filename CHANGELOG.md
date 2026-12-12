@@ -35,6 +35,11 @@ versioning and support policy.
   and serde, serde_core and serde_derive 1.0.230, replacing the yanked
   1.0.229. 37 other available updates have no published audit and stay
   at their audited versions. Third-party packages: 251 to 250.
+- **criterion 0.8.2** (benchmarks only, from 0.5.1), without default
+  features: eleven packages leave the lockfile (plotters, rayon,
+  crossbeam and their dependencies) and two arrive (`alloca`,
+  `page_size`), so third-party packages go from 250 to 241. The benchmarks use `std::hint::black_box`. The
+  one cargo-vet exemption moves from criterion 0.5.1 to 0.8.2.
 
 ### Fixed
 

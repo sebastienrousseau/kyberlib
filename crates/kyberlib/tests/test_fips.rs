@@ -210,8 +210,8 @@ macro_rules! strict_errors {
             assert!(
                 matches!(
                     bad_dk_err,
-                    Err(KyberLibError::InvalidKey)
-                        | Err(KyberLibError::Decapsulation)
+                    Err(KyberLibError::InvalidKey
+                        | KyberLibError::Decapsulation)
                 ),
                 "expected explicit error for corrupted dk, got {bad_dk_err:?}"
             );

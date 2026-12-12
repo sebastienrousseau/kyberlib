@@ -21,9 +21,8 @@
 //! the planned `wasm-pack test --headless --bench` integration in
 //! [#180](https://github.com/sebastienrousseau/kyberlib/issues/180).
 
-use criterion::{
-    black_box, criterion_group, criterion_main, Criterion,
-};
+use criterion::{criterion_group, criterion_main, Criterion};
+use std::hint::black_box;
 
 fn bench_keypair(c: &mut Criterion) {
     let mut g = c.benchmark_group("kyberlib-wasm/marshalling");

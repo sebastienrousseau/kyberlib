@@ -58,7 +58,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | Miri weekly | PASS (28 min, release commit) | [run 48165753560](https://github.com/sebastienrousseau/kyberlib/actions/runs/48165753560) |
 | REUSE lint | 352 / 352 clean | `reuse lint`, 2026-12-12 |
 | Complexity | 0 regressions (31 baselined offenders) | `make check-complexity`, 2026-12-12 |
-| `Cargo.lock` baseline | 250 / 250 third-party packages (after the P0.11 sweep) | `make check-lock`, 2026-12-12 |
+| `Cargo.lock` baseline | 241 / 241 third-party packages (after the P0.11 sweep and `criterion` 0.8.2) | `make check-lock`, 2026-12-12 |
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | D8 | Move `Uake` / `Ake` to `hazmat` (ADR 0008, `#156`) | 2026-11-07 | Complete |
 | D9 | Drop `kyber512` / `kyber768` / `kyber1024` features (`#158`) | 2026-11-27 | Parameter set is a type |
 | D10 | Approve `kem`, `coset`, and `libcrux-ml-kem` as future dependencies (`docs/DEPENDENCIES.md`) | 2026-11-27 | Pre-approved for WP-K12 / WP-K13 |
-| D12 | `cargo vet`: trust `serde` by dtolnay; keep dev-only `criterion` 0.5.1 exemption rather than audit 15k lines | 2026-12-05 | `7e1e464`; one exemption left |
+| D12 | `cargo vet`: trust `serde` by dtolnay; keep dev-only `criterion` exemption rather than audit 15k lines | 2026-12-05 (revised 2026-12-12) | `7e1e464`; on 2026-12-12 the owner chose to move `criterion` to 0.8.2 (nine fewer packages); the exemption moves to 0.8.2 because clearing it needs a certify or a publisher trust, the owner's call |
 | D11 | Constant-time compare for `kyberlib-hybrid`: `#[doc(hidden)]` `kyberlib::ct` module, no `subtle` | 2026-12-05 | WP-K14 done with no new dependency |
 | D3 | B: adopt `libcrux-ml-kem` only after eprint 2026/192 fixes; `#171` and `#172` closed | 2026-12-05 | WP-K12 deferred; recheck 2027-03-01 |
 | D5 | B: keep RustCrypto `kem` traits (`#155`), drop `kyberlib-cose` (`#169`, closed); `kem` 0.3.0 and `hybrid-array` approved | 2026-12-05 | WP-K13: `kem-traits` feature shipped in `v0.0.20` |
@@ -200,7 +200,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 **Strong.** 0 Dependabot, 0 code scanning, 0 secret scanning alerts; REUSE 352/352; `cargo-deny`, `cargo-machete`, `cargo-vet --locked`; `CT assembly check` and `CT Valgrind check`; cosign + SLSA provenance + scoped SBOMs; OpenSSF Scorecard 7.9.
 
-**Blockers.** Third-party audit open (`#280`, D1); `criterion` 0.5.1 dev-only exemption (D12); `GHSA-h7mh-pvcw-w44r` waits for CVE (WP-K19); Scorecard `Code-Review` 0 and `Contributors` 0 (one-maintainer ceiling).
+**Blockers.** Third-party audit open (`#280`, D1); `criterion` 0.8.2 dev-only exemption (D12); `GHSA-h7mh-pvcw-w44r` waits for CVE (WP-K19); Scorecard `Code-Review` 0 and `Contributors` 0 (one-maintainer ceiling).
 
 **Plan blind spots.** None recorded in v3.
 

@@ -10,7 +10,7 @@
 //! cargo bench -p kyberlib --features benchmarking
 //! ```
 //!
-//! Every `b.iter` body wraps inputs and outputs in `criterion::black_box`
+//! Every `b.iter` body wraps inputs and outputs in `std::hint::black_box`
 //! to prevent LLVM from constant-folding or DCE'ing the work — without
 //! this, the timing numbers are unreliable for crypto primitives whose
 //! inputs are constants known at compile time.
@@ -20,14 +20,14 @@
 //! `EncapKey::encapsulate`, `DecapKey::decapsulate`).
 
 use criterion::{
-    black_box, criterion_group, criterion_main, BenchmarkId, Criterion,
-    Throughput,
+    criterion_group, criterion_main, BenchmarkId, Criterion, Throughput,
 };
 use kyberlib::{
     decapsulate, encapsulate, keypair, KemCore, MlKem768,
     KYBER_CIPHERTEXT_BYTES,
 };
 use rand::thread_rng;
+use std::hint::black_box;
 
 // =================================================== legacy free-function API
 
