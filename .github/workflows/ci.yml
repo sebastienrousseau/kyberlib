@@ -551,6 +551,8 @@ jobs:
           node-version: "22"
       - name: Check README, PR template, and version carriers
         run: python3 scripts/check_docs.py
+      - name: Run CBOM validator regression tests
+        run: python3 scripts/test_check_cbom.py
       - name: Check Cargo.lock dependency baseline
         run: python3 scripts/check_lock.py
       - name: Check function and file complexity baseline
@@ -621,8 +623,10 @@ jobs:
           toolchain: stable
           targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: Install Valgrind
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind
+      # musl-tools: building the example compiles dev-dependencies, and
+      # criterion 0.8's `alloca` builds C for the musl target with cc-rs.
+      - name: Install Valgrind and the musl C compiler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind musl-tools
       - name: Run memcheck at every opt level
         run: bash scripts/ct-valgrind.sh
 

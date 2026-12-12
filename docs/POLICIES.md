@@ -37,7 +37,7 @@ no promise about the Rust versions shipped by Linux distributions.
   secrets follow FIPS 203 exactly; key files follow RFC 9935. A change
   to any of these bytes is breaking even if no signature moves.
 - **The hybrid wire format.** `kyberlib-hybrid` implements
-  `draft-ietf-tls-ecdhe-mlkem-05` and `draft-connolly-cfrg-xwing-kem-11`.
+  RFC 10024 and `draft-connolly-cfrg-xwing-kem-11`.
   Moving to a new draft revision that changes bytes on the wire is a
   breaking change, made in a normal `0.0.x` release that names the new
   revision in its CHANGELOG.

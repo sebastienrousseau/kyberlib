@@ -147,3 +147,111 @@ cross_backend!(
     3168,
     1568
 );
+
+// Strict `fips::try_decapsulate`: a valid key decapsulates inside the
+// module, and a tampered ciphertext still returns Ok with the same
+// implicit-rejection secret as the pure-Rust path (no validity oracle).
+macro_rules! strict_roundtrip {
+    ($name:ident, $p:ty) => {
+        #[test]
+        fn $name() {
+            let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
+            let (ct, ss) = ek.encapsulate(&mut OsRng).unwrap();
+            let got = kyberlib::fips::try_decapsulate::<$p>(
+                dk.as_bytes(),
+                ct.as_bytes(),
+            )
+            .expect("valid module key must decapsulate inside AWS-LC");
+            assert_eq!(got.as_bytes(), ss.as_bytes());
+
+            let mut bad = *ct.as_bytes();
+            bad[3] ^= 0x55;
+            let rej = kyberlib::fips::try_decapsulate::<$p>(
+                dk.as_bytes(),
+                &bad,
+            )
+            .expect(
+                "tampered ciphertext must preserve implicit rejection",
+            );
+            let mut pure_rej = [0u8; 32];
+            kem_dec_generic::<$p>(&mut pure_rej, &bad, dk.as_bytes());
+            assert_eq!(rej.as_bytes(), &pure_rej);
+            assert_ne!(rej.as_bytes(), ss.as_bytes());
+        }
+    };
+}
+
+// Strict `fips::try_decapsulate`: malformed keys and wrong-sized
+// ciphertexts fail explicitly instead of falling back to pure Rust.
+macro_rules! strict_errors {
+    ($name:ident, $p:ty, $ct_len:expr) => {
+        #[test]
+        fn $name() {
+            use kyberlib::KyberLibError;
+            let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
+            let (ct, _ss) = ek.encapsulate(&mut OsRng).unwrap();
+
+            let err = kyberlib::fips::try_decapsulate::<$p>(
+                &[0u8; 32],
+                &[0u8; $ct_len],
+            );
+            assert_eq!(err, Err(KyberLibError::InvalidKey));
+
+            let bad_ct_err =
+                kyberlib::fips::try_decapsulate::<$p>(dk.as_bytes(), &[0u8; 16]);
+            assert_eq!(bad_ct_err, Err(KyberLibError::Decapsulation));
+
+            // Correctly sized key with a corrupted embedded H(ek).
+            let mut bad_dk = dk.as_bytes().to_vec();
+            let len = bad_dk.len();
+            bad_dk[len - 40] ^= 0xFF;
+            let bad_dk_err =
+                kyberlib::fips::try_decapsulate::<$p>(&bad_dk, ct.as_bytes());
+            assert!(
+                matches!(
+                    bad_dk_err,
+                    Err(KyberLibError::InvalidKey
+                        | KyberLibError::Decapsulation)
+                ),
+                "expected explicit error for corrupted dk, got {bad_dk_err:?}"
+            );
+        }
+    };
+}
+
+strict_roundtrip!(strict_fips_roundtrip_512, MlKem512);
+strict_roundtrip!(strict_fips_roundtrip_768, MlKem768);
+strict_roundtrip!(strict_fips_roundtrip_1024, MlKem1024);
+strict_errors!(strict_fips_errors_512, MlKem512, 768);
+strict_errors!(strict_fips_errors_768, MlKem768, 1088);
+strict_errors!(strict_fips_errors_1024, MlKem1024, 1568);
+
+// Typed strict path: a key the module rejects is an error from
+// `try_decapsulate`, while `decapsulate` falls back to pure Rust. Only
+// ML-KEM-512 and -1024 expose the unchecked `from_bytes` constructor.
+macro_rules! typed_strict_rejects {
+    ($name:ident, $p:ty, $dk:ty) => {
+        #[test]
+        fn $name() {
+            let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
+            let (ct, _ss) = ek.encapsulate(&mut OsRng).unwrap();
+            let mut bytes = *dk.as_bytes();
+            let len = bytes.len();
+            bytes[len - 40] ^= 0xFF; // corrupt the embedded H(ek)
+            let bad = <$dk>::from_bytes(bytes);
+            assert!(bad.try_decapsulate(&ct).is_err());
+            let _fallback = bad.decapsulate(&ct);
+        }
+    };
+}
+
+typed_strict_rejects!(
+    typed_strict_rejects_512,
+    MlKem512,
+    kyberlib::MlKem512DecapKey
+);
+typed_strict_rejects!(
+    typed_strict_rejects_1024,
+    MlKem1024,
+    kyberlib::MlKem1024DecapKey
+);

@@ -1,64 +1,71 @@
 # Benchmarks
 
-> Last Updated: 2026-12-05
+> Last Updated: 2026-12-12
 
-Headline criterion numbers for `kyberlib`'s ML-KEM-768 surface, plus
-the methodology and reproduction recipe. Numbers refresh on every
-release; the canonical board is the `bench` CI job's criterion HTML
-report.
+Headline criterion numbers for `kyberlib`'s ML-KEM-768 surface, the
+release regression check, and how to reproduce them.
 
-> **Reproducibility note.** Benchmarks were captured on a quiescent
-> baremetal host with `--quick --noplot` (one criterion sample
-> window). For release-gate numbers (10× window, plot, regression
-> report) run `make bench`.
+## Reference host
 
-## Host
+Release numbers come from one laptop, pinned to one core, so that each
+release compares like with like. They are not a peak-performance claim:
+core 4 is one of the HX 370's compact Zen 5c cores (3.29 GHz maximum),
+and a Zen 5 core of the same chip runs at up to 5.16 GHz.
 
 | Property | Value |
 |---|---|
-| CPU | Apple M1 Pro (10-core ARMv8.4, p4 + e2 cores active) |
-| Memory | 16 GiB LPDDR5 |
-| OS | macOS 26.5 (BuildVersion 25F71) |
-| Toolchain | `rustc 1.95.0 (59807616e 2026-04-14)` |
-| Backend | pure-Rust reference |
-| Workspace | `kyberlib` v0.0.7 |
+| CPU | AMD Ryzen AI 9 HX 370 w/ Radeon 890M, core 4 (Zen 5c) via `taskset -c 4` |
+| Memory | 16 GiB |
+| OS | Linux 7.3.8-1-cachyos, `performance` governor, boost on |
+| Toolchain | `rustc 1.100.1 (20ddd0171 2026-11-25)` |
+| Backend | pure Rust (default features plus `benchmarking`) |
+| Window | full criterion windows (100 samples), `--noplot` |
 
-## ML-KEM-768 — primary API surface
+## ML-KEM-768, `0.0.25` (2026-12-12)
 
-Criterion mean (centre of `[lower estimate, mean, upper estimate]`)
-in microseconds per operation. Lower is better.
+Criterion mean in microseconds per operation (centre of the 95%
+confidence interval). Lower is better.
 
-| Operation | Legacy free-fn | Typed `KemCore` |
-|---|---|---|
-| Keygen | **22.58 µs** | **22.91 µs** |
-| Encapsulate | **18.19 µs** | **20.91 µs** |
-| Decapsulate (valid CT) | **19.85 µs** | **19.93 µs** |
-| Decapsulate (tampered CT) | **19.61 µs** | — |
+| Operation | Legacy free functions | Typed `KemCore` |
+|---|---:|---:|
+| Key generation | 34.32 µs | 35.69 µs |
+| Encapsulation | 33.39 µs | 35.77 µs |
+| Decapsulation, valid ciphertext | 39.21 µs | 39.41 µs |
+| Decapsulation, tampered ciphertext | 39.19 µs | — |
+| Full handshake (generate, encapsulate, decapsulate) | — | 116.92 µs (18.53 MiB/s, about 8,550 per second) |
 
-The legacy and typed paths share the underlying primitives — the
-~2 µs gap on encap reflects an additional `MlKem768Ciphertext`
-typed-wrapper allocation on the typed path. The `decapsulate` paths
-are byte-identical and within criterion's noise floor of one
-another.
+Valid and tampered decapsulation differ by 0.02 µs (0.05%), as FIPS 203
+§6.3 implicit rejection requires; dudect measures this properly (see
+[Constant-time analysis](#constant-time-analysis)).
 
-The **tampered-CT vs valid-CT decap delta is 0.24 µs (~1.2 %)**,
-well inside criterion's noise floor — consistent with the FIPS 203
-§6.3 implicit-rejection construction. The dudect harness measures
-this rigorously (see [`dudect`](#constant-time-analysis) below).
+## Release regression check, `v0.0.24` to `0.0.25`
 
-## ML-KEM-768 — full handshake
+`v0.0.24` (tag) was benchmarked and saved as a baseline, then
+`feat/v0.0.25` was compared with it on the same core:
+`taskset -c 4 make bench-compare BENCH_BASELINE=v0.0.24`.
+`scripts/bench_regression.py`: **OK, 8 benchmarks within 5.0%.**
 
-A "full handshake" runs `MlKem768::generate` → server
-`EncapKey::encapsulate` → client `DecapKey::decapsulate` end-to-end.
+| Operation | Change vs `v0.0.24` |
+|---|---:|
+| `legacy/keypair` | -0.61% |
+| `legacy/encapsulate` | +0.70% |
+| `legacy/decapsulate/valid` | -0.18% |
+| `legacy/decapsulate/invalid` | -0.07% |
+| `typed/MlKem768::generate` | -0.57% |
+| `typed/EncapKey::encapsulate` | -1.48% |
+| `typed/DecapKey::decapsulate` | +0.14% |
+| `handshake/MlKem768/full` | -1.16% |
 
-| Operation | Mean | Throughput |
-|---|---|---|
-| `handshake/MlKem768/full` | **66.99 µs** | **31.5 MiB/s** of shared-secret material |
+0.0.25 adds the strict `try_decapsulate` path, which these benchmarks
+do not call; the ordinary paths are unchanged within noise.
 
-The handshake is the sum of the three constituent operations plus
-the typed-wrapper allocations in between (~67 µs ≈ 23 + 21 + 20 + 3
-typed-wrapper overhead). On a single M1 Pro core that's **~14.9k
-handshakes per second**.
+## Historical: `v0.0.7` on Apple M1 Pro
+
+Before the reference host, the README quoted a `--quick` run of
+`v0.0.7` on an Apple M1 Pro (macOS 26.5, rustc 1.95.0): key generation
+22.91 µs, encapsulation 20.91 µs, decapsulation 19.93 µs, handshake
+66.99 µs (typed API). Different CPU and method; do not compare these
+with the tables above.
 
 ## Hot-loop primitives
 
@@ -83,14 +90,13 @@ every release.
 
 ## Constant-time analysis
 
-dudect-bencher Welch's t-test (de Reijke & Bertoni, eprint
-2016/1123) — two timing-distribution streams, t-statistic above
-±10σ indicates leakage.
-
-| Bench | `max |t|` | Verdict | Notes |
-|---|---|---|---|
-| `decap_valid_vs_invalid_ct` | **≈ 1.4 σ** | ✓ PASS | FIPS 203 §6.3 implicit-rejection timing equivalence |
-| `decap_real_pairs` | **≈ 1.8 σ** | ✓ PASS | FO-transform branch-prediction invariance |
+dudect-bencher runs Welch's t-test on two timing distributions
+(Reparaz, Balasch and Verbauwhede, eprint 2016/1123). The release gate
+fails when `max |t|` reaches 4.5. Each release's full run (200k samples
+per class) is committed under [`docs/audits/dudect/`](audits/dudect/);
+the latest, [`0.0.25.md`](audits/dudect/0.0.25.md), passed with
+`max |t|` 2.70 on a pinned laptop core with boost on. A rerun on an
+isolated core with boost off is still owed before `v1.0.0`.
 
 Quick check (5k samples per class):
 
@@ -123,33 +129,24 @@ open target/criterion/report/index.html
 cargo xtask dudect quick
 ```
 
-For codspeed-style regression tracking, the `bench` CI job uploads
-its criterion JSON as an artifact; we plan to wire that into a
-codspeed-CI dashboard in v0.0.8 (#176 follow-up).
+CI runners are too noisy for a per-PR timing gate, so CI only
+compiles the benchmarks; the regression check runs on the reference
+host at each release (release step 4).
 
 ## Comparison vs other Rust ML-KEM crates
 
-The full benchmark matrix vs `RustCrypto/ml-kem`, `libcrux-ml-kem`,
-`pqcrypto-mlkem`, `oqs-rs`, and `aws-lc-rs` lives in
-[`docs/COMPARISON.md`](./COMPARISON.md). Headline (M1 Pro, single
-core, mean of 1000 samples, lower is better):
+No cross-crate benchmark has been run on the reference host. A table
+in earlier versions of this page gave approximate figures for other
+crates from the `v0.0.7` era on an Apple M1 Pro; they were never
+reproduced, so they are not repeated here.
 
-| Crate | Keygen | Encap | Decap | Wire-format |
-|---|---|---|---|---|
-| `kyberlib` 0.0.7 (this) | 22.6 µs | 18.2 µs | 19.8 µs | FIPS 203 |
-| `RustCrypto/ml-kem` ~0.2 | ~21 µs | ~17 µs | ~19 µs | FIPS 203 |
-| `libcrux-ml-kem` ~0.0.3 | ~13 µs | ~11 µs | ~14 µs | FIPS 203 |
-| `pqcrypto-mlkem` 0.1 | ~20 µs | ~16 µs | ~18 µs | FIPS 203 |
-| `aws-lc-rs` 1.x | ~14 µs | ~11 µs | ~13 µs | FIPS 203 |
-
-The C-backed (`aws-lc-rs`) and verified-Rust-with-aggressive-SIMD
-(`libcrux-ml-kem`) implementations have a structural 1.5–2× edge
-over portable pure-Rust on aarch64. kyberlib's planned libcrux
-backend ([#171] / [#172]) is the route to those SIMD paths; the
-in-tree AVX2 code never compiled and was removed in 0.0.16.
-
-See [`docs/COMPARISON.md`](./COMPARISON.md) for the full
-methodology + reproducible scripts.
+What is known: `aws-lc-rs` (C with assembly) and `libcrux-ml-kem`
+(AVX2 and NEON) have SIMD paths and portable pure Rust does not, so
+both should be faster than kyberlib on hosts with those instruction
+sets. kyberlib's route to SIMD is the libcrux backend ([#171] /
+[#172], deferred until 2027-03-01); the in-tree AVX2 code never
+compiled and was removed in 0.0.16. [`docs/COMPARISON.md`](./COMPARISON.md)
+compares the crates on everything except speed.
 
 [#171]: https://github.com/sebastienrousseau/kyberlib/issues/171
 [#172]: https://github.com/sebastienrousseau/kyberlib/issues/172

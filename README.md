@@ -40,7 +40,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 **The kyberlib ecosystem**
 
-- [The kyberlib ecosystem](#the-kyberlib-ecosystem) — `kyberlib`, `kyberlib-hybrid`, `kyberlib-pkcs8`, `kyberlib-wasm`
+- [The kyberlib ecosystem](#the-kyberlib-ecosystem) — the library, its four crates, the experimental CLI, C library and SDKs, and the websites
 
 **Library reference**
 
@@ -68,7 +68,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 ```toml
 [dependencies]
-kyberlib = "0.0.24"
+kyberlib = "0.0.25"
 ```
 
 Or `cargo add kyberlib`.
@@ -79,7 +79,7 @@ parameter-set feature: the parameter set is a type (`MlKem512`, `MlKem768`,
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.24", default-features = false }
+kyberlib = { version = "0.0.25", default-features = false }
 ```
 
 **WebAssembly.** The core crate builds for `wasm32-unknown-unknown`; for
@@ -147,21 +147,25 @@ The 32-byte shared secret is a key for a symmetric cipher such as an AEAD.
 
 ## The kyberlib ecosystem
 
-The workspace ships four crates at one shared version. `kyberlib` and
-`kyberlib-wasm` are published on crates.io; the others stay unpublished
-until the third-party audit.
+kyberlib is one library and the tools built around it, all at version
+0.0.25. `kyberlib` and `kyberlib-wasm` are on crates.io.
+`kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
+unpublished until the third-party audit. The CLI, the C library and the
+two SDKs are experimental previews: built from source, not published,
+and smaller than the library, as each row says.
 
 | Component | Purpose | Use case |
 | :--- | :--- | :--- |
-| [`kyberlib`](crates/kyberlib/README.md) | FIPS 203 ML-KEM-512/768/1024; typed `KemCore` API and legacy byte-array functions; optional `fips` backend | Any Rust program that needs post-quantum key exchange |
-| [`kyberlib-hybrid`](crates/kyberlib-hybrid/README.md) | TLS 1.3 hybrid groups X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024 (`draft-ietf-tls-ecdhe-mlkem-05`) and the X-Wing KEM (`draft-connolly-cfrg-xwing-kem-11`); unpublished | TLS stacks; HPKE-style protocols that need one 32-byte hybrid secret |
-| [`kyberlib-pkcs8`](crates/kyberlib-pkcs8/README.md) | PKCS#8, SubjectPublicKeyInfo and PEM per RFC 9935, including password-encrypted PKCS#8; unpublished | Key files that OpenSSL 3.5 reads and writes |
-| [`kyberlib-wasm`](crates/kyberlib-wasm/README.md) | `wasm-bindgen` bindings for ML-KEM-768 | Browsers, Node.js, Deno, Cloudflare Workers |
-| [`kyberlib-cli`](https://github.com/sebastienrousseau/kyberlib-cli) | CLI for ML-KEM keygen, encaps, decaps, and PKCS#8 inspection | Terminal and CI workflows |
-| [`kyberlib-c`](https://github.com/sebastienrousseau/kyberlib-c) | C-FFI shared/static library and `cbindgen` headers | System libraries and C/C++ integration |
-| [`kyberlib-sdk-python`](https://github.com/sebastienrousseau/kyberlib-sdk-python) | Python SDK for ML-KEM and RFC 9935 key validation | Python services and tooling |
-| [`kyberlib-sdk-typescript`](https://github.com/sebastienrousseau/kyberlib-sdk-typescript) | TypeScript / Node.js / Browser SDK over `kyberlib-wasm` | Web and TypeScript applications |
-| [`kyberlib.com`](https://github.com/sebastienrousseau/kyberlib.github.io) | Project website and documentation portal | Guides, security notes, and changelog |
+| [`kyberlib`](https://github.com/sebastienrousseau/kyberlib/tree/main/crates/kyberlib) | FIPS 203 ML-KEM-512, -768 and -1024; typed `KemCore` API; optional `fips` backend. On crates.io | Any Rust program that needs post-quantum key exchange |
+| [`kyberlib-wasm`](https://github.com/sebastienrousseau/kyberlib/tree/main/crates/kyberlib-wasm) | `wasm-bindgen` bindings for ML-KEM-768. On crates.io; no npm package | Browsers, Node.js, Deno, Cloudflare Workers |
+| [`kyberlib-hybrid`](https://github.com/sebastienrousseau/kyberlib/tree/main/crates/kyberlib-hybrid) | RFC 10024 TLS hybrid groups X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024, and the X-Wing KEM. Unpublished until the audit | TLS stacks; HPKE-style protocols that need one hybrid secret |
+| [`kyberlib-pkcs8`](https://github.com/sebastienrousseau/kyberlib/tree/main/crates/kyberlib-pkcs8) | RFC 9935 PKCS#8, SubjectPublicKeyInfo and PEM, including encrypted PKCS#8. Unpublished until the audit | Key files that OpenSSL 3.5 reads and writes |
+| [`kyberlib-cli`](https://github.com/sebastienrousseau/kyberlib-cli) | Experimental preview: runs an ML-KEM-768 round trip, and all three parameter sets in an interactive terminal UI. Build from source | Trying kyberlib from a terminal |
+| [`kyberlib-c`](https://github.com/sebastienrousseau/kyberlib-c) | Experimental preview: a C ABI with one function, which checks that an ML-KEM-768 encapsulation key is 1,184 bytes long (no FIPS 203 modulus check yet). Build from source | Early C integration testing |
+| [`kyberlib-sdk-python`](https://github.com/sebastienrousseau/kyberlib-sdk-python) | Experimental preview: checks ML-KEM-768 key lengths in pure Python; it does not call kyberlib yet. Build from source | Following the Python API as it takes shape |
+| [`kyberlib-sdk-typescript`](https://github.com/sebastienrousseau/kyberlib-sdk-typescript) | Experimental preview: checks ML-KEM-768 key lengths in TypeScript; it does not call `kyberlib-wasm` yet. Build from source | Following the TypeScript API as it takes shape |
+| [kyberlib.com](https://kyberlib.com/) | Project website ([source](https://github.com/sebastienrousseau/kyberlib.github.io)) | Guides, security notes and the changelog |
+| [docs.kyberlib.com](https://docs.kyberlib.com/kyberlib/index.html) | API reference for every crate in the workspace | Looking up types and functions |
 
 ---
 
@@ -181,7 +185,7 @@ until the third-party audit.
 | Hybrids | Three TLS groups and X-Wing, checked against rustls and the draft's vectors | ✓ in `kyberlib-hybrid` |
 | Key files | RFC 9935 PKCS#8 / SPKI / PEM, encrypted PKCS#8, byte-for-byte with OpenSSL 3.5 | ✓ in `kyberlib-pkcs8` |
 | Releases | SLSA build provenance, keyless cosign signature, CycloneDX 1.6 CBOM | ✓ |
-| Audit | Third-party security audit | not started ([RFP](docs/audits/RFP-v1.0.md)) |
+| Audit | Third-party security audit | not started ([RFP](docs/audits/RFP-v1.0.md); [capability & evidence matrix](docs/audits/READINESS.md)) |
 
 ---
 
@@ -205,16 +209,17 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete mat
 
 ## Benchmarks
 
-Mean time per operation for ML-KEM-768, from Criterion in quick mode.
-These are the figures recorded in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md);
-they were measured on kyberlib 0.0.7 and have not been re-measured since.
+Mean time per operation for ML-KEM-768 with the typed API, from full
+Criterion windows on the release reference host, pinned to one compact
+core. Each release is checked against the previous one and fails on a
+slowdown above 5%; 0.0.25 is within 1.5% of 0.0.24 on every operation.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Key generation (typed API) | 22.91 µs | Apple M1 Pro, macOS 26.5, rustc 1.95.0, kyberlib 0.0.7, pure Rust |
-| Encapsulation (typed API) | 20.91 µs | same |
-| Decapsulation (typed API) | 19.93 µs | same |
-| Full handshake (generate, encapsulate, decapsulate) | 66.99 µs | same |
+| Key generation | 35.69 µs | AMD Ryzen AI 9 HX 370, Zen 5c core, Linux, rustc 1.100.1, kyberlib 0.0.25, pure Rust |
+| Encapsulation | 35.77 µs | same |
+| Decapsulation | 39.41 µs | same |
+| Full handshake (generate, encapsulate, decapsulate) | 116.92 µs | same |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
@@ -276,7 +281,7 @@ default.
 ```toml
 # Run ML-KEM inside the AWS-LC FIPS module.
 [dependencies]
-kyberlib = { version = "0.0.24", features = ["fips"] }
+kyberlib = { version = "0.0.25", features = ["fips"] }
 ```
 
 ---
@@ -352,13 +357,13 @@ commit; `Cargo.lock` is committed and CI builds `--locked`; commits on
 **Verifying a release.**
 
 ```bash
-gh release download v0.0.24 -R sebastienrousseau/kyberlib \
-  --pattern 'kyberlib-0.0.24.crate*' --pattern SHA256SUMS
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.24.crate
+gh release download v0.0.25 -R sebastienrousseau/kyberlib \
+  --pattern 'kyberlib-0.0.25.crate*' --pattern SHA256SUMS
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.25.crate
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --bundle kyberlib-0.0.24.crate.sigstore.json kyberlib-0.0.24.crate
+  --bundle kyberlib-0.0.25.crate.sigstore.json kyberlib-0.0.25.crate
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 
@@ -416,3 +421,7 @@ Dual-licensed under either of
 at your option (SPDX expression `Apache-2.0 OR MIT`). Unless you
 state otherwise, any contribution you submit for inclusion is licensed as
 above, without additional terms.
+
+### Independence disclaimer
+
+kyberlib is an independent open-source project maintained in a personal capacity. It is not affiliated with or endorsed by any employer.

@@ -10,6 +10,79 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.25] - 2026-12-12
+
+### Added
+
+- **Strict FIPS decapsulation.** `kyberlib::fips::try_decapsulate::<P>`
+  (raw bytes) and `try_decapsulate` on `MlKem512DecapKey`,
+  `MlKem768DecapKey` and `MlKem1024DecapKey` never fall back to the
+  pure-Rust code. With the `fips` feature, a key the AWS-LC module
+  rejects or a failure inside the module is returned as `InvalidKey`,
+  `Decapsulation` or `InvalidLength`; FIPS 203 implicit rejection still
+  returns `Ok` for a tampered ciphertext of the right size. Without
+  `fips`, `try_decapsulate` always returns `Ok`. The infallible
+  `decapsulate` keeps its fallback.
+
+### Changed
+
+- **kyberlib-hybrid's TLS clients propagate backend failures.** The
+  `X25519MlKem768`, `SecP256r1MlKem768` and `SecP384r1MlKem1024` client
+  `decapsulate` methods use `try_decapsulate`, so with `fips` an AWS-LC
+  failure reaches the TLS stack as an error it can answer with
+  `internal_error` (RFC 10024). X-Wing keeps its infallible interface,
+  as its draft defines it.
+- **Dependencies.** 45 lockfile updates that the imported cargo-vet
+  audits cover, among them aws-lc-rs 1.20.0 and aws-lc-fips-sys 0.14.5,
+  and serde, serde_core and serde_derive 1.0.230, replacing the yanked
+  1.0.229. 37 other available updates have no published audit and stay
+  at their audited versions. Third-party packages: 251 to 250.
+- **criterion 0.8.2** (benchmarks only, from 0.5.1), without default
+  features: eleven packages leave the lockfile (plotters, rayon,
+  crossbeam and their dependencies) and two arrive (`alloca`,
+  `page_size`), so third-party packages go from 250 to 241. The
+  benchmarks use `std::hint::black_box`. The one cargo-vet exemption
+  moves from criterion 0.5.1 to 0.8.2.
+
+### Fixed
+
+- **kyberlib-hybrid client errors follow RFC 10024 §4.2.** A client-side
+  ML-KEM failure (possible only with the `fips` backend) is now always
+  `KyberLibError::Decapsulation` (`internal_error`), so it can never be
+  confused with the `InvalidKey` a bad peer share returns
+  (`illegal_parameter`).
+- **The release CBOM is valid CycloneDX 1.6.** The 0.0.24 CBOM used
+  enum values the schema does not define (`mode: cca`,
+  `padding: implicit-rejection`, `browser-wasm`, `wasm32`), carried
+  v0.0.7-era metadata and described only ML-KEM-768. It now has one
+  cryptographic asset per parameter set, linked through `provides`, and
+  `scripts/check_cbom.py` validates it in the release workflow.
+
+### Documentation
+
+- `docs/audits/READINESS.md` is the single capability and evidence
+  matrix, reconciled with the v1.0 checklist and `docs/FIPS.md`;
+  `docs/kyberlib-hybrid/spec.md` records RFC 10024 as published.
+- `docs/COMPARISON.md` refreshed for 0.0.25 with dated crates.io facts.
+- `docs/audits/dudect/0.0.25.md`: a full dudect run on this release
+  (200,000 samples per class on a pinned core) finds no leak in
+  either decapsulation test: |t| = 2.06 and 2.70, under the 4.5 gate.
+- `docs/kyberlib-hybrid/spec.md` reconciles kyberlib-hybrid with RFC 10024
+  clause by clause: each of its six normative statements, the check that
+  meets it, the error it returns, the TLS alert it maps to, and the test.
+  The crate README, rustdoc, guide and `docs/POLICIES.md` cite RFC 10024
+  in place of the draft.
+- [ADR 0010](docs/adr/0010-c-ffi-boundary.md): the C ABI stays in
+  `kyberlib-c`, outside the `#![forbid(unsafe_code)]` core, and stays
+  unpublished until it has the full API, a checked header, C-side ACVP
+  tests and a third-party review.
+- The README's ecosystem table states each component's real status; the
+  CLI, C library and SDKs are marked experimental previews.
+- Benchmarks re-measured on the release reference host; every operation is
+  within 1.5% of 0.0.24 (`docs/BENCHMARKS.md`). The demo GIF is re-rendered.
+- The README states that kyberlib is maintained in a personal capacity,
+  independent of any employer.
+
 ## [0.0.24] - 2026-12-08
 
 No change to the library: `crates/kyberlib/src` is identical to 0.0.23.

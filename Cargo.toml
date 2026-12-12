@@ -33,7 +33,7 @@ homepage     = "https://kyberlib.com"
 license      = "MIT OR Apache-2.0"
 repository   = "https://github.com/sebastienrousseau/kyberlib"
 rust-version = "1.89"
-version      = "0.0.24"
+version      = "0.0.25"
 
 # Shared dependency pins. Members inherit via `dep = { workspace = true }`.
 [workspace.dependencies]
@@ -59,7 +59,7 @@ rustcrypto-kem   = { package = "kem", version = "0.3.0", default-features = fals
 # The ML-KEM array sizes (1088, 1184, 1568) for `kem-traits` live behind
 # `extra-sizes`. Already in the graph through `kem`; approved 2026-12-05.
 hybrid-array     = { version = "0.4.13", default-features = false, features = ["extra-sizes"] }
-criterion        = { version = "0.5.1" }
+criterion        = { version = "0.8.2", default-features = false }
 serde            = { version = "1.0",   default-features = false, features = ["derive"] }
 serde_json       = { version = "1.0.157", default-features = false, features = ["alloc"] }
 # X25519 classical KEM (used by `kyberlib-hybrid`'s X25519MLKEM768).

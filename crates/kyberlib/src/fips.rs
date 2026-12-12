@@ -102,14 +102,111 @@ pub(crate) fn encapsulate<const CT: usize>(
     Ok((ct, ss))
 }
 
+/// Decapsulation inside the module with **no silent fallback**.
+///
+/// Unlike the infallible [`crate::KemCore`]-family `decapsulate()` methods
+/// (which fall back to the pure-Rust implementation when the module rejects
+/// an imported key), this function returns an explicit error on any key
+/// import, module decapsulation, or output-length failure:
+///
+/// - [`KyberLibError::InvalidKey`] when the module rejects `dk`
+///   (malformed or wrong length).
+/// - [`KyberLibError::Decapsulation`] when the module reports an
+///   operational decapsulation failure.
+/// - [`KyberLibError::InvalidLength`] when the module returns an
+///   unexpected shared-secret length.
+///
+/// FIPS 203 implicit rejection is preserved: a valid `dk` paired with a
+/// correctly sized tampered ciphertext returns `Ok(rejection_secret)`
+/// from AWS-LC rather than an error, so this function does not act as a
+/// ciphertext-validity oracle.
+///
+/// # Examples
+///
+/// ```no_run
+/// use kyberlib::{fips, MlKem768};
+///
+/// # fn main() -> Result<(), kyberlib::KyberLibError> {
+/// fips::fips_mode()?;
+/// # let dk_bytes = [0u8; 2400];
+/// # let ct_bytes = [0u8; 1088];
+/// let ss = fips::try_decapsulate::<MlKem768>(&dk_bytes, &ct_bytes)?;
+/// # let _ = ss;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// Returns [`KyberLibError`] if key import, decapsulation, or output
+/// conversion fails inside AWS-LC.
+pub fn try_decapsulate<P: crate::paramsets::MlKemParams>(
+    dk: &[u8],
+    ct: &[u8],
+) -> Result<crate::ml_kem::SharedSecret, KyberLibError> {
+    let ss = decapsulate_with(|| {
+        decapsulate_checked(algorithm(P::K), dk, ct)
+    })?;
+    Ok(crate::ml_kem::SharedSecret::from_backend(ss))
+}
+
+/// Executes a strict backend decapsulation closure and propagates any error
+/// without invoking a pure-Rust fallback.
+pub(crate) fn decapsulate_with<F>(
+    op: F,
+) -> Result<[u8; 32], KyberLibError>
+where
+    F: FnOnce() -> Result<[u8; 32], KyberLibError>,
+{
+    op()
+}
+
+/// Core checked decapsulation inside the AWS-LC module.
+pub(crate) fn decapsulate_checked(
+    alg: &'static Algorithm<AlgorithmId>,
+    dk: &[u8],
+    ct: &[u8],
+) -> Result<[u8; 32], KyberLibError> {
+    let key = DecapsulationKey::new(alg, dk)
+        .map_err(|_| KyberLibError::InvalidKey)?;
+    let ss = key
+        .decapsulate(Ciphertext::from(ct))
+        .map_err(|_| KyberLibError::Decapsulation)?;
+    ss.as_ref()
+        .try_into()
+        .map_err(|_| KyberLibError::InvalidLength)
+}
+
 /// Decapsulation inside the module. `None` if the module rejects the
-/// decapsulation key; the caller then falls back (see module docs).
+/// decapsulation key or reports a failure; the caller then falls back
+/// (see module docs). Prefer [`try_decapsulate`] when operations must
+/// stay strictly inside AWS-LC.
 pub(crate) fn decapsulate(
     alg: &'static Algorithm<AlgorithmId>,
     dk: &[u8],
     ct: &[u8],
 ) -> Option<[u8; 32]> {
-    let key = DecapsulationKey::new(alg, dk).ok()?;
-    let ss = key.decapsulate(Ciphertext::from(ct)).ok()?;
-    ss.as_ref().try_into().ok()
+    decapsulate_checked(alg, dk, ct).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decapsulate_with_propagates_injected_backend_error() {
+        let res =
+            decapsulate_with(|| Err(KyberLibError::Decapsulation));
+        assert_eq!(res, Err(KyberLibError::Decapsulation));
+    }
+
+    #[test]
+    fn invalid_key_import_fails_at_boundary() {
+        let err = decapsulate_checked(
+            &aws_lc_rs::kem::ML_KEM_768,
+            &[0u8; 16],
+            &[0u8; 1088],
+        );
+        assert_eq!(err, Err(KyberLibError::InvalidKey));
+    }
 }

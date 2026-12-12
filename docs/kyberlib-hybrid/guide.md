@@ -11,7 +11,7 @@ design rationale see [`architecture.md`](./architecture.md).
 
 Use `kyberlib-hybrid` when you need:
 
-* TLS 1.3 hybrid key exchange per [`draft-ietf-tls-ecdhe-mlkem-04`][draft]
+* TLS 1.3 hybrid key exchange per [RFC 10024][draft]
   (the construction that ships in OpenSSL 3.5+, Rustls
   0.23+, BoringSSL post-Q4 2025);
 * Or a bespoke protocol whose threat model wants "either
@@ -168,4 +168,4 @@ affect QUIC connection-establishment cost.
 * [`examples/x25519_mlkem768_round_trip.rs`](../../crates/kyberlib-hybrid/examples/x25519_mlkem768_round_trip.rs)
   — full runnable example.
 
-[draft]: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/
+[draft]: https://www.rfc-editor.org/rfc/rfc10024.html

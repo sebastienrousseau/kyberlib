@@ -4,7 +4,7 @@
 //! # `kyberlib-hybrid`
 //!
 //! Hybrid post-quantum + classical KEMs built on `kyberlib`. Per
-//! [`draft-ietf-tls-ecdhe-mlkem-05`][draft] (TLS hybrid KEMs)
+//! [RFC 10024][rfc] (TLS hybrid KEMs)
 //! and the IETF hybrid KEM design [`draft-ietf-tls-hybrid-design-16`][design]:
 //!
 //! | Name                  | TLS codepoint | Classical | Post-quantum    |
@@ -13,7 +13,7 @@
 //! | `SecP256r1MlKem768`   | `0x11EB`      | NIST P-256| ML-KEM-768      |
 //! | `SecP384r1MlKem1024`  | `0x11ED`      | NIST P-384| ML-KEM-1024     |
 //!
-//! [draft]: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/
+//! [rfc]: https://www.rfc-editor.org/rfc/rfc10024.html
 //! [design]: https://datatracker.ietf.org/doc/draft-ietf-tls-hybrid-design/
 //!
 //! ## Implemented
@@ -42,7 +42,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-/// Combined-share wire-format sizes per `draft-ietf-tls-ecdhe-mlkem-05`.
+/// Combined-share wire-format sizes per RFC 10024.
 pub mod sizes {
     /// Client share for `X25519MlKem768`: ML-KEM-768 EncapKey || X25519 share.
     pub const X25519_MLKEM768_CLIENT_SHARE: usize = 1184 + 32;
@@ -184,7 +184,11 @@ mod x25519_impl {
         /// Returns [`KyberLibError::InvalidInput`] if `server_share`
         /// is not exactly 1120 bytes, or [`KyberLibError::InvalidKey`]
         /// if the X25519 shared secret is all zero (RFC 8446 §7.4.2,
-        /// required by the TLS draft).
+        /// required by RFC 10024). With kyberlib's `fips` feature, an
+        /// AWS-LC decapsulation failure is returned as
+        /// [`KyberLibError::Decapsulation`] instead of falling back to
+        /// the pure-Rust code. RFC 10024 §4.2 maps the first two to
+        /// `illegal_parameter` and the last to `internal_error`.
         pub fn decapsulate(
             self,
             server_share: &[u8],
@@ -205,7 +209,10 @@ mod x25519_impl {
             if !x25519_ss.was_contributory() {
                 return Err(KyberLibError::InvalidKey);
             }
-            let ml_kem_ss = self.ml_kem_dk.decapsulate(&ct);
+            let ml_kem_ss = self
+                .ml_kem_dk
+                .try_decapsulate(&ct)
+                .map_err(|_| KyberLibError::Decapsulation)?;
 
             let mut combined = [0u8; X25519_MLKEM768_SHARED_SECRET];
             combined[..32].copy_from_slice(ml_kem_ss.as_bytes());

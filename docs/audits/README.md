@@ -9,7 +9,7 @@ audits** of kyberlib.
 |------|---------|
 | `RFP-v1.0.md` | Request-for-proposal template ready to send to candidate audit vendors. Covers scope, deliverables, timeline, budget. |
 | `MATERIALS.md` | The audit packet — commits, test corpora, ADRs, threat model excerpt — that ships to a vendor once a contract is signed. |
-| `READINESS.md` | Self-assessment checklist: things kyberlib has done so the audit isn't surprised. Maintainer fills in before sending the RFP. |
+| `READINESS.md` | Authoritative capability, evidence, and audit-readiness matrix — single source of truth for current claims and limitations. |
 | `reports/` | Final audit reports land here, **with vendor permission** to publish. Empty until #280 closes. |
 
 ## Why this directory exists pre-audit
@@ -28,11 +28,11 @@ audits** of kyberlib.
 
 ## Status
 
-* **RFP draft:** ready (this commit).
+* **RFP draft:** ready (`RFP-v1.0.md`).
 * **Audit:** not yet commissioned. Tracked by
   [#280](https://github.com/sebastienrousseau/kyberlib/issues/280);
   gates v1.0.0.
-* **Maintainer next step:** fill in the four `<TBD>` placeholders in
+* **Maintainer next step:** confirm the four `[ADJUST]` flags in
   `RFP-v1.0.md` (budget cap, target start date, name + email of
   point of contact, payment terms), then send to two or three of
   the candidate vendors listed in §7.

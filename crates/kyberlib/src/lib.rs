@@ -233,6 +233,9 @@ pub mod kem_traits;
 /// Seeded key generation and backend dispatch for the typed API.
 mod backend;
 
+/// Strict, non-falling-back `try_decapsulate` on the typed keys.
+mod strict_decap;
+
 /// FIPS 203 §7.2 / §7.3 input checks.
 mod input_check;
 

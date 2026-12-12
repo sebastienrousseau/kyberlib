@@ -21,6 +21,10 @@ TARGET=x86_64-unknown-linux-musl
 LEVELS=("$@")
 [[ ${#LEVELS[@]} -gt 0 ]] || LEVELS=(0 1 2 3 s z)
 command -v valgrind >/dev/null || { echo "ERROR: valgrind is not installed" >&2; exit 2; }
+# Building the example compiles dev-dependencies; criterion 0.8's
+# `alloca` builds C for the musl target, so cc-rs needs a musl compiler.
+export CC_x86_64_unknown_linux_musl="${CC_x86_64_unknown_linux_musl:-musl-gcc}"
+command -v "${CC_x86_64_unknown_linux_musl}" >/dev/null || { echo "ERROR: ${CC_x86_64_unknown_linux_musl} not found (install musl-tools)" >&2; exit 2; }
 
 failed=()
 for level in "${LEVELS[@]}"; do

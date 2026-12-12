@@ -6,7 +6,7 @@
 ## 1. The repository
 
 * Clone: `git clone https://github.com/sebastienrousseau/kyberlib.git`
-* Audit branch: `feat/v0.0.7`
+* Audit baseline tag: `v0.0.22` (per D1 in `docs/IMPLEMENTATION-PLAN.md`); delta review covers subsequent releases through `v0.0.25` (including `kyberlib::fips::try_decapsulate`).
 * HEAD at audit kickoff: (filled in at handover — see the maintainer's
   pin-commit reference in the contract exhibit)
 
@@ -16,7 +16,7 @@
 |---|------|---------|
 | 1 | `README.md` | What kyberlib does and how to install it |
 | 2 | `SECURITY.md` | Threat model, CT guarantees, FIPS path, disclosure SLA |
-| 3 | `CHANGELOG.md` (the `[0.0.7]` block) | What changed in this release |
+| 3 | `CHANGELOG.md` | Release history (audit baseline `v0.0.22`; delta through `v0.0.25`) |
 | 4 | `docs/COMPARISON.md` | How kyberlib stacks against `ml-kem`, `libcrux-ml-kem`, `oqs`, `aws-lc-rs` |
 | 5 | `docs/adr/0001-fips203-migration.md` | Why and how kyberlib migrated from Kyber R3 to FIPS 203 |
 | 6 | `docs/adr/0009-remove-avx2-backend.md` | Why there is no SIMD or `unsafe` code (supersedes ADR 0002) |
@@ -90,9 +90,11 @@ RUSTFLAGS='--cfg KYBER_SECURITY_PARAMETERat' \
   cargo test -p kyberlib --test test_acvp -- --nocapture
 ```
 
-Expected: **60 / 60 ML-KEM-768 cases pass**. ML-KEM-512 and
-ML-KEM-1024 vectors load but their test cases are skipped
-(parameter sets not yet wired — tracked under #130b).
+Expected: **180 / 180 cases pass** across ML-KEM-512, ML-KEM-768, and
+ML-KEM-1024 (`keyGen` 25/25, `encap` 25/25, `decap` 10/10 per set).
+Wycheproof ML-KEM, C2SP CCTV (`strcmp` + 2,595 `modulus` keys), and Go
+`crypto/mlkem` 10,000 accumulated vectors run in `test_extra_vectors` and
+`test_cctv`.
 
 ### Legacy Kyber Round 3 KAT (archival)
 
@@ -125,8 +127,8 @@ Does not run by default.
 # Default features
 cargo build --workspace
 
-# Strict no_std (safe core only)
-cargo build -p kyberlib --lib --no-default-features --features kyber768
+# Strict no_std (safe core only; parameter sets are types since #158)
+cargo build -p kyberlib --lib --no-default-features
 
 # All features
 cargo build --workspace --all-features
@@ -150,11 +152,12 @@ Flag if they're materially different from how we've documented them:
   only; the module documents the threat model.
 * **The legacy `keypair()` / `Keypair`** is soft-deprecated. Audits
   attention should be on the typed `MlKem768::generate()` path.
-* **`dudect` results are not tied to a commit.** The harness is wired
-  (`crates/kyberlib/benches/dudect.rs`, `cargo xtask dudect`) and
-  `docs/BENCHMARKS.md` reports passing t-statistics, but no full run is
-  recorded against the current code with its date and commit
-  (`docs/RELEASE-1.0-CHECKLIST.md`, item 2).
+* **`dudect` isolated-core rerun before `v1.0.0`.** Full `dudect` runs
+  are recorded per release from `v0.0.20` on (latest: `v0.0.25`,
+  `max |t|` 2.70, `docs/audits/dudect/0.0.25.md`), captured on a pinned
+  laptop core with boost on. An isolated-core rerun with boost off is
+  still required before `v1.0.0` (`docs/RELEASE-1.0-CHECKLIST.md`,
+  item 2).
 
 ## 10. Re-verification
 
