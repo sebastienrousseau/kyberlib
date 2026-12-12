@@ -38,8 +38,9 @@ versioning and support policy.
 - **criterion 0.8.2** (benchmarks only, from 0.5.1), without default
   features: eleven packages leave the lockfile (plotters, rayon,
   crossbeam and their dependencies) and two arrive (`alloca`,
-  `page_size`), so third-party packages go from 250 to 241. The benchmarks use `std::hint::black_box`. The
-  one cargo-vet exemption moves from criterion 0.5.1 to 0.8.2.
+  `page_size`), so third-party packages go from 250 to 241. The
+  benchmarks use `std::hint::black_box`. The one cargo-vet exemption
+  moves from criterion 0.5.1 to 0.8.2.
 
 ### Fixed
 
@@ -48,7 +49,6 @@ versioning and support policy.
   `KyberLibError::Decapsulation` (`internal_error`), so it can never be
   confused with the `InvalidKey` a bad peer share returns
   (`illegal_parameter`).
-
 - **The release CBOM is valid CycloneDX 1.6.** The 0.0.24 CBOM used
   enum values the schema does not define (`mode: cca`,
   `padding: implicit-rejection`, `browser-wasm`, `wasm32`), carried
@@ -62,6 +62,9 @@ versioning and support policy.
   matrix, reconciled with the v1.0 checklist and `docs/FIPS.md`;
   `docs/kyberlib-hybrid/spec.md` records RFC 10024 as published.
 - `docs/COMPARISON.md` refreshed for 0.0.25 with dated crates.io facts.
+- `docs/audits/dudect/0.0.25.md`: a full dudect run on this release
+  (about 399,000 samples per class on a pinned core) finds no leak in
+  either decapsulation test: |t| = 2.06 and 2.70, under the 4.5 gate.
 - `docs/kyberlib-hybrid/spec.md` reconciles kyberlib-hybrid with RFC 10024
   clause by clause: each of its six normative statements, the check that
   meets it, the error it returns, the TLS alert it maps to, and the test.

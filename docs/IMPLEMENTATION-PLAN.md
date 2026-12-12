@@ -15,7 +15,7 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2026-12-29, or when the fuzz soak ends if sooner |
-| Plan version | 3 (history in section 14) |
+| Plan version | 3.2 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -287,7 +287,10 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F41 | Low | Product, DX and Observability | `docs/COMPARISON.md` described kyberlib at v0.0.16 with May 2026 figures, and listed shipped `kem` traits and cut COSE as planned | `docs/COMPARISON.md` header and matrix | Verified | P0.10, `6a964ca` |
 | F42 | Low | Security and Supply Chain | `Cargo.lock` carried yanked `serde`, `serde_core` and `serde_derive` 1.0.229 (`cargo deny` warning) | `cargo deny check` | Verified | P0.11, `c039019` |
 | F43 | Low | Performance and Resources | README and `docs/BENCHMARKS.md` headline numbers came from a `v0.0.7` `--quick` run on an Apple M1 Pro, and the cross-crate speed table was never reproduced | `docs/BENCHMARKS.md` note and host table | Verified | P0.12, `eb56564` |
-| F44 | High | Security and Supply Chain | `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python` and `kyberlib-sdk-typescript` are at 0.0.18 and pin `kyberlib` 0.0.18, which GHSA-h7mh-pvcw-w44r affects (fixed in 0.0.19); none has a GitHub release or a registry package, and the site `VERSION` is 0.0.18 | `Cargo.toml`, `pyproject.toml`, `package.json` on each `main`; `gh release view` (none); crates.io, PyPI, npm 404; site `VERSION` | Verified | P0.13 (family repositories, own sessions) |
+| F44 | High | Security and Supply Chain | `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python` and `kyberlib-sdk-typescript` are at 0.0.18 and pin `kyberlib` 0.0.18, which GHSA-h7mh-pvcw-w44r affects (fixed in 0.0.19); none has a GitHub release or a registry package, and the site `VERSION` is 0.0.18 | `Cargo.toml`, `pyproject.toml`, `package.json` on each `main`; `gh release view` (none); crates.io, PyPI, npm 404; site `VERSION` | Verified | P0.13 (owner decision 2026-12-12: bump to 0.0.25 and make each README true; no registry publishing yet) |
+| F45 | Medium | Product, DX and Observability | `kyberlib_mlkem768_validate_ek` in `kyberlib-c` checks only the length (it calls `MlKem768EncapKey::try_from_slice`), so it accepts an all-0xFF key whose coefficients exceed q; the ecosystem table and ADR 0010 said it validated the key | `kyberlib-c` unit test; `crates/kyberlib/src/ml_kem.rs` `try_from_slice` | Verified | Docs corrected (`713fefb`); ADR 0010 makes a real check or a rename a publishing condition |
+| F46 | Low | Security and Supply Chain | `kyberlib-hybrid` clients returned `InvalidKey` both for a bad peer ECDH share (`illegal_parameter`) and, in principle, for a `fips` key import failure (`internal_error`); AWS-LC currently reports full-length key failures as `Decapsulation`, so the overlap was latent | `src/lib.rs`, `src/secp.rs`; FIPS test run | Verified | P0.17 (`1106063`) |
+| F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
 
@@ -309,7 +312,11 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P0.10 Refresh `docs/COMPARISON.md` | Added | Done | crates.io facts dated 2026-12-12; adoption table; unverified competitor cells marked | Every kyberlib claim traced to the repository (`6a964ca`) |
 | P0.11 Dependency sweep | Added | Done | 45 updates covered by imported cargo-vet audits (aws-lc-rs 1.20.0, serde 1.0.230); 37 unaudited updates held; no audit certified | `cargo vet` 251 audited, 1 exempted; lock 250/250; MSRV, `fips` and wasm builds pass (`c039019`) |
 | P0.12 Re-measure benchmarks on the reference host | Added | Done | Full criterion windows, core 4 (Zen 5c); `v0.0.24` baseline from its tag; `make bench-compare` | All 8 operations within 1.5% of `v0.0.24` (gate 5%) (`eb56564`) |
-| P0.13 Family repositories on 0.0.25 | Added | Open | Move `kyberlib-c`, `kyberlib-cli`, both SDKs and the site to 0.0.25, each from its own session (`AGENTS.md` §10.1) | Each pins `kyberlib` 0.0.25 and its README lists the whole family; site `VERSION` 0.0.25 |
+| P0.13 Family repositories on 0.0.25 | Added | In progress | Owner decision 2026-12-12: worked from this session; bump each to 0.0.25 on `kyberlib` 0.0.25, make every README say what the code does today, mark the CLI, C library and SDKs experimental previews, signed GitHub releases only, no registry packages until they are built out (same reasoning as D2). One canonical ecosystem table in every README. PRs: kyberlib-c #3, kyberlib-cli #3, SDKs and site in review | CI on each PR goes green only once `kyberlib` 0.0.25 is on crates.io; then refresh lockfiles |
+| P0.14 Full dudect run for 0.0.25 | Added | Done | `docs/audits/dudect/0.0.25.md`, pinned core, about 399,000 samples per class | Both decapsulation tests under the 4.5 gate (t = 2.06, -2.70); `scripts/check-dudect-report.sh 0.0.25` OK (`0138c72`) |
+| P0.15 `criterion` 0.8.2 (revises D12) | Added | Done | Benchmark-only `criterion` 0.5.1 to 0.8.2 without default features; `std::hint::black_box` | Lockfile 250 to 241; `cargo vet` passes with the one exemption moved to 0.8.2; MSRV 1.89 builds; benches compile (`bcb1070`) |
+| P0.16 ADR 0010, C FFI boundary | Added | Done | C ABI stays in `kyberlib-c`, outside the `forbid(unsafe_code)` core; publishing conditions written down | `docs/adr/0010-c-ffi-boundary.md` (`6a9df8b`, `713fefb`) |
+| P0.17 RFC 10024 clause-by-clause reconciliation | Added | Done | Six normative statements mapped to checks, errors, alerts and tests in `docs/kyberlib-hybrid/spec.md`; client ML-KEM errors pinned to `Decapsulation` | `p384_backend_failure_is_decapsulation` passes on both backends (`1106063`) |
 
 ### P1: Core Architecture and Performance (`v0.0.25` and later)
 
@@ -415,7 +422,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | `0.0.22` | P0 | WP-K6, WP-K7 | No | Product/DX, Documentation | Released |
 | `0.0.23` | P0 | WP-K17, WP-K18 | No | Verification, Supply Chain | Released |
 | `0.0.24` | P0 | WP-K20 | No | Supply Chain, Releases | Released |
-| `0.0.25` | P0 | P0.4 (if CVE assigned), P0.5, P0.6 to P0.13 | No | Security, Product/DX, Supply Chain | Next |
+| `0.0.25` | P0 | P0.4 (if CVE assigned), P0.5, P0.6 to P0.17 | No | Security, Product/DX, Supply Chain | Next |
 | Later | P1/P2 | P1.1 to P2.1 | No | Security, Packaging, Architecture | 2027 |
 
 **This week:** Complete P0.5 (`cloudcdn.pro` demo GIF upload and README update), confirm CI green on `feat/v0.0.25`, and keep nightly fuzzing running.
@@ -493,3 +500,4 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 2.7 | 2026-12-08 | `v0.0.24` released with exactly two SBOMs; WP-K20 done, F34 closed |
 | 3 | 2026-12-12 | Migrated to canonical `IMPLEMENTATION-PLAN-TEMPLATE.md` (`standards` `7646437`); added two-scorecard format; recorded fresh hygiene and F35/P0.5 (`cloudcdn.pro` demo GIF) |
 | 3.1 | 2026-12-12 | Deep-dive review of `feat/v0.0.25`: F39 to F42; P0.9 to P0.12 done; F43, F44 and P0.13 (family repositories at 0.0.18); dependency baseline 253 to 250 |
+| 3.2 | 2026-12-12 | Owner chose all extras for 0.0.25: P0.14 dudect, P0.15 `criterion` 0.8.2 (D12 revised), P0.16 ADR 0010, P0.17 RFC 10024 reconciliation; P0.13 in progress from this session (correct, don't publish); F45 to F47; dependency baseline 250 to 241 |
