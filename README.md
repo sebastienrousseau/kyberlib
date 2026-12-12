@@ -416,3 +416,7 @@ Dual-licensed under either of
 at your option (SPDX expression `Apache-2.0 OR MIT`). Unless you
 state otherwise, any contribution you submit for inclusion is licensed as
 above, without additional terms.
+
+### Independence disclaimer
+
+kyberlib is an independent open-source project maintained in a personal capacity. It is not affiliated with or endorsed by any employer.
