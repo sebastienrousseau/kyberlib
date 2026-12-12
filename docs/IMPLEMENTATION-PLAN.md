@@ -58,7 +58,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | Miri weekly | PASS (28 min, release commit) | [run 48165753560](https://github.com/sebastienrousseau/kyberlib/actions/runs/48165753560) |
 | REUSE lint | 352 / 352 clean | `reuse lint`, 2026-12-12 |
 | Complexity | 0 regressions (31 baselined offenders) | `make check-complexity`, 2026-12-12 |
-| `Cargo.lock` baseline | 251 / 253 third-party packages | `make check-lock`, 2026-12-12 |
+| `Cargo.lock` baseline | 250 / 250 third-party packages (after the P0.11 sweep) | `make check-lock`, 2026-12-12 |
 
 | Item | State | Evidence | What Is Left |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Done | PR `#270`, `v0.0.20`, `dudect/0.0.24.md` | Re-run dudect on isolated core before `v1.0.0` |
 | P0.3 Evidence & SBOM scoping (WP-K17, WP-K18, WP-K20) | Done | `v0.0.23`, `v0.0.24`, PR `#287` | Nothing |
 | P0.4 Publish GHSA advisory (WP-K19) | Blocked | Waiting for CVE assignment | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry |
-| P0.5 Move README demo GIF to cloudcdn.pro | Open | `standards` `7646437` §7.1.1; `demo-0.0.24.gif` returns 404 | Publish GIF to `sebastienrousseau/cloudcdn.pro`, update `README.md` |
+| P0.5 Move README demo GIF to cloudcdn.pro | Partial | GIF re-rendered (`1194071`); upload requested from the cloudcdn.pro session; `demo-0.0.25.gif` still 404 | Upload, then switch `README.md:28` |
 | P1.1 28-day fuzz soak (WP-K5) | Partial | Nightly green since 2026-12-05 | Met on 2027-01-02 if no night fails |
 | P1.2 Third-party security audit (WP-K10) | Open | RFP ready in [`docs/audits/RFP-v1.0.md`](audits/RFP-v1.0.md) (`#280`) | Maintainer confirms `[ADJUST]` fields and sends RFP |
 | P1.3 Publish satellites (WP-K11) | Blocked | D2 waits on WP-K10 | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` after audit |
@@ -282,6 +282,12 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F36 | High | Product, DX and Observability | Published `0.0.24` CBOM contained invalid CycloneDX 1.6 enums (`mode: cca`, `padding: implicit-rejection`, `browser-wasm`, `wasm32`), historical `v0.0.7` / 60-vector metadata, and only ML-KEM-768 | `scripts/cbom.sh` vs `bom-1.6.schema.json`; `scripts/check_cbom.py` mutation test | Verified | Fixed on `feat/v0.0.25` |
 | F37 | Medium | Product, DX and Observability | `docs/audits/READINESS.md` still reflected `v0.0.7` (`60/60`, `dudect` future work, `dry-run` unrun, `draft-04`) | `docs/audits/READINESS.md` vs `RELEASE-1.0-CHECKLIST.md` | Verified | Fixed on `feat/v0.0.25` |
 | F38 | High | Security and Supply Chain | `fips::decapsulate` collapsed import/decap/length failures into `None`, triggering silent pure-Rust fallback in `backend.rs`, with no strict non-falling-back API or error tests | `crates/kyberlib/src/fips.rs`, `backend.rs`, `test_fips.rs` | Verified | Fixed on `feat/v0.0.25` (`fips::try_decapsulate`) |
+| F39 | Medium | Quality Gates in CI | `strict_fips_decapsulate_all_sets_and_implicit_rejection` was 63 lines, over the 60-line cap, so `make ci` and PR `#288`'s `Docs & compliance lint` failed | `make check-complexity` on `faa0427` | Verified | Fixed in `82f283e` (split into two tests per parameter set) |
+| F40 | Medium | Security and Supply Chain | The `kyberlib-hybrid` TLS clients called the infallible `decapsulate`, so under `fips` an AWS-LC failure was hidden by the pure-Rust fallback instead of reaching TLS as `internal_error` | `crates/kyberlib-hybrid/src/lib.rs`, `secp.rs`; `docs/kyberlib-hybrid/spec.md` | Verified | P0.9, `3dcc3e2` |
+| F41 | Low | Product, DX and Observability | `docs/COMPARISON.md` described kyberlib at v0.0.16 with May 2026 figures, and listed shipped `kem` traits and cut COSE as planned | `docs/COMPARISON.md` header and matrix | Verified | P0.10, `6a964ca` |
+| F42 | Low | Security and Supply Chain | `Cargo.lock` carried yanked `serde`, `serde_core` and `serde_derive` 1.0.229 (`cargo deny` warning) | `cargo deny check` | Verified | P0.11, `c039019` |
+| F43 | Low | Performance and Resources | README and `docs/BENCHMARKS.md` headline numbers came from a `v0.0.7` `--quick` run on an Apple M1 Pro, and the cross-crate speed table was never reproduced | `docs/BENCHMARKS.md` note and host table | Verified | P0.12, `eb56564` |
+| F44 | High | Security and Supply Chain | `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python` and `kyberlib-sdk-typescript` are at 0.0.18 and pin `kyberlib` 0.0.18, which GHSA-h7mh-pvcw-w44r affects (fixed in 0.0.19); none has a GitHub release or a registry package, and the site `VERSION` is 0.0.18 | `Cargo.toml`, `pyproject.toml`, `package.json` on each `main`; `gh release view` (none); crates.io, PyPI, npm 404; site `VERSION` | Verified | P0.13 (family repositories, own sessions) |
 
 ## 7. The Plan
 
@@ -295,10 +301,15 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Kept | Done | Value barriers, `ct_partial_eq!`, `CT assembly check`, release-gated full dudect reports | `dudect/0.0.24.md` passes (`max \|t\|` 2.98) |
 | P0.3 Evidence that stays current (WP-K17, WP-K18, WP-K20) | Kept | Done | Miri subsetting, cosign/SLSA asset naming, published-only SBOMs | `v0.0.23` and `v0.0.24` released and verified |
 | P0.4 Publish GHSA advisory (WP-K19) | Kept | Blocked | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry | Blocked until CVE is assigned |
-| P0.5 Move README demo GIF to `cloudcdn.pro` | Added | Open | Publish `.github/demo.gif` to `cloudcdn.pro` as `demo-<version>.gif` and update `README.md:28` | `curl -sI` returns 200 and `README.md` has no `raw.githubusercontent.com` image |
+| P0.5 Move README demo GIF to `cloudcdn.pro` | Added | Partial | Publish `.github/demo.gif` to `cloudcdn.pro` as `demo-<version>.gif` and update `README.md:28` | `curl -sI` returns 200 and `README.md` has no `raw.githubusercontent.com` image |
 | P0.6 Fix CBOM CycloneDX 1.6 validity and release validation | Added | Done | Removed invalid `mode`/`padding`/`browser-wasm`/`wasm32` enums; added ML-KEM-512/768/1024 assets, `dependencies` links, `source-package-capabilities` scope, and `scripts/check_cbom.py` in `release.yml` | `bash scripts/cbom.sh` and mutation test pass on `feat/v0.0.25` |
 | P0.7 Reconcile capability, evidence, and hybrid RFC 10024 docs | Added | Done | Rewrote `docs/audits/READINESS.md` as authoritative matrix; updated `docs/audits/README.md`, `docs/BENCHMARKS.md`, `docs/kyberlib-hybrid/spec.md` (RFC 10024 status), and `README.md` link | Zero conflicting claims across `READINESS.md`, `RELEASE-1.0-CHECKLIST.md`, and `docs/FIPS.md` |
 | P0.8 Strict FIPS decapsulation path without silent fallback | Added | Done | Added `kyberlib::fips::try_decapsulate::<P>` returning explicit `KyberLibError` with zero fallback and preserving implicit rejection; updated `docs/FIPS.md` and `test_fips.rs` | `fips::try_decapsulate` unit and integration tests pass on `feat/v0.0.25` |
+| P0.9 Hybrid TLS clients propagate backend failures | Added | Done | Strict `try_decapsulate` on the typed decapsulation keys; the X25519, P-256 and P-384 hybrid clients use it; X-Wing keeps its infallible interface | Strict and plain paths agree for all sets in both builds; under `fips` a corrupted `H(ek)` is an error; mutation-checked (`3dcc3e2`) |
+| P0.10 Refresh `docs/COMPARISON.md` | Added | Done | crates.io facts dated 2026-12-12; adoption table; unverified competitor cells marked | Every kyberlib claim traced to the repository (`6a964ca`) |
+| P0.11 Dependency sweep | Added | Done | 45 updates covered by imported cargo-vet audits (aws-lc-rs 1.20.0, serde 1.0.230); 37 unaudited updates held; no audit certified | `cargo vet` 251 audited, 1 exempted; lock 250/250; MSRV, `fips` and wasm builds pass (`c039019`) |
+| P0.12 Re-measure benchmarks on the reference host | Added | Done | Full criterion windows, core 4 (Zen 5c); `v0.0.24` baseline from its tag; `make bench-compare` | All 8 operations within 1.5% of `v0.0.24` (gate 5%) (`eb56564`) |
+| P0.13 Family repositories on 0.0.25 | Added | Open | Move `kyberlib-c`, `kyberlib-cli`, both SDKs and the site to 0.0.25, each from its own session (`AGENTS.md` §10.1) | Each pins `kyberlib` 0.0.25 and its README lists the whole family; site `VERSION` 0.0.25 |
 
 ### P1: Core Architecture and Performance (`v0.0.25` and later)
 
@@ -404,7 +415,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | `0.0.22` | P0 | WP-K6, WP-K7 | No | Product/DX, Documentation | Released |
 | `0.0.23` | P0 | WP-K17, WP-K18 | No | Verification, Supply Chain | Released |
 | `0.0.24` | P0 | WP-K20 | No | Supply Chain, Releases | Released |
-| `0.0.25` | P0 | P0.4 (if CVE assigned), P0.5, dependency sweep | No | Product/DX, Identity | Next |
+| `0.0.25` | P0 | P0.4 (if CVE assigned), P0.5, P0.6 to P0.13 | No | Security, Product/DX, Supply Chain | Next |
 | Later | P1/P2 | P1.1 to P2.1 | No | Security, Packaging, Architecture | 2027 |
 
 **This week:** Complete P0.5 (`cloudcdn.pro` demo GIF upload and README update), confirm CI green on `feat/v0.0.25`, and keep nightly fuzzing running.
@@ -481,3 +492,4 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 2.6 | 2026-12-08 | `v0.0.23` released; Miri sweep green on release commit; F34 and WP-K20; Scorecard 7.9 (Signed-Releases 0 to 2); `v0.0.24` prepared |
 | 2.7 | 2026-12-08 | `v0.0.24` released with exactly two SBOMs; WP-K20 done, F34 closed |
 | 3 | 2026-12-12 | Migrated to canonical `IMPLEMENTATION-PLAN-TEMPLATE.md` (`standards` `7646437`); added two-scorecard format; recorded fresh hygiene and F35/P0.5 (`cloudcdn.pro` demo GIF) |
+| 3.1 | 2026-12-12 | Deep-dive review of `feat/v0.0.25`: F39 to F42; P0.9 to P0.12 done; F43, F44 and P0.13 (family repositories at 0.0.18); dependency baseline 253 to 250 |

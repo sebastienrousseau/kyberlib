@@ -10,6 +10,52 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Added
+
+- **Strict FIPS decapsulation.** `kyberlib::fips::try_decapsulate::<P>`
+  (raw bytes) and `try_decapsulate` on `MlKem512DecapKey`,
+  `MlKem768DecapKey` and `MlKem1024DecapKey` never fall back to the
+  pure-Rust code. With the `fips` feature, a key the AWS-LC module
+  rejects or a failure inside the module is returned as `InvalidKey`,
+  `Decapsulation` or `InvalidLength`; FIPS 203 implicit rejection still
+  returns `Ok` for a tampered ciphertext of the right size. Without
+  `fips`, `try_decapsulate` always returns `Ok`. The infallible
+  `decapsulate` keeps its fallback.
+
+### Changed
+
+- **kyberlib-hybrid's TLS clients propagate backend failures.** The
+  `X25519MlKem768`, `SecP256r1MlKem768` and `SecP384r1MlKem1024` client
+  `decapsulate` methods use `try_decapsulate`, so with `fips` an AWS-LC
+  failure reaches the TLS stack as an error it can answer with
+  `internal_error` (RFC 10024). X-Wing keeps its infallible interface,
+  as its draft defines it.
+- **Dependencies.** 45 lockfile updates that the imported cargo-vet
+  audits cover, among them aws-lc-rs 1.20.0 and aws-lc-fips-sys 0.14.5,
+  and serde, serde_core and serde_derive 1.0.230, replacing the yanked
+  1.0.229. 37 other available updates have no published audit and stay
+  at their audited versions. Third-party packages: 251 to 250.
+
+### Fixed
+
+- **The release CBOM is valid CycloneDX 1.6.** The 0.0.24 CBOM used
+  enum values the schema does not define (`mode: cca`,
+  `padding: implicit-rejection`, `browser-wasm`, `wasm32`), carried
+  v0.0.7-era metadata and described only ML-KEM-768. It now has one
+  cryptographic asset per parameter set, linked through `provides`, and
+  `scripts/check_cbom.py` validates it in the release workflow.
+
+### Documentation
+
+- `docs/audits/READINESS.md` is the single capability and evidence
+  matrix, reconciled with the v1.0 checklist and `docs/FIPS.md`;
+  `docs/kyberlib-hybrid/spec.md` records RFC 10024 as published.
+- `docs/COMPARISON.md` refreshed for 0.0.25 with dated crates.io facts.
+- Benchmarks re-measured on the release reference host; every operation is
+  within 1.5% of 0.0.24 (`docs/BENCHMARKS.md`). The demo GIF is re-rendered.
+- The README states that kyberlib is maintained in a personal capacity,
+  independent of any employer.
+
 ## [0.0.24] - 2026-12-08
 
 No change to the library: `crates/kyberlib/src` is identical to 0.0.23.
