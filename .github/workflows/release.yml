@@ -243,8 +243,11 @@ jobs:
           while IFS= read -r sbom; do cp -- "$sbom" dist/; done < target/published-sboms.txt
           ls dist/*.cdx.json
 
-      - name: Generate CBOM (CycloneDX 1.6 with cryptoProperties)
-        run: bash scripts/cbom.sh && cp target/cbom.cdx.json dist/
+      - name: Generate and validate CBOM (CycloneDX 1.6 with cryptoProperties)
+        run: |
+          bash scripts/cbom.sh
+          cp target/cbom.cdx.json dist/
+          python3 scripts/check_cbom.py dist/cbom.cdx.json
 
       - name: SLSA L3 build provenance attestation
         id: provenance

@@ -162,8 +162,11 @@ bench-compare: ## Compare criterion api benches with a saved baseline (BENCH_BAS
 sbom: ## Generate a CycloneDX 1.5 SBOM (requires `cargo install cargo-cyclonedx`).
 	$(CARGO) cyclonedx --spec-version 1.5 --override-filename sbom
 
-cbom: ## Generate a CycloneDX 1.6 CBOM with cryptoProperties (requires cargo-cyclonedx + jq).
+cbom: ## Generate and validate a CycloneDX 1.6 CBOM with cryptoProperties (requires cargo-cyclonedx + jq + python3).
 	bash scripts/cbom.sh
+
+check-cbom: ## Validate target/cbom.cdx.json against CycloneDX 1.6 enums and kyberlib semantics.
+	python3 scripts/check_cbom.py target/cbom.cdx.json
 
 # --------------------------------------------------------------- hygiene
 clean: ## cargo clean.
