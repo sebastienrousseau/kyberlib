@@ -4,7 +4,7 @@
 
 Hybrid post-quantum + classical key exchange over `kyberlib`: the three
 TLS 1.3 groups from
-[`draft-ietf-tls-ecdhe-mlkem-05`](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/)
+[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html)
 and the general-purpose X-Wing KEM from
 [`draft-connolly-cfrg-xwing-kem-11`](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/).
 

@@ -7,16 +7,43 @@ crate emits and consumes. Originally written against
 [`draft-ietf-tls-ecdhe-mlkem-04`][draft] (Feb 2026), which has
 since been published as **[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html)**.
 
-> **RFC 10024 conformance status:** The codepoints (`0x11EC`, `0x11EB`, `0x11ED`),
-> share byte lengths, component ordering, and raw secret concatenation match
-> the specification below, and `X25519MlKem768` / `SecP256r1MlKem768` are
-> tested against `rustls 0.23` (`tests/rustls_interop.rs`). A full
-> clause-by-clause audit against RFC 10024 (including all validation edge cases
-> and `SecP384r1MlKem1024` end-to-end fixtures) is tracked before claiming full
-> RFC 10024 conformance. Backend failures already propagate: the client
-> `decapsulate` methods call `try_decapsulate`, so with kyberlib's `fips`
-> feature an AWS-LC failure is an error the TLS stack can answer with
-> `internal_error`.
+## RFC 10024 reconciliation
+
+Checked clause by clause against RFC 10024 (August 2026, Standards
+Track) on 2026-12-12. The RFC has six normative statements, all in
+§4.2 and §4.3, and no test vectors. kyberlib-hybrid returns errors; the
+TLS stack that uses it sends the alert. The table gives the error each
+check returns and the alert the RFC asks for.
+
+| RFC 10024 | Requirement | kyberlib-hybrid | Error → alert | Test |
+| :--- | :--- | :--- | :--- | :--- |
+| §4.1, §7.1–§7.3 | Codepoints `0x11EC`, `0x11EB`, `0x11ED`; share layout and order | Constants and layouts below | — | `smoke.rs`, `lib.rs` unit tests; `rustls_interop.rs` for all three groups |
+| §4.2 ¶4 | Server MUST run the FIPS 203 §7.2 check on the client's encapsulation key | `Server::encapsulate` | `InvalidKey` → `illegal_parameter` | `input_checks.rs::server_rejects_unreduced_mlkem_key`; `secp_input_checks.rs::{p256,p384}::server_rejects_unreduced_mlkem_key` |
+| §4.2 ¶5 | Client MUST check the ciphertext length | `Client::decapsulate` checks the whole server share length, which fixes the ciphertext length | `InvalidInput` → `illegal_parameter` | `round_trip.rs::client_decapsulate_rejects_wrong_length_server_share`; `secp_input_checks.rs::{p256,p384}::client_rejects_bad_point_and_length` |
+| §4.2 ¶5 | Any other ML-KEM decapsulation failure MUST abort with `internal_error` | Pure Rust: decapsulation cannot fail (implicit rejection). `fips`: an AWS-LC failure is returned, never replaced by the pure-Rust result | `Decapsulation` → `internal_error` | `secp.rs::tests::p384_backend_failure_is_decapsulation` (run by the CI job "FIPS backend (aws-lc-rs)") |
+| §4.2 ¶6 | Both peers MUST process the ECDHE share with all validity checks (RFC 9846 §4.3.8.2) | P-256 / P-384: uncompressed SEC 1 encoding only; off-curve points and the identity refused. X25519: 32-byte share | `InvalidKey` (bad point) or `InvalidInput` (bad length) → `illegal_parameter` | `secp_input_checks.rs::{p256,p384}::{server_rejects_off_curve_point, server_rejects_compressed_or_identity_encoding, client_rejects_bad_point_and_length}` |
+| §4.3 ¶4 | Both peers MUST reject an all-zero X25519 shared secret | `was_contributory()` on both sides | `InvalidKey` → `illegal_parameter` | `input_checks.rs::{server,client}_rejects_low_order_x25519_share` |
+
+Every `InvalidInput` and `InvalidKey` maps to `illegal_parameter`, and
+`Decapsulation` and `RandomBytesGeneration` map to `internal_error`. On
+the client, ML-KEM failures are converted to `Decapsulation`, so a
+backend failure can never be read as a bad peer share.
+
+What the RFC leaves open, and what this crate does:
+
+- **No test vectors in the RFC.** X25519MLKEM768 and SecP256r1MLKEM768
+  are checked against rustls 0.23 (aws-lc-rs) hybrids. rustls has no
+  SecP384r1MLKEM1024, so its fixtures combine rustls's `SECP384R1` and
+  `MLKEM1024` groups in the RFC layout: each component is checked
+  against an independent implementation, the concatenation against the
+  RFC text.
+- **Client-side encapsulation-key check.** The RFC asks only the server
+  to check. The client generated its own key, so there is nothing to
+  check.
+- **Randomness.** The RFC's lower-case "should" on RNGs (§6) is met by
+  taking a caller-supplied `CryptoRng`.
+- **Codepoints `0x6399` and `0x639A`** (the Kyber drafts, obsoleted by
+  §7.4) are not implemented.
 
 ## X25519MlKem768 — codepoint `0x11EC`
 
@@ -40,14 +67,13 @@ server_share := ct_mlkem768   ‖  pk_x25519
 ```
 
 Both shares lead with the ML-KEM component. X25519MLKEM768 is
-the one group in the draft that puts ML-KEM first ("for
-historical reasons", §4.1); the `SecP*` groups put the ECDH
-share first. Verified against rustls 0.23 (aws-lc-rs) by
+the one group in RFC 10024 that puts ML-KEM first (§4.1); the
+`SecP*` groups put the ECDH share first. Verified against rustls 0.23 (aws-lc-rs) by
 `tests/rustls_interop.rs`.
 
-Both peers MUST reject an all-zero X25519 shared secret
-(RFC 8446 §7.4.2), and the server MUST run the FIPS 203 §7.2
-modulus check on the client's ML-KEM key.
+Both peers reject an all-zero X25519 shared secret
+(RFC 10024 §4.3, citing RFC 9846 §7.4.2), and the server runs the
+FIPS 203 §7.2 modulus check on the client's ML-KEM key (§4.2).
 
 ### Combined shared secret
 
@@ -63,7 +89,7 @@ before the concat — TLS 1.3 will do its own HKDF-Extract.
 ## SecP256r1MlKem768 — codepoint `0x11EB`
 
 The `SecP*` groups put the ECDH component first everywhere
-(draft §4.1–§4.3). Verified against rustls 0.23's
+(RFC 10024 §4.1–§4.3). Verified against rustls 0.23's
 `SECP256R1MLKEM768` by `tests/rustls_interop.rs`.
 
 ```text
@@ -79,7 +105,7 @@ hybrid_ss    := ss_p256               ‖  ss_mlkem768
   `0x04 ‖ X ‖ Y`. Compressed points, off-curve points and the
   identity are rejected with `InvalidKey`.
 * `ss_p256`: the X coordinate of the ECDH point, big-endian
-  (RFC 8446 §7.4.2).
+  (RFC 10024 §4.3; RFC 9846 §7.4.2).
 
 ## SecP384r1MlKem1024 — codepoint `0x11ED`
 
@@ -95,7 +121,7 @@ hybrid_ss    := ss_p384               ‖  ss_mlkem1024
 rustls has no `SecP384r1MLKEM1024` group, so the interop vectors
 for it combine rustls's `SECP384R1` and `MLKEM1024` groups in the
 layout above: the components are checked against an independent
-implementation, the concatenation against the draft text.
+implementation, the concatenation against the RFC text.
 
 ## X-Wing — draft-connolly-cfrg-xwing-kem-11
 

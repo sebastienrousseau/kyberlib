@@ -43,6 +43,12 @@ versioning and support policy.
 
 ### Fixed
 
+- **kyberlib-hybrid client errors follow RFC 10024 §4.2.** A client-side
+  ML-KEM failure (possible only with the `fips` backend) is now always
+  `KyberLibError::Decapsulation` (`internal_error`), so it can never be
+  confused with the `InvalidKey` a bad peer share returns
+  (`illegal_parameter`).
+
 - **The release CBOM is valid CycloneDX 1.6.** The 0.0.24 CBOM used
   enum values the schema does not define (`mode: cca`,
   `padding: implicit-rejection`, `browser-wasm`, `wasm32`), carried
@@ -56,6 +62,11 @@ versioning and support policy.
   matrix, reconciled with the v1.0 checklist and `docs/FIPS.md`;
   `docs/kyberlib-hybrid/spec.md` records RFC 10024 as published.
 - `docs/COMPARISON.md` refreshed for 0.0.25 with dated crates.io facts.
+- `docs/kyberlib-hybrid/spec.md` reconciles kyberlib-hybrid with RFC 10024
+  clause by clause: each of its six normative statements, the check that
+  meets it, the error it returns, the TLS alert it maps to, and the test.
+  The crate README, rustdoc, guide and `docs/POLICIES.md` cite RFC 10024
+  in place of the draft.
 - [ADR 0010](docs/adr/0010-c-ffi-boundary.md): the C ABI stays in
   `kyberlib-c`, outside the `#![forbid(unsafe_code)]` core, and stays
   unpublished until it has the full API, a checked header, C-side ACVP

@@ -1,7 +1,7 @@
 // Copyright © 2026 kyberlib. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! NIST-curve TLS hybrids per `draft-ietf-tls-ecdhe-mlkem`:
+//! NIST-curve TLS hybrids per RFC 10024:
 //! `SecP256r1MLKEM768` (0x11EB) and `SecP384r1MLKEM1024` (0x11ED).
 //!
 //! Unlike X25519MLKEM768, both groups put the ECDH component first:
@@ -128,11 +128,12 @@ macro_rules! secp_hybrid {
             /// # Errors
             ///
             /// [`KyberLibError::InvalidInput`] on a wrong length;
-            /// [`KyberLibError::InvalidKey`] if the point is invalid.
-            /// With kyberlib's `fips` feature, an AWS-LC failure is
-            /// returned ([`KyberLibError::InvalidKey`] or
-            /// [`KyberLibError::Decapsulation`]) instead of falling back
-            /// to the pure-Rust code.
+            /// [`KyberLibError::InvalidKey`] if the point is invalid
+            /// (RFC 10024 §4.2: `illegal_parameter` for both). With
+            /// kyberlib's `fips` feature, an AWS-LC decapsulation
+            /// failure is returned as [`KyberLibError::Decapsulation`]
+            /// (`internal_error`) instead of falling back to the
+            /// pure-Rust code.
             pub fn decapsulate(
                 self,
                 server_share: &[u8],
@@ -146,7 +147,10 @@ macro_rules! secp_hybrid {
                     self.ecdh.to_nonzero_scalar(),
                     peer.as_affine(),
                 );
-                let ml_kem = self.ml_kem_dk.try_decapsulate(&ct)?;
+                let ml_kem = self
+                    .ml_kem_dk
+                    .try_decapsulate(&ct)
+                    .map_err(|_| KyberLibError::Decapsulation)?;
                 Ok($secret::join(ecdh.raw_secret_bytes(), ml_kem.as_bytes()))
             }
         }
@@ -232,3 +236,52 @@ secp_hybrid!(
     secret: SecP384r1MlKem1024SharedSecret,
     point: 97, ek_len: 1568, ct_len: 1568, ecdh_len: 48
 );
+
+/// RFC 10024 §4.2: an ML-KEM failure other than a bad length is
+/// `internal_error`, so it must not share `InvalidKey` with the ECDH
+/// checks (`illegal_parameter`).
+#[cfg(test)]
+mod tests {
+    #[allow(unused_macros)]
+    macro_rules! backend_failure {
+        ($name:ident, $client:ident, $server:ident, $dk:ident) => {
+            #[test]
+            fn $name() {
+                use kyberlib::KyberLibError;
+                let mut rng = rand::thread_rng();
+                let (mut client, share) =
+                    super::$client::generate(&mut rng).unwrap();
+                let (server_share, _) =
+                    super::$server::encapsulate(&mut rng, &share)
+                        .unwrap();
+                let mut dk = *client.ml_kem_dk.as_bytes();
+                let len = dk.len();
+                dk[len - 40] ^= 0xFF; // the embedded H(ek)
+                client.ml_kem_dk = kyberlib::$dk::from_bytes(dk);
+                let res = client.decapsulate(&server_share);
+                if kyberlib::BACKEND == "kyberlib (pure Rust)" {
+                    assert!(
+                        res.is_ok(),
+                        "pure Rust decapsulation is total"
+                    );
+                } else {
+                    assert_eq!(
+                        res.unwrap_err(),
+                        KyberLibError::Decapsulation
+                    );
+                }
+            }
+        };
+    }
+
+    // P-256 runs the same macro code; ML-KEM-768 decapsulation keys
+    // cannot be built from bytes through kyberlib's public API, so only
+    // the ML-KEM-1024 group can inject a backend failure.
+    #[cfg(feature = "secp384r1")]
+    backend_failure!(
+        p384_backend_failure_is_decapsulation,
+        SecP384r1MlKem1024Client,
+        SecP384r1MlKem1024Server,
+        MlKem1024DecapKey
+    );
+}
