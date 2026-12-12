@@ -372,3 +372,17 @@ jobs:
               --title "${title}" \
               --notes-file "${notes}"
           fi
+
+      - name: Verify published CBOM matches local artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          tag="v${VERSION}"
+          verify_dir="${RUNNER_TEMP}/verify-cbom"
+          mkdir -p "${verify_dir}"
+          gh release download "${tag}" --pattern "cbom.cdx.json" --dir "${verify_dir}" --clobber
+          expected="$(sha256sum dist/cbom.cdx.json | awk '{print $1}')"
+          actual="$(sha256sum "${verify_dir}/cbom.cdx.json" | awk '{print $1}')"
+          test "${expected}" = "${actual}"
+          python3 scripts/check_cbom.py "${verify_dir}/cbom.cdx.json"

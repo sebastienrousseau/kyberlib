@@ -6,15 +6,16 @@
 # for kyberlib.
 #
 # Scope: this CBOM describes the *available source-package capabilities* of
-# the kyberlib workspace (ML-KEM-512, ML-KEM-768, and ML-KEM-1024), not a
-# specific compiled feature configuration.
+# the kyberlib core crate (ML-KEM-512, ML-KEM-768, and ML-KEM-1024), not a
+# specific compiled feature configuration. When a `kyberlib-wasm` component
+# is present, it is linked only to ML-KEM-768 (the parameter set it exposes).
 #
 # Workflow:
 #   1. `cargo cyclonedx` produces a CycloneDX 1.5 JSON SBOM.
 #   2. This script bumps `specVersion` to 1.6, adds `cryptographic-asset`
 #      components for ML-KEM-512/768/1024 with valid CycloneDX 1.6 enums,
-#      wires `dependencies` relationships from `kyberlib` (and `kyberlib-wasm`
-#      when present), and records current workspace metadata.
+#      links implemented capabilities via `provides` (leaving `dependsOn`
+#      for package dependencies), and records current workspace metadata.
 #   3. `scripts/check_cbom.py` validates the generated file before exit.
 #
 # Output: `target/cbom.cdx.json`
@@ -103,13 +104,13 @@ jq --arg version "$VERSION" '
 
   def mlkem_refs: ["crypto:ML-KEM-512", "crypto:ML-KEM-768", "crypto:ML-KEM-1024"];
 
-  def ensure_dep($from; $targets):
+  def ensure_provides($from; $targets):
     if $from == null then .
     else
       if any(.[]; .ref == $from) then
-        map(if .ref == $from then .dependsOn = ((.dependsOn // []) + $targets | unique) else . end)
+        map(if .ref == $from then .provides = ((.provides // []) + $targets | unique) else . end)
       else
-        . + [{"ref": $from, "dependsOn": $targets}]
+        . + [{"ref": $from, "provides": $targets}]
       end
     end;
 
@@ -124,8 +125,8 @@ jq --arg version "$VERSION" '
       mlkem_asset("ML-KEM-1024"; "2.16.840.1.101.3.4.4.3"; 256; 5)
     ])
   | .dependencies = ((.dependencies // [])
-      | ensure_dep($core_ref; mlkem_refs)
-      | if $wasm_ref != null then ensure_dep($wasm_ref; mlkem_refs) else . end
+      | ensure_provides($core_ref; mlkem_refs)
+      | if $wasm_ref != null then ensure_provides($wasm_ref; ["crypto:ML-KEM-768"]) else . end
     )
   | .metadata.properties = (.metadata.properties // []) + [
       { "name": "kyberlib:version",              "value": $version },
@@ -133,7 +134,7 @@ jq --arg version "$VERSION" '
       { "name": "kyberlib:fips203-conformance",  "value": "ACVP 180/180 (ML-KEM-512, -768, -1024)" },
       { "name": "kyberlib:kyberslash-audit",     "value": "clean (ADR 0003)" },
       { "name": "kyberlib:optional-backends",    "value": "pure-rust (default, forbid(unsafe_code)); aws-lc-rs (feature: fips)" },
-      { "name": "kyberlib:non-fips-features",    "value": "90s, 90s-fixslice (outside FIPS 203); verified (placeholder no-op)" }
+      { "name": "kyberlib:non-fips-features",    "value": "90s, 90s-fixslice (legacy AES/SHA-2, outside FIPS 203); verified (placeholder no-op)" }
     ]
 ' "$SBOM_PATH" > "$CBOM_PATH"
 

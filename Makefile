@@ -165,7 +165,8 @@ sbom: ## Generate a CycloneDX 1.5 SBOM (requires `cargo install cargo-cyclonedx`
 cbom: ## Generate and validate a CycloneDX 1.6 CBOM with cryptoProperties (requires cargo-cyclonedx + jq + python3).
 	bash scripts/cbom.sh
 
-check-cbom: ## Validate target/cbom.cdx.json against CycloneDX 1.6 enums and kyberlib semantics.
+check-cbom: ## Run CBOM validator regression tests and validate target/cbom.cdx.json.
+	python3 scripts/test_check_cbom.py
 	python3 scripts/check_cbom.py target/cbom.cdx.json
 
 # --------------------------------------------------------------- hygiene

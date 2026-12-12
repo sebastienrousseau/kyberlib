@@ -551,6 +551,8 @@ jobs:
           node-version: "22"
       - name: Check README, PR template, and version carriers
         run: python3 scripts/check_docs.py
+      - name: Run CBOM validator regression tests
+        run: python3 scripts/test_check_cbom.py
       - name: Check Cargo.lock dependency baseline
         run: python3 scripts/check_lock.py
       - name: Check function and file complexity baseline
