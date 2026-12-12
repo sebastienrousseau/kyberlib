@@ -39,10 +39,16 @@ Notes:
   ignored: an approved module draws from its own DRBG. Code that relied
   on a seeded RNG for reproducible output (tests, known-answer replays)
   gets fresh randomness instead.
-- **Malformed keys.** A decapsulation key the module rejects can only
-  come from the unchecked `from_bytes` constructors. It is decapsulated
-  by the pure-Rust code, which applies FIPS 203 implicit rejection. Use
-  `try_from_slice`, which runs the §7.3 hash check, for untrusted bytes.
+- **Fallback vs. strict path.** The infallible `…DecapKey::decapsulate`
+  methods fall back to the pure-Rust code whenever `aws-lc-rs` returns
+  an error (key import rejection, operational decapsulation failure, or
+  unexpected output length). When an operation must **never** leave the
+  AWS-LC module, call `kyberlib::fips::try_decapsulate::<P>(dk, ct)`
+  instead: it propagates `InvalidKey`, `Decapsulation`, or
+  `InvalidLength` with no silent fallback, while preserving FIPS 203
+  implicit rejection (`Ok(rejection_secret)`) for valid keys and
+  correctly sized tampered ciphertexts. Use `try_from_slice` for
+  untrusted key bytes.
 - **Byte compatibility.** Keys and ciphertexts keep the FIPS 203
   encodings, so they move between builds with and without `fips`.
   `crates/kyberlib/tests/test_fips.rs` checks this both ways for all

@@ -181,7 +181,7 @@ until the third-party audit.
 | Hybrids | Three TLS groups and X-Wing, checked against rustls and the draft's vectors | ✓ in `kyberlib-hybrid` |
 | Key files | RFC 9935 PKCS#8 / SPKI / PEM, encrypted PKCS#8, byte-for-byte with OpenSSL 3.5 | ✓ in `kyberlib-pkcs8` |
 | Releases | SLSA build provenance, keyless cosign signature, CycloneDX 1.6 CBOM | ✓ |
-| Audit | Third-party security audit | not started ([RFP](docs/audits/RFP-v1.0.md)) |
+| Audit | Third-party security audit | not started ([RFP](docs/audits/RFP-v1.0.md); [capability & evidence matrix](docs/audits/READINESS.md)) |
 
 ---
 

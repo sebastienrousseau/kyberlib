@@ -279,6 +279,9 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F33 | Medium | Security and Supply Chain | Scorecard Signed-Releases 0 due to asset names; SBOM step attached nothing | `v0.0.23`, Scorecard 7.9 | Verified | P0.3 (WP-K18) |
 | F34 | Low | Product, DX and Observability | `v0.0.23` attached SBOMs for 4 unpublished crates | `v0.0.24`, PR `#287` | Verified | P0.3 (WP-K20) |
 | F35 | Low | Product, DX and Observability | `README.md` loads demo GIF from `raw.githubusercontent.com` instead of `cloudcdn.pro` | `README.md:28`; `curl -I` 404 on `demo-0.0.24.gif` and `demo-0.0.25.gif` | Verified | P0.5 |
+| F36 | High | Product, DX and Observability | Published `0.0.24` CBOM contained invalid CycloneDX 1.6 enums (`mode: cca`, `padding: implicit-rejection`, `browser-wasm`, `wasm32`), historical `v0.0.7` / 60-vector metadata, and only ML-KEM-768 | `scripts/cbom.sh` vs `bom-1.6.schema.json`; `scripts/check_cbom.py` mutation test | Verified | Fixed on `feat/v0.0.25` |
+| F37 | Medium | Product, DX and Observability | `docs/audits/READINESS.md` still reflected `v0.0.7` (`60/60`, `dudect` future work, `dry-run` unrun, `draft-04`) | `docs/audits/READINESS.md` vs `RELEASE-1.0-CHECKLIST.md` | Verified | Fixed on `feat/v0.0.25` |
+| F38 | High | Security and Supply Chain | `fips::decapsulate` collapsed import/decap/length failures into `None`, triggering silent pure-Rust fallback in `backend.rs`, with no strict non-falling-back API or error tests | `crates/kyberlib/src/fips.rs`, `backend.rs`, `test_fips.rs` | Verified | Fixed on `feat/v0.0.25` (`fips::try_decapsulate`) |
 
 ## 7. The Plan
 
@@ -293,6 +296,9 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P0.3 Evidence that stays current (WP-K17, WP-K18, WP-K20) | Kept | Done | Miri subsetting, cosign/SLSA asset naming, published-only SBOMs | `v0.0.23` and `v0.0.24` released and verified |
 | P0.4 Publish GHSA advisory (WP-K19) | Kept | Blocked | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry | Blocked until CVE is assigned |
 | P0.5 Move README demo GIF to `cloudcdn.pro` | Added | Open | Publish `.github/demo.gif` to `cloudcdn.pro` as `demo-<version>.gif` and update `README.md:28` | `curl -sI` returns 200 and `README.md` has no `raw.githubusercontent.com` image |
+| P0.6 Fix CBOM CycloneDX 1.6 validity and release validation | Added | Done | Removed invalid `mode`/`padding`/`browser-wasm`/`wasm32` enums; added ML-KEM-512/768/1024 assets, `dependencies` links, `source-package-capabilities` scope, and `scripts/check_cbom.py` in `release.yml` | `bash scripts/cbom.sh` and mutation test pass on `feat/v0.0.25` |
+| P0.7 Reconcile capability, evidence, and hybrid RFC 10024 docs | Added | Done | Rewrote `docs/audits/READINESS.md` as authoritative matrix; updated `docs/audits/README.md`, `docs/BENCHMARKS.md`, `docs/kyberlib-hybrid/spec.md` (RFC 10024 status), and `README.md` link | Zero conflicting claims across `READINESS.md`, `RELEASE-1.0-CHECKLIST.md`, and `docs/FIPS.md` |
+| P0.8 Strict FIPS decapsulation path without silent fallback | Added | Done | Added `kyberlib::fips::try_decapsulate::<P>` returning explicit `KyberLibError` with zero fallback and preserving implicit rejection; updated `docs/FIPS.md` and `test_fips.rs` | `fips::try_decapsulate` unit and integration tests pass on `feat/v0.0.25` |
 
 ### P1: Core Architecture and Performance (`v0.0.25` and later)
 

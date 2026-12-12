@@ -1,116 +1,29 @@
-# Audit readiness checklist
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau -->
+<!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 
-> Maintainer self-assessment before sending out the RFP. Each item is
-> either ✅ (ready), 🟡 (partial / known gap), or ❌ (not yet). The
-> goal is that the auditor doesn't *discover* any 🟡 / ❌ on our dime.
+# Capability, Evidence, and Audit Readiness
 
-## Conformance
+> Last Updated: 2026-12-12 · Implementation plan: [`docs/IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md) · Baseline: `v0.0.24` (`83fa86c`) + `feat/v0.0.25`
 
-| Item | Status | Notes |
-|------|:------:|-------|
-| FIPS 203 byte-level conformance | ✅ | 60 / 60 ACVP ML-KEM-768 cases pass (commit `b0f3bfb`) |
-| ACVP harness committed and reproducible | ✅ | `crates/kyberlib/tests/test_acvp.rs` + checked-in vectors + SHA256SUMS |
-| All three Round-3 → FIPS-203 patches documented | ✅ | `docs/patches/phase-2b-evidence.md` + commit messages on `417595a` / `27e4b6b` / `b0f3bfb` |
-| ML-KEM-512 / ML-KEM-1024 | 🟡 | Marker types declared, implementation pending #130b. Out of scope per RFP §3.2. |
-| OID re-exports from core | 🟡 | Currently in `kyberlib-pkcs8`; #150 will re-export from core too |
+This table is the **single authoritative summary** of `kyberlib`'s capabilities, current verification evidence, and known limitations. Status uses ✅ (verified in CI / release), 🟡 (partial / caveat / gated), or ❌ (not yet done).
 
-## Side-channel hardening
+## Authoritative Capability & Evidence Matrix
 
-| Item | Status | Notes |
-|------|:------:|-------|
-| KyberSlash audit completed | ✅ | ADR 0003; 5 safe sites annotated; static regression guard in CI |
-| Constant-time `verify` / `cmov` | ✅ | Audited bitwise (`crates/kyberlib/src/reference/verify.rs`) |
-| `decapsulate` implicit-rejection invariant | ✅ | FIPS 203 §6.3 — never panics, never branches on validity. Documented and fuzz-tested. |
-| Secret-key `!Copy` + `ZeroizeOnDrop` | ✅ | `MlKem768DecapKey` and legacy `Keypair` |
-| `dudect` statistical CT test | ❌ | Scaffolded (`scripts/dudect.sh`) but the `dudect-bencher` integration is future work. RFP §9 accepts. |
-| Side-channel docs in `SECURITY.md` | ✅ | Per-function CT guarantee table |
+| Area | Status | Evidence & Exact Scope | Limitations / Notes |
+|------|:------:|------------------------|---------------------|
+| **Standard ML-KEM support** | ✅ | Pure-Rust FIPS 203 **ML-KEM-512, -768, and -1024** (`crates/kyberlib`, `#![forbid(unsafe_code)]`) in `std`, `no_std` + `alloc`, and `kyberlib-wasm`. | Parameter sets are types (`MlKem512`, `MlKem768`, `MlKem1024`). |
+| **Conformance testing** | ✅ | **180/180** NIST ACVP vectors (`make acvp`, required CI check `NIST ACVP vectors`); Wycheproof ML-KEM vectors; C2SP CCTV (`strcmp` + 2,595 `modulus` keys); Go `crypto/mlkem` 10,000 accumulated vectors (`test_extra_vectors`, `test_cctv`). | Under `cfg(miri)`, bulk vector suites run a fixed sample so weekly Miri fits its 240-min limit. |
+| **Side-channel testing** | 🟡 | Full `dudect` reports committed per release from `0.0.20` on (`0.0.24`: `max \|t\|` 2.98, [`docs/audits/dudect/0.0.24.md`](dudect/0.0.24.md)); required `CT assembly check` (x86_64/aarch64), `CT Valgrind check`, and `kyberslash-guard.sh` (ADR 0003). | Laptop core with boost on; isolated-core rerun with boost off still required before `v1.0.0`. |
+| **Independent audit** | ❌ | **Not yet commissioned.** RFP ready in [`RFP-v1.0.md`](RFP-v1.0.md); tracked in [`#280`](https://github.com/sebastienrousseau/kyberlib/issues/280). | Gates `v1.0.0` and publication of `kyberlib-hybrid` and `kyberlib-pkcs8` (D2). |
+| **FIPS backend (`fips`)** | 🟡 | Optional `aws-lc-rs` backend routes typed `generate`, `encapsulate`, and `decapsulate` into AWS-LC. Strict non-falling-back `decapsulate_strict` API added on `feat/v0.0.25` (see [`docs/FIPS.md`](../FIPS.md)). | Legacy `api`, `generate_from_seed`, `kex`, and `hazmat` stay pure Rust. Default `decapsulate()` keeps pure-Rust fallback for malformed imported keys. |
+| **Companion crates** | 🟡 | `kyberlib` and `kyberlib-wasm` are published on crates.io (`0.0.24`). `kyberlib-hybrid` (X25519/P256/P384/X-Wing) and `kyberlib-pkcs8` (RFC 9935 DER) are implemented in the workspace. | `kyberlib-hybrid` and `kyberlib-pkcs8` remain `publish = false` until the audit closes (D2). |
+| **Experimental / non-FIPS features** | 🟡 | `90s` and `90s-fixslice` (legacy AES256-CTR + SHA2 mode) are retained for pre-FIPS-203 compatibility. `verified` feature exists as a reserved no-op placeholder (deferred by D3 until 2027-03-01). | `90s`/`90s-fixslice` are **outside FIPS 203**. Enabling `verified` changes no behavior today. |
+| **Hybrid TLS groups** | 🟡 | `kyberlib-hybrid` implements `X25519MlKem768` (`0x11EC`), `SecP256r1MlKem768` (`0x11EB`), `SecP384r1MlKem1024` (`0x11ED`), and X-Wing (`draft-connolly-cfrg-xwing-kem-11`). | Previously cited `draft-ietf-tls-ecdhe-mlkem-04`; full clause-by-clause reconciliation against published **RFC 10024** is tracked in [`docs/kyberlib-hybrid/spec.md`](../kyberlib-hybrid/spec.md). |
+| **Release & supply chain** | ✅ | Tag-driven signed releases (`release.yml`), cosign `.sigstore.json`, SLSA `.intoto.jsonl`, CycloneDX 1.6 CBOM validated by `scripts/check_cbom.py` (ML-KEM-512/768/1024, valid enums, source-package scope), published-only SBOMs (`v0.0.24`), `cargo-deny`, `cargo-machete`, `cargo-vet --locked` (1 dev-only exemption: `criterion` 0.5.1), REUSE 3.3 (`352/352`), OpenSSF Best Practices badge (`17546`), Scorecard `7.9` (2026-12-08). | `GHSA-h7mh-pvcw-w44r` (fixed in `0.0.19`) awaits CVE assignment for publication + RUSTSEC entry. |
+| **Fuzzing & Miri** | 🟡 | Required `Fuzz smoke (60s)` with committed seed corpus; nightly 6-target soak (`fuzz-nightly.yml`) green since 2026-12-05; ClusterFuzzLite; weekly full Miri (including big-endian `mips64`) green in 28 min ([run 48165753560](https://github.com/sebastienrousseau/kyberlib/actions/runs/48165753560)). | 28-day fuzz soak completes `2027-01-02` if no night fails. |
+| **CI gates & governance** | ✅ | 30 required contexts on `main`; `0` open Dependabot / code-scanning / secret-scanning alerts (2026-12-12); `AGENTS.md`, `DEVELOPMENT.md`, `GOVERNANCE.md`, `SECURITY.md`, `SUPPORT.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff`. | One-maintainer ceilings: Scorecard `Code-Review` 0 and `Contributors` 0. |
 
-## API design
+## Remaining Pre-RFP Tasks
 
-| Item | Status | Notes |
-|------|:------:|-------|
-| Typed `EncapsulationKey` / `DecapsulationKey` split | ✅ | `crates/kyberlib/src/ml_kem.rs` |
-| Sealed `KemCore` trait | ✅ | Same file |
-| `#[non_exhaustive]` on `KyberLibError` | ✅ | `crates/kyberlib/src/error.rs` |
-| Redacted `Debug` impls on secrets | ✅ | `SharedSecret`, `MlKem768DecapKey`, `X25519MlKem768Client`, `X25519MlKem768SharedSecret` |
-| Length-validated constructors | ✅ | `try_from_slice` on the typed wrappers |
-| Old API soft-deprecated, still works | ✅ | `Keypair`, `keypair()`, `encapsulate()`, `decapsulate()` retained |
-| Hybrid KEM (X25519MlKem768) wired | ✅ | `crates/kyberlib-hybrid/src/lib.rs` |
-| Hybrid wire format matches draft-04 | ✅ | round-trip test confirms; `Hybrid` trait surfaces the lengths to the type system |
-
-## `unsafe` surface
-
-| Item | Status | Notes |
-|------|:------:|-------|
-| Safe core `#![forbid(unsafe_code)]` (no-feature build path) | ✅ | `crates/kyberlib/src/lib.rs` cfg-gated forbid |
-| No `unsafe` / SIMD code to review | ✅ | The AVX2 backend never compiled and was removed in v0.0.16 (ADR 0009); `#![forbid(unsafe_code)]` holds in every build. |
-| `// SAFETY:` justification on every unsafe block | 🟡 | Many blocks are wrappers around SIMD intrinsics; not all carry inline SAFETY comments. RFP §3.1 explicitly asks the auditor to flag missing ones. |
-
-## Supply chain
-
-| Item | Status | Notes |
-|------|:------:|-------|
-| `cargo deny` policy + CI gate | ✅ | `deny.toml`; advisories OK, bans OK, licenses OK, sources OK |
-| `cargo vet` imports from trusted orgs | ✅ | `supply-chain/config.toml` imports from Mozilla, Google, Bytecode Alliance, ISRG, Embark, Fermyon, Zcash |
-| `cargo vet` exemptions documented | 🟡 | Bootstrap exemptions in `supply-chain/config.toml`; quarterly review cadence not yet exercised |
-| GitHub Actions SHA-pinned (no `@vN`, no `@main`) | ✅ | All `uses:` in `ci.yml` and `release.yml` |
-| `Cargo.lock` committed | ✅ | Reproducible builds |
-| No git-source deps | ✅ | Dropped `commons` in Phase 0 |
-| RUSTSEC advisories checked | ✅ | `RUSTSEC-2026-0097` (rand 0.8 unsoundness) closed by bump |
-
-## Release / provenance
-
-| Item | Status | Notes |
-|------|:------:|-------|
-| Tag-triggered release workflow | ✅ | `.github/workflows/release.yml` |
-| SLSA L3 build provenance | ✅ | `actions/attest-build-provenance` in `release.yml` |
-| Keyless cosign signing | ✅ | Fulcio + Rekor via OIDC |
-| CycloneDX 1.6 CBOM | ✅ | `scripts/cbom.sh`; wired into release pipeline |
-| Verification recipe documented | ✅ | `SECURITY.md` §"Supply Chain" + `release.yml` comment |
-| First dry-run executed | ❌ | Workflow exists but not yet exercised. Plan to dry-run before signing audit contract. |
-
-## Tests + CI
-
-| Item | Status | Notes |
-|------|:------:|-------|
-| Workspace test count | ✅ | 148 tests + 25 doctests, all green |
-| Cross-platform CI (Linux, macOS, Windows) | ✅ | `ci.yml` matrix |
-| MSRV gate (1.89) | ✅ | dedicated job |
-| no_std gate | ✅ | `cargo check -p kyberlib --lib --no-default-features --features kyber768` |
-| Vendor / air-gap build simulation | ✅ | `vendor-build` job |
-| Strict rustdoc | ✅ | `RUSTDOCFLAGS="-D warnings -D rustdoc::broken_intra_doc_links ..."` |
-| `cargo fmt --all --check` enforced | ✅ | CI gate |
-| `cargo clippy --workspace --all-features -- -D warnings` clean | ✅ | CI gate |
-| Per-PR Miri (focused) | ✅ | `miri-focused` job in `ci.yml` |
-| Fuzz smoke (10 s) per PR | ✅ | `fuzz-smoke` job (soft-fail today) |
-| `kyberslash-guard` per PR | ✅ | New in this commit series |
-
-## Documentation
-
-| Item | Status | Notes |
-|------|:------:|-------|
-| README has install + quickstart + badges | ✅ | |
-| CHANGELOG (Keep-a-Changelog) | ✅ | v0.0.7 entry comprehensive |
-| SECURITY.md with threat model + CT claims + disclosure SLA | ✅ | |
-| CONTRIBUTING.md with conventional commits + signed-commits requirement | ✅ | |
-| ADR series (0001 / 0002 / 0003) | ✅ | All three ADRs landed |
-| Per-public-item rustdoc enforced | ✅ | `#![deny(missing_docs)]` on the safe core |
-| Comparison vs. competitors | ✅ | `docs/COMPARISON.md` |
-| Audit packet | ✅ | `docs/audits/` (this directory) |
-
-## Aggregate
-
-* ✅ 38 items
-* 🟡 5 items (all called out in RFP §3.2 or §9 — auditor expects them)
-* ❌ 2 items (`dudect` and the release-pipeline dry-run — neither is
-  on the critical path for audit kickoff)
-
-**Verdict:** kyberlib is ready for audit. The maintainer's remaining
-pre-RFP-send tasks are:
-
-1. Run a `release.yml` workflow_dispatch with `dry_run = true` and
-   verify the artefacts (SBOM, CBOM, attestation, cosign sig). *(In
-   progress this commit series.)*
-2. ~~Fill in the four `<TBD>` placeholders in `RFP-v1.0.md`.~~ *(Done
-   — see the four `[ADJUST]` flags; confirm before sending.)*
-3. Pick 2–3 vendors from RFP §7 and send.
+1. Confirm the four `[ADJUST]` fields in [`RFP-v1.0.md`](RFP-v1.0.md) (budget cap, target start date, contact, payment terms).
+2. Send the RFP to 2–3 candidate vendors listed in RFP §7 and track progress in [`#280`](https://github.com/sebastienrousseau/kyberlib/issues/280).

@@ -1,10 +1,19 @@
 # Wire-format specification
 
-> Last Updated: 2026-05-22
+> Last Updated: 2026-12-12
 
 Byte-accurate description of every wire-format string this
-crate emits and consumes. Tracks
-[`draft-ietf-tls-ecdhe-mlkem-04`][draft] (Feb 2026).
+crate emits and consumes. Originally written against
+[`draft-ietf-tls-ecdhe-mlkem-04`][draft] (Feb 2026), which has
+since been published as **[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html)**.
+
+> **RFC 10024 conformance status:** The codepoints (`0x11EC`, `0x11EB`, `0x11ED`),
+> share byte lengths, component ordering, and raw secret concatenation match
+> the specification below, and `X25519MlKem768` / `SecP256r1MlKem768` are
+> tested against `rustls 0.23` (`tests/rustls_interop.rs`). A full
+> clause-by-clause audit against RFC 10024 (including all validation edge cases
+> and `SecP384r1MlKem1024` end-to-end fixtures) is tracked before claiming full
+> RFC 10024 conformance.
 
 ## X25519MlKem768 — codepoint `0x11EC`
 

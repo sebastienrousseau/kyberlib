@@ -1,6 +1,8 @@
 # Benchmarks
 
-> Last Updated: 2026-12-05
+> Last Updated: 2026-12-12
+>
+> **Note:** The ML-KEM-768 table below was captured at `v0.0.7` on an Apple M1 Pro with `--quick --noplot`. A fresh `v0.0.25` release-host rerun (including the P1.2 value-barrier delta) is tracked in [`docs/IMPLEMENTATION-PLAN.md`](IMPLEMENTATION-PLAN.md).
 
 Headline criterion numbers for `kyberlib`'s ML-KEM-768 surface, plus
 the methodology and reproduction recipe. Numbers refresh on every
