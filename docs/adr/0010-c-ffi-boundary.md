@@ -17,9 +17,11 @@ facts frame it:
 - A C library already exists as a separate repository,
   [`kyberlib-c`](https://github.com/sebastienrousseau/kyberlib-c). At
   0.0.25 it is an experimental preview with one exported function,
-  `kyberlib_mlkem768_validate_ek(ptr, len) -> i32`, which returns 0 for
-  a valid ML-KEM-768 encapsulation key and -1 otherwise (including a
-  null pointer). It has no header file, no encapsulation or
+  `kyberlib_mlkem768_validate_ek(ptr, len) -> i32`, which returns 0
+  when the input is 1,184 bytes long and -1 otherwise (including a
+  null pointer). Despite its name it does not run the FIPS 203 §7.2
+  modulus check: it calls `MlKem768EncapKey::try_from_slice`, which
+  checks only the length. It has no header file, no encapsulation or
   decapsulation, and no C-side tests. It is not on crates.io.
 - No third-party audit has been done (#280). The audit RFP covers the
   core and the workspace crates, not FFI code.
@@ -35,6 +37,8 @@ facts frame it:
    the same release.
 3. **`kyberlib-c` stays unpublished, and labelled an experimental
    preview, until all of the following hold:**
+   - key validation runs the FIPS 203 §7.2 and §7.3 checks, or the
+     function is renamed to say it checks only the length;
    - key generation, encapsulation and decapsulation for ML-KEM-512,
      -768 and -1024 are exported, with secrets written only to
      caller-provided buffers and zeroized on every error path;
