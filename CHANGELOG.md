@@ -10,6 +10,14 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Changed
+
+- The README demo GIF is served from cloudcdn.pro
+  (`kyberlib/v1/images/demo-0.0.25.gif`), a versioned copy that is
+  byte-identical to `.github/demo.gif`, so the image no longer depends
+  on `raw.githubusercontent.com`. `make demo` still renders
+  `.github/demo.gif`.
+
 ## [0.0.25] - 2026-12-12
 
 ### Added
