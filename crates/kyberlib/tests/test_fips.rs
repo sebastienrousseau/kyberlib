@@ -148,10 +148,13 @@ cross_backend!(
     1568
 );
 
-#[test]
-fn strict_fips_decapsulate_all_sets_and_implicit_rejection() {
-    macro_rules! check_strict {
-        ($p:ty, $ct_len:expr) => {{
+// Strict `fips::try_decapsulate`: a valid key decapsulates inside the
+// module, and a tampered ciphertext still returns Ok with the same
+// implicit-rejection secret as the pure-Rust path (no validity oracle).
+macro_rules! strict_roundtrip {
+    ($name:ident, $p:ty) => {
+        #[test]
+        fn $name() {
             let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
             let (ct, ss) = ek.encapsulate(&mut OsRng).unwrap();
             let got = kyberlib::fips::try_decapsulate::<$p>(
@@ -161,54 +164,64 @@ fn strict_fips_decapsulate_all_sets_and_implicit_rejection() {
             .expect("valid module key must decapsulate inside AWS-LC");
             assert_eq!(got.as_bytes(), ss.as_bytes());
 
-            // Tampered ciphertext must still return Ok (implicit rejection),
-            // matching the pure-Rust rejection secret and differing from ss.
             let mut bad = *ct.as_bytes();
             bad[3] ^= 0x55;
             let rej = kyberlib::fips::try_decapsulate::<$p>(
                 dk.as_bytes(),
                 &bad,
             )
-            .expect("tampered ciphertext must preserve implicit rejection");
+            .expect(
+                "tampered ciphertext must preserve implicit rejection",
+            );
             let mut pure_rej = [0u8; 32];
             kem_dec_generic::<$p>(&mut pure_rej, &bad, dk.as_bytes());
             assert_eq!(rej.as_bytes(), &pure_rej);
             assert_ne!(rej.as_bytes(), ss.as_bytes());
+        }
+    };
+}
 
-            // Invalid decapsulation key length must fail explicitly (no fallback).
+// Strict `fips::try_decapsulate`: malformed keys and wrong-sized
+// ciphertexts fail explicitly instead of falling back to pure Rust.
+macro_rules! strict_errors {
+    ($name:ident, $p:ty, $ct_len:expr) => {
+        #[test]
+        fn $name() {
+            use kyberlib::KyberLibError;
+            let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
+            let (ct, _ss) = ek.encapsulate(&mut OsRng).unwrap();
+
             let err = kyberlib::fips::try_decapsulate::<$p>(
                 &[0u8; 32],
                 &[0u8; $ct_len],
             );
-            assert_eq!(err, Err(kyberlib::KyberLibError::InvalidKey));
+            assert_eq!(err, Err(KyberLibError::InvalidKey));
 
-            // Valid key with wrong-sized ciphertext must fail explicitly (no fallback).
-            let bad_ct_err = kyberlib::fips::try_decapsulate::<$p>(
-                dk.as_bytes(),
-                &[0u8; 16],
-            );
-            assert_eq!(bad_ct_err, Err(kyberlib::KyberLibError::Decapsulation));
+            let bad_ct_err =
+                kyberlib::fips::try_decapsulate::<$p>(dk.as_bytes(), &[0u8; 16]);
+            assert_eq!(bad_ct_err, Err(KyberLibError::Decapsulation));
 
-            // Correctly sized malformed decapsulation key (corrupted embedded H(ek))
-            // must fail explicitly rather than silently falling back.
+            // Correctly sized key with a corrupted embedded H(ek).
             let mut bad_dk = dk.as_bytes().to_vec();
             let len = bad_dk.len();
             bad_dk[len - 40] ^= 0xFF;
-            let bad_dk_err = kyberlib::fips::try_decapsulate::<$p>(
-                &bad_dk,
-                ct.as_bytes(),
-            );
+            let bad_dk_err =
+                kyberlib::fips::try_decapsulate::<$p>(&bad_dk, ct.as_bytes());
             assert!(
                 matches!(
                     bad_dk_err,
-                    Err(kyberlib::KyberLibError::InvalidKey)
-                        | Err(kyberlib::KyberLibError::Decapsulation)
+                    Err(KyberLibError::InvalidKey)
+                        | Err(KyberLibError::Decapsulation)
                 ),
                 "expected explicit error for corrupted dk, got {bad_dk_err:?}"
             );
-        }};
-    }
-    check_strict!(MlKem512, 768);
-    check_strict!(MlKem768, 1088);
-    check_strict!(MlKem1024, 1568);
+        }
+    };
 }
+
+strict_roundtrip!(strict_fips_roundtrip_512, MlKem512);
+strict_roundtrip!(strict_fips_roundtrip_768, MlKem768);
+strict_roundtrip!(strict_fips_roundtrip_1024, MlKem1024);
+strict_errors!(strict_fips_errors_512, MlKem512, 768);
+strict_errors!(strict_fips_errors_768, MlKem768, 1088);
+strict_errors!(strict_fips_errors_1024, MlKem1024, 1568);
