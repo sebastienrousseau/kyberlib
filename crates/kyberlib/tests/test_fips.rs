@@ -147,3 +147,43 @@ cross_backend!(
     3168,
     1568
 );
+
+#[test]
+fn strict_fips_decapsulate_all_sets_and_implicit_rejection() {
+    macro_rules! check_strict {
+        ($p:ty, $ct_len:expr) => {{
+            let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
+            let (ct, ss) = ek.encapsulate(&mut OsRng).unwrap();
+            let got = kyberlib::fips::try_decapsulate::<$p>(
+                dk.as_bytes(),
+                ct.as_bytes(),
+            )
+            .expect("valid module key must decapsulate inside AWS-LC");
+            assert_eq!(got.as_bytes(), ss.as_bytes());
+
+            // Tampered ciphertext must still return Ok (implicit rejection),
+            // matching the pure-Rust rejection secret and differing from ss.
+            let mut bad = *ct.as_bytes();
+            bad[3] ^= 0x55;
+            let rej = kyberlib::fips::try_decapsulate::<$p>(
+                dk.as_bytes(),
+                &bad,
+            )
+            .expect("tampered ciphertext must preserve implicit rejection");
+            let mut pure_rej = [0u8; 32];
+            kem_dec_generic::<$p>(&mut pure_rej, &bad, dk.as_bytes());
+            assert_eq!(rej.as_bytes(), &pure_rej);
+            assert_ne!(rej.as_bytes(), ss.as_bytes());
+
+            // Invalid decapsulation key must fail explicitly (no fallback).
+            let err = kyberlib::fips::try_decapsulate::<$p>(
+                &[0u8; 32],
+                &[0u8; $ct_len],
+            );
+            assert_eq!(err, Err(kyberlib::KyberLibError::InvalidKey));
+        }};
+    }
+    check_strict!(MlKem512, 768);
+    check_strict!(MlKem768, 1088);
+    check_strict!(MlKem1024, 1568);
+}
