@@ -184,7 +184,11 @@ mod x25519_impl {
         /// Returns [`KyberLibError::InvalidInput`] if `server_share`
         /// is not exactly 1120 bytes, or [`KyberLibError::InvalidKey`]
         /// if the X25519 shared secret is all zero (RFC 8446 §7.4.2,
-        /// required by the TLS draft).
+        /// required by RFC 10024). With kyberlib's `fips` feature, an
+        /// AWS-LC failure is returned as [`KyberLibError::InvalidKey`]
+        /// or [`KyberLibError::Decapsulation`] instead of falling back
+        /// to the pure-Rust code, so a TLS stack can send
+        /// `internal_error`.
         pub fn decapsulate(
             self,
             server_share: &[u8],
@@ -205,7 +209,7 @@ mod x25519_impl {
             if !x25519_ss.was_contributory() {
                 return Err(KyberLibError::InvalidKey);
             }
-            let ml_kem_ss = self.ml_kem_dk.decapsulate(&ct);
+            let ml_kem_ss = self.ml_kem_dk.try_decapsulate(&ct)?;
 
             let mut combined = [0u8; X25519_MLKEM768_SHARED_SECRET];
             combined[..32].copy_from_slice(ml_kem_ss.as_bytes());

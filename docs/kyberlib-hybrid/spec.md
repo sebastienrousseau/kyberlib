@@ -11,11 +11,12 @@ since been published as **[RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.ht
 > share byte lengths, component ordering, and raw secret concatenation match
 > the specification below, and `X25519MlKem768` / `SecP256r1MlKem768` are
 > tested against `rustls 0.23` (`tests/rustls_interop.rs`). A full
-> clause-by-clause audit against RFC 10024 (including all validation edge cases,
-> `SecP384r1MlKem1024` end-to-end fixtures, and propagating backend failures
-> through the hybrid client APIs instead of calling the fallback `decapsulate`
-> path so TLS can emit `internal_error`) is tracked before claiming full
-> RFC 10024 conformance.
+> clause-by-clause audit against RFC 10024 (including all validation edge cases
+> and `SecP384r1MlKem1024` end-to-end fixtures) is tracked before claiming full
+> RFC 10024 conformance. Backend failures already propagate: the client
+> `decapsulate` methods call `try_decapsulate`, so with kyberlib's `fips`
+> feature an AWS-LC failure is an error the TLS stack can answer with
+> `internal_error`.
 
 ## X25519MlKem768 — codepoint `0x11EC`
 

@@ -225,3 +225,33 @@ strict_roundtrip!(strict_fips_roundtrip_1024, MlKem1024);
 strict_errors!(strict_fips_errors_512, MlKem512, 768);
 strict_errors!(strict_fips_errors_768, MlKem768, 1088);
 strict_errors!(strict_fips_errors_1024, MlKem1024, 1568);
+
+// Typed strict path: a key the module rejects is an error from
+// `try_decapsulate`, while `decapsulate` falls back to pure Rust. Only
+// ML-KEM-512 and -1024 expose the unchecked `from_bytes` constructor.
+macro_rules! typed_strict_rejects {
+    ($name:ident, $p:ty, $dk:ty) => {
+        #[test]
+        fn $name() {
+            let (dk, ek) = <$p>::generate(&mut OsRng).unwrap();
+            let (ct, _ss) = ek.encapsulate(&mut OsRng).unwrap();
+            let mut bytes = *dk.as_bytes();
+            let len = bytes.len();
+            bytes[len - 40] ^= 0xFF; // corrupt the embedded H(ek)
+            let bad = <$dk>::from_bytes(bytes);
+            assert!(bad.try_decapsulate(&ct).is_err());
+            let _fallback = bad.decapsulate(&ct);
+        }
+    };
+}
+
+typed_strict_rejects!(
+    typed_strict_rejects_512,
+    MlKem512,
+    kyberlib::MlKem512DecapKey
+);
+typed_strict_rejects!(
+    typed_strict_rejects_1024,
+    MlKem1024,
+    kyberlib::MlKem1024DecapKey
+);

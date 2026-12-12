@@ -31,6 +31,7 @@ assert!(kyberlib::BACKEND.contains("FIPS")); // which backend this build uses
 | `…EncapKey::encapsulate` (incl. FIPS 203 §7.2 key check) | pure Rust | **AWS-LC module** |
 | `…DecapKey::decapsulate` | pure Rust | tries **AWS-LC module**; falls back to pure Rust on any module error |
 | `kyberlib::fips::try_decapsulate::<P>` | not available | **AWS-LC module** only (returns `KyberLibError`; no fallback) |
+| `…DecapKey::try_decapsulate` | pure Rust (always `Ok`) | **AWS-LC module** only (returns `KyberLibError`; no fallback) |
 | `KemCore::generate_from_seed` | pure Rust | pure Rust (AWS-LC has no seeded key generation) |
 | legacy `keypair` / `encapsulate` / `decapsulate`, `kex`, `hazmat` | pure Rust | pure Rust |
 
@@ -44,12 +45,16 @@ Notes:
   methods fall back to the pure-Rust code whenever `aws-lc-rs` returns
   an error (key import rejection, operational decapsulation failure, or
   unexpected output length). When an operation must **never** leave the
-  AWS-LC module, call `kyberlib::fips::try_decapsulate::<P>(dk, ct)`
+  AWS-LC module, call `dk.try_decapsulate(&ct)` on the typed key, or
+  `kyberlib::fips::try_decapsulate::<P>(dk, ct)` on raw bytes,
   instead: it propagates `InvalidKey`, `Decapsulation`, or
   `InvalidLength` with no silent fallback, while preserving FIPS 203
   implicit rejection (`Ok(rejection_secret)`) for valid keys and
   correctly sized tampered ciphertexts. Use `try_from_slice` for
-  untrusted key bytes.
+  untrusted key bytes. The `kyberlib-hybrid` TLS clients
+  (`X25519MlKem768`, `SecP256r1MlKem768`, `SecP384r1MlKem1024`) use the
+  strict path, so a module failure reaches the TLS stack as an error;
+  X-Wing's decapsulation has no error by design and keeps the fallback.
 - **Byte compatibility.** Keys and ciphertexts keep the FIPS 203
   encodings, so they move between builds with and without `fips`.
   `crates/kyberlib/tests/test_fips.rs` checks this both ways for all

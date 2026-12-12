@@ -131,3 +131,25 @@ pub(crate) fn backend_decapsulate<P: crate::paramsets::MlKemParams>(
     crate::kem::kem_dec_generic::<P>(&mut ss, ct, dk);
     SharedSecret::from_backend(ss)
 }
+
+/// Strict decapsulation for parameter set `P`: never falls back.
+///
+/// With the `fips` feature this is [`crate::fips::try_decapsulate`], so
+/// a key the module rejects or an operational failure in the module is
+/// an error instead of a silent switch to the pure-Rust code. Without
+/// it, the pure-Rust code is the only backend and cannot fail.
+pub(crate) fn backend_try_decapsulate<
+    P: crate::paramsets::MlKemParams,
+>(
+    dk: &[u8],
+    ct: &[u8],
+) -> Result<SharedSecret, KyberLibError> {
+    #[cfg(feature = "fips")]
+    {
+        crate::fips::try_decapsulate::<P>(dk, ct)
+    }
+    #[cfg(not(feature = "fips"))]
+    {
+        Ok(backend_decapsulate::<P>(dk, ct))
+    }
+}

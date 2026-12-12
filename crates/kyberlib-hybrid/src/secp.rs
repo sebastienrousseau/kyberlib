@@ -129,6 +129,10 @@ macro_rules! secp_hybrid {
             ///
             /// [`KyberLibError::InvalidInput`] on a wrong length;
             /// [`KyberLibError::InvalidKey`] if the point is invalid.
+            /// With kyberlib's `fips` feature, an AWS-LC failure is
+            /// returned ([`KyberLibError::InvalidKey`] or
+            /// [`KyberLibError::Decapsulation`]) instead of falling back
+            /// to the pure-Rust code.
             pub fn decapsulate(
                 self,
                 server_share: &[u8],
@@ -142,7 +146,7 @@ macro_rules! secp_hybrid {
                     self.ecdh.to_nonzero_scalar(),
                     peer.as_affine(),
                 );
-                let ml_kem = self.ml_kem_dk.decapsulate(&ct);
+                let ml_kem = self.ml_kem_dk.try_decapsulate(&ct)?;
                 Ok($secret::join(ecdh.raw_secret_bytes(), ml_kem.as_bytes()))
             }
         }

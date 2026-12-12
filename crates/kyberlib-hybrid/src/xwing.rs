@@ -201,6 +201,10 @@ impl XWingDecapKey {
 
     /// Decapsulate (draft §5.5). Never fails: ML-KEM's implicit
     /// rejection turns a bad ciphertext into an unrelated secret.
+    /// The draft's interface has no error, so with kyberlib's `fips`
+    /// feature the ML-KEM step keeps the fallback of
+    /// `MlKem768DecapKey::decapsulate`; the TLS hybrid clients use the
+    /// strict path instead.
     #[must_use]
     pub fn decapsulate(
         &self,
