@@ -25,6 +25,12 @@ criteria = "safe-to-run"
 delta = "0.15.7 -> 0.15.8"
 notes = "Delta 0.15.7 -> 0.15.8 (18 files, +175/-86; 8 .rs files): unsafe-mentioning lines +1/-1; no build.rs; no dependency added or dropped. Read the unsafe hunks before certifying."
 
+[[audits.console]]
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
+criteria = "safe-to-run"
+delta = "0.15.8 -> 0.16.8"
+notes = "Delta 0.15.8 -> 0.16.8 (31 files, +1752/-1104; 17 .rs files): unsafe-mentioning lines +20/-14 (POSIX termios/isatty and Win32 console handle queries); no build.rs; updates encode_unicode and windows-link."
+
 [[audits.cpubits]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
@@ -67,6 +73,12 @@ criteria = "safe-to-run"
 version = "0.3.6"
 notes = "Full audit of encode_unicode 0.3.6 (22 files, 13 .rs files, 4621 lines of Rust): 40 lines mention unsafe (most in src/utf8_char.rs: 12, src/traits.rs: 11, src/utf16_char.rs: 6, src/utf8_iterators.rs: 4, tests/oks.rs: 3); no build.rs; dependencies: ascii, clippy."
 
+[[audits.encode_unicode]]
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
+criteria = "safe-to-run"
+delta = "0.3.6 -> 1.0.0"
+notes = "Delta 0.3.6 -> 1.0.0 (22 files, +1580/-837; 15 .rs files): unsafe-mentioning lines +16/-17 (enables unsafe_op_in_unsafe_fn and wraps unchecked UTF-8/UTF-16 helpers); no build.rs; drops optional ascii/clippy."
+
 [[audits.fastrand]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
@@ -108,6 +120,12 @@ who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
 version = "1.41.1"
 notes = "Full audit of insta 1.41.1 (129 files, 30 .rs files, 13100 lines of Rust): 1 lines mention unsafe (most in src/settings.rs: 1); no build.rs; dependencies: clap, console, csv, globset, lazy_static, linked-hash-map, pest, pest_derive, regex, ron, serde, similar, toml, walkdir."
+
+[[audits.insta]]
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
+criteria = "safe-to-run"
+delta = "1.41.1 -> 1.49.0"
+notes = "Delta 1.41.1 -> 1.49.0 (56 files, +3344/-784; 29 .rs files): unsafe-mentioning lines +1/-1 (Pin::map_unchecked_mut projection on future field); no build.rs; updates console."
 
 [[audits.js-sys]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
@@ -300,6 +318,12 @@ who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
 version = "0.4.0"
 notes = "Full audit of winapi-x86_64-pc-windows-gnu 0.4.0 (1420 files, 2 .rs files, 25 lines of Rust): 0 lines mention unsafe; build.rs PRESENT (runs at build time: read it); dependencies: none."
+
+[[audits.windows-link]]
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
+criteria = "safe-to-run"
+delta = "0.2.1 -> 0.101.0"
+notes = "Delta 0.2.1 -> 0.101.0 (4 files, +130/-34; 1 .rs files): unsafe-mentioning lines +13/-1 (Rust 2024 unsafe extern ABI macro arms and doctest); no build.rs; no dependency added or dropped."
 
 [[audits.x25519-dalek]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
