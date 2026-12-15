@@ -33,7 +33,7 @@ The v0.0.7 enterprise-upgrade splits kyberlib into a workspace
 
 ```
 crates/
-  kyberlib/         # safe core, no_std + alloc, #![forbid(unsafe_code)]
+  kyberlib/         # safe core, no_std, no alloc, #![forbid(unsafe_code)]
   kyberlib-wasm/    # wasm-bindgen JS shim
   kyberlib-fuzz/    # cargo-fuzz targets (publish=false)
   xtask/            # internal release tooling (publish=false)
@@ -165,7 +165,7 @@ These overrule the general Rust style guide where they conflict.
    exploited this exact class of bug.
 2. **No data-dependent branches on secret material.** Use the constant-time
    `verify` and `cmov` helpers in `src/reference/verify.rs`.
-3. **No allocations in the hot path.** kyberlib must build `no_std + alloc`.
+3. **No allocations in the hot path.** kyberlib must build `no_std` without `alloc`.
 4. **Public types holding secrets:** `!Copy`, `ZeroizeOnDrop`, redacted
    `Debug` impl.
 5. **No `unsafe`.** The core crate is `#![forbid(unsafe_code)]` in every

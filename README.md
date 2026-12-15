@@ -73,9 +73,9 @@ kyberlib = "0.0.25"
 
 Or `cargo add kyberlib`.
 
-**`no_std`.** Turn off the default `std` feature and keep the default
-parameter-set feature: the parameter set is a type (`MlKem512`, `MlKem768`,
-`MlKem1024`), all three in every build. An allocator is required.
+**`no_std`.** Turn off the default `std` feature. The parameter set is a
+type (`MlKem512`, `MlKem768`, `MlKem1024`), all three in every build. No
+allocator is needed: the core crate never allocates.
 
 ```toml
 [dependencies]
@@ -106,8 +106,8 @@ for the verification commands.
 
 - **Rust 1.89 or newer** (the declared minimum, checked in CI; policy in
   [`docs/POLICIES.md`](docs/POLICIES.md)).
-- Linux, macOS or Windows on x86_64 or aarch64, or any target with an
-  allocator for `no_std` builds.
+- Linux, macOS or Windows on x86_64 or aarch64, or any `no_std` target;
+  no allocator is needed.
 - **Randomness from the caller.** Every key generation and encapsulation
   takes `&mut R` where `R: rand_core::RngCore + rand_core::CryptoRng`. On
   hosted platforms pass `rand::rngs::OsRng`; on bare metal pass a vetted
@@ -181,7 +181,7 @@ and smaller than the library, as each row says.
 | API | Legacy byte-array functions (`keypair`, `encapsulate`, `decapsulate`) | ✓ soft-deprecated |
 | Secret hygiene | Secret keys `!Copy`, zeroized on drop, redacted `Debug` | ✓ |
 | Side channels | KyberSlash-clean: no division on secret data in the compiled code for x86_64, aarch64, Cortex-M4, RISC-V and wasm32 at opt-level 3, s and z, checked in CI; source guard with a self-test | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md); the source guard matched nothing before 0.0.26) |
-| Targets | `no_std` with an allocator; `wasm32` | ✓ |
+| Targets | `no_std`, no allocator needed; `wasm32` | ✓ |
 | Backends | AWS-LC FIPS module via `aws-lc-rs` (`fips` feature) | ✓ ([`docs/FIPS.md`](docs/FIPS.md)) |
 | Backends | libcrux (`verified`), bringing AVX2 and NEON | deferred until the eprint 2026/192 fixes land, recheck 2027-03-01 ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
 | Hybrids | Three TLS groups and X-Wing, checked against rustls and the draft's vectors | ✓ in `kyberlib-hybrid` |
