@@ -10,12 +10,20 @@
   pdfstandard  = ua-2,
   pdfstandard  = a-4f,
   lang         = en-GB,
-  testphase    = {phase-III, table, math, sec-latex},
+  testphase    = {phase-III, table, math},
 }
 
 \documentclass[final,tagged]{pub-paper}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage{amsmath,amsthm}
 \usepackage{tabularx}
+% OpenType Pagella text and math, as in the openai/math overview. The
+% class's Type 1 Times maps the tagged inter-word space to a visible
+% glyph in small caps; unicode-math also lets luamml export MathML.
+\usepackage{unicode-math}
+\setmainfont{texgyrepagella}[
+  Extension = .otf, UprightFont = *-regular, BoldFont = *-bold,
+  ItalicFont = *-italic, BoldItalicFont = *-bolditalic]
+\setmathfont{texgyrepagella-math.otf}
 \input{generated/facts.tex}
 
 \newtheorem{theorem}{Theorem}
@@ -35,7 +43,6 @@
 \newcommand{\CBD}{\operatorname{CBD}}
 \newcommand{\round}[1]{\left\lceil #1 \right\rfloor}
 \newcommand{\modpm}{\bmod^{\pm}}
-\newcommand{\code}[1]{\texttt{#1}}
 
 \title{kyberlib: A Verified Pure-Rust Implementation of FIPS~203 ML-KEM}
 \author{Sebastien Rousseau}
@@ -424,7 +431,7 @@ In the Lean model of kyberlib:
       $a \modpm q$.
 \end{enumerate}
 \end{theorem}
-\begin{proof}
+\begin{proof}\sloppy
 These are the \klLeanTheorems{} theorems \klLeanTheoremList{} in
 \code{proofs/lean/KyberlibProofs/Arith.lean}. Each evaluates the extracted
 function on every input of its domain and compares the result with the
