@@ -26,12 +26,11 @@
     "indcpa_keypair_generic": 82
   },
   "crates/kyberlib/src/reference/poly.rs": {
-    "__file__": 606,
+    "__file__": 599,
     "poly_compress": 64
   },
   "crates/kyberlib/src/reference/polyvec.rs": {
-    "__file__": 817,
-    "polyvec_compress_generic": 82,
+    "__file__": 753,
     "polyvec_decompress_generic": 70
   },
   "crates/kyberlib/tests/test_acvp.rs": {

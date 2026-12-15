@@ -30,9 +30,12 @@ jobs:
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Build the Lean project
+      - name: Build the Lean project (model and proofs)
         working-directory: proofs/lean
-        run: lake build 2>&1 | tee -a extract.log
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build Kyberlib KyberlibProofs 2>&1 | tee -a extract.log
 
       - name: Upload the model and the log
         if: always()

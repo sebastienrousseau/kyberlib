@@ -30,13 +30,10 @@
   "crates/kyberlib/src/reference/poly.rs": {
     "poly_compress [halstead]": 60.5,
     "poly_compress_generic [halstead]": 66.0,
-    "poly_decompress [halstead]": 45.4,
-    "poly_decompress_generic [halstead]": 50.0
+    "poly_decompress [halstead]": 45.2,
+    "poly_decompress_generic [halstead]": 49.8
   },
   "crates/kyberlib/src/reference/polyvec.rs": {
-    "polyvec_compress [halstead]": 33.2,
-    "polyvec_compress_generic [cognitive]": 19.0,
-    "polyvec_compress_generic [halstead]": 72.7,
     "polyvec_decompress_generic [cognitive]": 19.0,
     "polyvec_decompress_generic [halstead]": 62.7
   },
