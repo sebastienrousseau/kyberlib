@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper paper-bench ct-asm-check ct-valgrind \
+        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper paper-bench ct-asm-check ct-valgrind kyberslash-asm \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -108,7 +108,11 @@ dudect: ## Run statistical constant-time analysis on decapsulate (scaffolded —
 
 # --------------------------------------------------------------- KyberSlash regression guard (ADR 0003)
 kyberslash-guard: ## Fail if any non-annotated `/ KYBER_Q` / `% KYBER_Q` appears in src (ADR 0003).
+	bash scripts/test-kyberslash-guard.sh
 	bash scripts/kyberslash-guard.sh
+
+kyberslash-asm: ## Fail if the compiled library divides on secret data (every installed target, opt-level 3/s/z).
+	python3 scripts/kyberslash_asm.py
 
 non-exhaustive-guard: ## Fail if a public struct or enum lacks #[non_exhaustive] (#157).
 	bash scripts/non-exhaustive-guard.sh

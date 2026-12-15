@@ -39,6 +39,12 @@ versioning and support policy.
   different versions of crate `rand_core`" (users.rust-lang.org topic
   129281); the crate README shows both routes. `tests/test_seeded_encaps.rs`
   checks it against the 75 ACVP encapsulation vectors.
+- `scripts/kyberslash_asm.py` (`make kyberslash-asm`, CI job
+  `kyberslash-asm`) checks the compiled library for KyberSlash: release
+  assembly for x86_64, aarch64, Cortex-M4, RISC-V and wasm32 at
+  opt-level 3, s and z must divide only on public operands. At opt-level
+  z the compiler turns `/ 3329` into a divide instruction, as the paper
+  found for C at `-Os`; kyberlib has none on a secret path.
 - `benches/compare.rs` (`make paper-bench`) times kyberlib against
   RustCrypto `ml-kem` 0.3.8 in one run on one machine; `ml-kem` is a new
   dev-dependency, approved by name, and is not linked into the library.
@@ -62,6 +68,12 @@ versioning and support policy.
   `.github/demo.gif`.
 
 ### Fixed
+
+- `scripts/kyberslash-guard.sh` never matched: its awk patterns ended in
+  `\b`, a backspace in awk, so the KyberSlash source guard passed any
+  input since 0.0.7. It now catches the paper's three vulnerable lines,
+  which `scripts/test-kyberslash-guard.sh` checks in CI. The library
+  source was clean: re-audited against the paper, see ADR 0003.
 
 - `barrett_reduce` subtracted in `i16`, which overflowed for the 2285
   inputs with |a| ≥ 31626: a panic in builds with overflow checks (the

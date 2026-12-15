@@ -400,7 +400,30 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/test-kyberslash-guard.sh
       - run: bash scripts/kyberslash-guard.sh
+
+  # KyberSlash in the compiled code: `x / 3329` is a multiplication at
+  # opt-level 3 but a hardware divide at opt-level z, in Rust as in C.
+  # Emit the library's assembly for five targets (Cortex-M4 and RISC-V
+  # included) at opt-level 3, s and z, and fail on any division outside
+  # the functions whose operands are public (scripts/kyberslash_asm.py).
+  kyberslash-asm:
+    name: KyberSlash check on compiled code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+          targets: aarch64-unknown-linux-gnu,thumbv7em-none-eabihf,riscv32imac-unknown-none-elf,wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Scan every target; none may be skipped in CI
+        run: |
+          set -o pipefail
+          python3 scripts/kyberslash_asm.py | tee asm.log
+          ! grep -q SKIPPED asm.log
 
   benches-compile:
     name: Benchmarks (compile-only)
