@@ -131,7 +131,7 @@ jq --arg version "$VERSION" '
   | .metadata.properties = (.metadata.properties // []) + [
       { "name": "kyberlib:version",              "value": $version },
       { "name": "kyberlib:cbom-scope",           "value": "source-package-capabilities" },
-      { "name": "kyberlib:fips203-conformance",  "value": "ACVP 180/180 (ML-KEM-512, -768, -1024)" },
+      { "name": "kyberlib:fips203-conformance",  "value": "ACVP 240/240 (ML-KEM-512, -768, -1024; key checks included)" },
       { "name": "kyberlib:kyberslash-audit",     "value": "clean (ADR 0003)" },
       { "name": "kyberlib:optional-backends",    "value": "pure-rust (default, forbid(unsafe_code)); aws-lc-rs (feature: fips)" },
       { "name": "kyberlib:non-fips-features",    "value": "90s, 90s-fixslice (legacy AES/SHA-2, outside FIPS 203); verified (placeholder no-op)" }
