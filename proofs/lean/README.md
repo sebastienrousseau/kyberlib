@@ -34,15 +34,15 @@ Aeneas leaves what it does not translate as Lean axioms in
 `scripts/lean-extract.sh` copies from Aeneas's templates.
 `scripts/lean_externals.py` then defines `core::hint::black_box` (identity)
 and `wrapping_neg` on u8, u16 and u64 (two's-complement negation), which
-constant-time selection (`cmov`) uses. The 28 axioms left are:
+constant-time selection (`cmov`) uses. The 28 axioms left, listed one per
+line in [`axioms.txt`](axioms.txt) (the workflow fails if it is stale), are:
 
 | Group | Axioms | Effect on proofs |
 | --- | --- | --- |
-| `Debug` impls, kept opaque | 15 | None: formatting only |
-| Slice equality, `Hash` for isize | 2 | P3.2 defines slice equality, used by the decapsulation check |
-| `NonZero`, `rand_core::Error` and their helpers | 7 | None: error path of the RNG wrapper |
-| `zeroize` | 2 | None for values: memory clearing |
-| Types: `NonZero`, `NonZeroU32Inner`, `rand_core::Error` | 3 | None |
+| Formatting: `Debug` impls, kept opaque | 16 | None: formatting only |
+| RNG error path: `NonZero`, `rand_core::Error` | 8 | None: error path of the RNG wrapper (3 are types) |
+| Slice equality, `Hash` for isize | 2 | Slice equality is next (P3.2): the decapsulation check uses it |
+| Zeroization | 2 | None for values: memory clearing |
 
 Two kinds of source change make the crate extractable. Both are checked by
 `make ci` and the 180 ACVP vectors. First, every loop that mutates through

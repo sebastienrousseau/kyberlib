@@ -67,6 +67,15 @@ done
 # P3.2: black_box and wrapping_neg get their Rust semantics.
 python3 "$root/scripts/lean_externals.py" "$out/Kyberlib/FunsExternal.lean" \
   | tee -a "$out/extract.log"
+
+# The axioms left are the trusted boundary; the workflow fails if this
+# committed list changes without being committed.
+{
+  sed -n '1,4p' "$out/axioms.txt"
+  cat "$out/Kyberlib/TypesExternal.lean" "$out/Kyberlib/FunsExternal.lean" \
+    | awk '/^axiom /{print $2}' | LC_ALL=C sort -u
+} > "$out/axioms.txt.new"
+mv "$out/axioms.txt.new" "$out/axioms.txt"
 errors=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\r/\n/g' "$out/extract.log" \
   | grep -c '\[Error\]' || true)
 echo "aeneas exit $status, $errors error(s); model in $out/Kyberlib"

@@ -31,6 +31,9 @@ jobs:
       - name: Extract with the pinned Aeneas release
         run: scripts/lean-extract.sh "$RUNNER_TEMP/aeneas"
 
+      - name: Check the axiom manifest (trusted boundary)
+        run: git diff --exit-code -- proofs/lean/axioms.txt
+
       - name: Install elan (Lean toolchain manager) v4.5.0
         run: |
           curl -fsSLo "$RUNNER_TEMP/elan-init.sh" \
