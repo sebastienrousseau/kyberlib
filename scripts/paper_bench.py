@@ -96,6 +96,7 @@ def main(extra: list[str]) -> int:
     result = {
         "date": date.today().isoformat(),
         "commit": run("git", "rev-parse", "--short=12", "HEAD"),
+        "src_tree": run("git", "rev-parse", "HEAD:crates/kyberlib/src"),
         "dirty": bool(run("git", "status", "--porcelain", "--untracked-files=no")),
         "cpu": cpu_model(),
         "cpu_simd": cpu_flags(),

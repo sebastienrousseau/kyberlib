@@ -103,9 +103,48 @@ def paramsets() -> dict:
 def failure_rates(sets: dict) -> dict:
     rates = {}
     for name, p in sets.items():
-        ref, exact = fp.log2_failures(p["k"], p["eta1"], p["eta2"], p["du"], p["dv"])
-        rates[name] = (ref, exact, fp.PARAMS[name][5])
+        r = fp.log2_failures(p["k"], p["eta1"], p["eta2"], p["du"], p["dv"])
+        rates[name] = (r, fp.PARAMS[name][5])
     return rates
+
+
+def acvp_pinned() -> int:
+    """Check the ACVP JSON files against tests/acvp/SHA256SUMS."""
+    import hashlib
+
+    folder = ROOT / "crates/kyberlib/tests/acvp"
+    sums = (folder / "SHA256SUMS").read_text().split("\n")
+    pinned = [line.split() for line in sums if line.strip()]
+    for digest, name in pinned:
+        if hashlib.sha256((folder / name).read_bytes()).hexdigest() != digest:
+            fail(f"{name} does not match tests/acvp/SHA256SUMS")
+    if len(pinned) != len(list(folder.glob("*.json"))):
+        fail("an ACVP JSON file is missing from tests/acvp/SHA256SUMS")
+    return len(pinned)
+
+
+def decode_facts() -> tuple:
+    """Where Compress_1 gives 1, and the noise each message bit survives."""
+    ones = [x for x in range(Q) if fp.decodes(x) == 1]
+    lo, hi = ones[0], ones[-1]
+    if ones != list(range(lo, hi + 1)) or (lo, hi) != (833, 2496):
+        fail(f"Compress_1 is 1 on {lo}..{hi}, the paper says 833..2496")
+    half = (Q + 1) // 2
+    ok0 = [t for t in range(-1664, 1665) if fp.decodes(t) == 0]
+    ok1 = [t for t in range(-1664, 1665) if fp.decodes(half + t) == 1]
+    if (ok0[0], ok0[-1], ok1[0], ok1[-1]) != (-832, 832, -832, 831):
+        fail("the decoding intervals differ from [-832, 832] and [-832, 831]")
+    return lo, hi
+
+
+def ntt_product() -> list:
+    """Coefficients, low first, of the product of X^2 - 17^(2 br7(i) + 1) mod q."""
+    poly = [1]
+    for i in range(128):
+        gamma = pow(17, 2 * bitrev7(i) + 1, Q)
+        shifted = [0, 0] + poly
+        poly = [(s - gamma * c) % Q for s, c in zip(shifted, poly + [0, 0])]
+    return poly
 
 
 def ntt_facts() -> dict:
@@ -117,6 +156,8 @@ def ntt_facts() -> dict:
     expected = [centred(pow(17, bitrev7(i), Q) * 2**16 % Q) for i in range(128)]
     if zetas != expected:
         fail("ZETAS is not the centred Montgomery form of 17^bitrev7(i)")
+    if ntt_product() != [1] + [0] * 255 + [1]:
+        fail("the 128 factors X^2 - 17^(2 br7(i) + 1) do not multiply to X^256 + 1")
     order = next(e for e in range(1, 257) if pow(17, e, Q) == 1)
     if order != 256 or pow(17, 128, Q) != Q - 1:
         fail("17 is not a primitive 256th root of unity mod q")
@@ -260,7 +301,22 @@ def bench_facts() -> dict:
         )
         lines.append(f" & ratio & {ratio} \\\\ \\addlinespace")
     simd = ", ".join(data["cpu_simd"]).upper() or "none"
+    now = subprocess.run(
+        ["git", "rev-parse", "HEAD:crates/kyberlib/src"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    same = (
+        "The core crate's source is identical at that commit and at the"
+        " commit this PDF was built from."
+        if now == data["src_tree"]
+        else "The core crate's source changed after that commit, so these"
+        " timings may not reflect the code this PDF describes."
+    )
     return {
+        "src_same": same,
         "rows": "\n".join(lines).removesuffix(" \\addlinespace"),
         "simd": simd,
         **data,
@@ -322,9 +378,10 @@ def param_rows(sets: dict) -> str:
 
 
 def failure_rows(rates: dict) -> str:
+    events = ("strict", "bit0", "bit1", "fair", "conservative")
     return "\n".join(
-        f"{n} & $2^{{{ref:.2f}}}$ & $2^{{{exact:.2f}}}$ & $2^{{{fips}}}$ \\\\"
-        for n, (ref, exact, fips) in rates.items()
+        f"{n} & " + " & ".join(f"${r[e]:.3f}$" for e in events) + f" & ${fips}$ \\\\"
+        for n, (r, fips) in rates.items()
     )
 
 
@@ -345,6 +402,8 @@ def render() -> str:
         acvp(),
         lean_facts(),
     )
+    decode = decode_facts()
+    pinned = acvp_pinned()
     err = {d: compress_error(d) for d in (1, 4, 5, 10, 11)}
     for d, e in err.items():
         if e != round(Fraction(Q, 2 ** (d + 1))):
@@ -363,6 +422,9 @@ def render() -> str:
         macro("LockPackages", ws["lock"]),
         macro("ParamRows", param_rows(sets)),
         macro("FailureRows", failure_rows(rates)),
+        macro("DecodeOneLo", str(decode[0])),
+        macro("AcvpPinnedFiles", str(pinned)),
+        macro("DecodeOneHi", str(decode[1])),
         macro("CrateRows", crate_rows(ws["crates"])),
         macro("ZetaOrder", ntt["order"]),
         macro("ZetaCount", ntt["count"]),
@@ -405,6 +467,7 @@ def render() -> str:
         macro("BenchOs", tex_escape(bench["os"])),
         macro("BenchDate", bench["date"]),
         macro("BenchCommit", bench["commit"]),
+        macro("BenchSrcSame", bench["src_same"]),
         macro("BenchSimd", bench["simd"]),
         macro("BenchMlKem", bench["ml_kem"]),
     ]

@@ -1,6 +1,7 @@
 {
   "date": "2026-12-15",
   "commit": "ef85805a3c46",
+  "src_tree": "74bf106544423f1fc3b2084111550fc9ffc16ded",
   "dirty": false,
   "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
   "cpu_simd": [
