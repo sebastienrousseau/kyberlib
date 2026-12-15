@@ -71,7 +71,10 @@ their domain; stating them found an integer overflow in the Barrett
 reduction, since fixed. These are exhaustive checks, not yet proofs of
 the full algorithms. The implementation passes all \klAcvpTotal{} NIST
 ACVP test vectors. We recompute the decryption failure probability from
-the parameters in the source and report performance. Every figure in
+the parameters in the source, check the compiled code for the
+divisions KyberSlash exploits on five targets, and compare performance
+with RustCrypto's \texttt{ml-kem}, which was between 2.6 and 5.2 times
+faster on our machine. Every figure in
 this paper is generated from the repository and checked in continuous
 integration. Source: \repo.
 \end{abstract}
@@ -109,7 +112,9 @@ implementations that carry stronger formal guarantees.
         Barrett reduction, a bug they found, and the trusted base axiom by
         axiom (Section~\ref{sec:formal}).
   \item The constant-time discipline, what enforces it and on which
-        targets (Section~\ref{sec:ct}); conformance, performance and
+        targets, including a check of the compiled code for KyberSlash
+        and a flaw it exposed in our own source guard
+        (Section~\ref{sec:ct}); conformance, performance and
         supply-chain evidence (Sections~\ref{sec:evidence}
         and~\ref{sec:perf}); and the gaps (Section~\ref{sec:limits}).
 \end{itemize}
@@ -301,6 +306,19 @@ hash of the embedded $ek$). kyberlib runs the first before every
 encapsulation, and on import through \texttt{validate}; it runs the
 second whenever a decapsulation key is constructed from bytes.
 
+\paragraph{Randomness.} The key generation and encapsulation methods take
+a caller-supplied RNG through the \texttt{rand\_core} 0.6 traits.
+Because Rust treats each major version of a crate as a separate crate,
+an RNG from \texttt{rand} 0.9 does not satisfy them, a problem reported
+by a user in May 2025. kyberlib therefore also exposes the two internal
+algorithms of FIPS~203 that take their randomness as bytes,
+\textsc{KeyGen\_internal}$(d, z)$ and \textsc{Encaps\_internal}$(ek, m)$,
+as \texttt{generate\_from\_seed} and \texttt{encapsulate\_from\_seed}:
+a caller draws $d$, $z$ and $m$ from any RNG of any version. FIPS~203
+requires those bytes to come from an approved generator, and $m$ to be
+fresh; the documentation says so. With the \texttt{kem-traits} feature,
+\texttt{rand} 0.10 RNGs are accepted directly.
+
 \section{Correctness}\label{sec:correctness}
 
 Expanding the algorithms with the compression errors
@@ -423,11 +441,12 @@ keys from the C reference implementation because Clang~15--18 turned the
 mask in \texttt{poly\_frommsg} into a branch (CVE-2024-37880). Three
 mechanisms apply.
 \begin{itemize}
-  \item \emph{No division by $q$.} A guard script rejects any source line
-        dividing by or reducing modulo \texttt{KYBER\_Q}; reduction uses
+  \item \emph{No division by $q$ on secret data.} Reduction uses
         Propositions~\ref{prop:mont} and~\ref{prop:barrett} and
-        compression the multiply-and-shift of Lemma~\ref{lem:compress}.
-        This is the KyberSlash defence \cite{kyberslash}.
+        compression the multiply-and-shift of Lemma~\ref{lem:compress},
+        the KyberSlash defence \cite{kyberslash}. A guard script rejects
+        any source line dividing by or reducing modulo
+        \texttt{KYBER\_Q} unless it is marked as a compile-time constant.
   \item \emph{Value barriers.} Secret masks pass through
         \texttt{core::hint::black\_box} before use, to keep the compiler
         from reasoning about their values. This is best effort only: the
@@ -450,9 +469,44 @@ stable Rust toolchain; and it runs the library under Valgrind memcheck
 with secret inputs marked undefined, the ctgrind technique \cite{ctgrind},
 at optimisation levels \texttt{0}, \texttt{1}, \texttt{2}, \texttt{3},
 \texttt{s} and \texttt{z} on \texttt{x86\_64}. Each release also requires
-a recorded statistical timing test with dudect \cite{dudect}. Other
-targets, including \texttt{wasm32}, and other compiler versions are not
-checked.
+a recorded statistical timing test with dudect \cite{dudect}. These
+branch and memory checks do not cover \texttt{wasm32} or other compiler
+versions.
+
+\paragraph{KyberSlash in the compiled code.} KyberSlash recovers keys
+from the timing of divisions by $q$ in message decoding and in the
+compression during re-encryption, and the paper that describes it names
+kyberlib among the libraries patched after disclosure \cite{kyberslash}.
+The division is a compiler decision: we compiled
+\texttt{(((t << 1) + 1664) / 3329) \& 1} with the current Rust compiler
+and obtained a multiplication at \texttt{opt-level=3} but a hardware
+divide at \texttt{opt-level=z} on \texttt{x86\_64}, \texttt{aarch64}
+and Cortex-M4 alike, as the paper found for C at \texttt{-Os}. A source
+check is therefore not enough. On every change, continuous integration
+emits kyberlib's release assembly for \texttt{x86\_64},
+\texttt{aarch64}, \texttt{thumbv7em} (Cortex-M4F), \texttt{riscv32imac}
+and \texttt{wasm32} at \texttt{opt-level} \texttt{3}, \texttt{s} and
+\texttt{z}, lists every division instruction and division library call,
+attributes outlined code to its callers, and fails unless each sits in a
+function whose operands are public. Today there is none at \texttt{3} or
+\texttt{s}; at \texttt{z} there are divisions only in sampling the
+public matrix, in the length check of a public key and in a hash output
+length, and none in compression, message decoding, the NTT, reduction,
+noise sampling or decapsulation. With the KyberSlash1 line of the paper
+put back into \texttt{compress\_d1}, the check fails at
+\texttt{opt-level=z} with a divide in \texttt{poly\_tomsg} and passes
+at \texttt{opt-level=3}, which is why it covers all three levels. The
+check reads instructions, not timing, and does not cover variable-time
+multipliers.
+
+\paragraph{A flaw in our own guard.} Writing that test exposed a bug: the
+guard script's patterns ended in \verb|\b|, which its tool (awk)
+reads as a backspace rather than a word boundary, so from version 0.0.7
+to 0.0.25 the guard matched nothing and passed any input, including the
+KyberSlash1 line. The source was nevertheless clean, as the compiled-code
+check confirms on every target; the guard is fixed, and a self-test that
+feeds it the vulnerable lines of the paper now runs in continuous
+integration and fails on the old version.
 
 \section{Formal verification}\label{sec:formal}
 
@@ -546,7 +600,9 @@ check the inputs of FIPS~203 \S7, run through the public API. In this
 vector set all \klAcvpInvalidEkWrongLength{} of the \klAcvpInvalidEk{}
 invalid encapsulation keys have the wrong length, so they exercise the
 length check rather than the modulus check; unit tests cover the modulus
-check at the $q-1$ and $q$ boundary.
+check at the $q-1$ and $q$ boundary. The 75 encapsulation vectors also
+run through \texttt{encapsulate\_from\_seed}, which must reproduce each
+expected ciphertext and shared secret from the vector's $m$.
 
 \paragraph{Further vectors and tests.} The known-answer tests of the
 reference implementation, the C2SP CCTV vectors \cite{cctv} and the
@@ -564,32 +620,44 @@ build provenance.
 
 \section{Performance}\label{sec:perf}
 
-Table~\ref{tab:perf} gives the median time of each operation, measured
-with criterion by \texttt{make paper-bench}. Encapsulation and
-decapsulation include the FIPS~203 input checks; the random-number
-generator is the operating system's.
+Table~\ref{tab:perf} compares kyberlib with RustCrypto's \texttt{ml-kem}
+\klBenchMlKem{} \cite{mlkemrc}, measured in one criterion run by
+\texttt{make paper-bench} on the same machine and compiler. Both draw
+randomness from the same generator, \texttt{ml-kem} through an adapter
+to its trait version. \texttt{ml-kem} is built without default
+features, so it does not cache the expanded matrix. Encapsulation in
+kyberlib includes the FIPS~203 modulus check on every call.
 
 \begin{table}[h]
 \centering
-\caption{Median time in microseconds, kyberlib at commit
-\texttt{\klBenchCommit}, on an \klBenchCpu{} (\klBenchOs,
-\klBenchRustc), measured \klBenchDate. Single thread, portable scalar
-code.}\label{tab:perf}
+\caption{Median time in microseconds and the ratio kyberlib/\texttt{ml-kem},
+at commit \texttt{\klBenchCommit}, on an \klBenchCpu{} (\klBenchOs,
+\klBenchRustc), measured \klBenchDate. Single thread. The CPU supports
+\klBenchSimd. Each median's 95\% interval is within 2\% of it; the
+intervals are in \texttt{paper/data/bench.json}.}\label{tab:perf}
 \small
-\begin{tabular}{lrrr}
+\begin{tabular}{llrrr}
 \toprule
-Set & KeyGen & Encaps & Decaps\\
+Set & Library & KeyGen & Encaps & Decaps\\
 \midrule
 \klBenchRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-These figures come from a laptop processor with frequency scaling, not a
-dedicated benchmarking machine, and are indicative only. kyberlib has no
-SIMD code path, so implementations with AVX2 or NEON back ends
-(Section~\ref{sec:related}) will be faster on those targets. A comparison
-with other Rust implementations on the same machine is future work.
+kyberlib is several times slower. The comparison is not
+like for like, and it favours \texttt{ml-kem} for a known reason: on
+\texttt{x86\_64} it selects AVX2 code for the NTT and the
+multiply-accumulate at run time, and kyberlib has only portable scalar
+code. We have not measured \texttt{ml-kem} with its SIMD paths disabled,
+nor on another architecture, so how much of the gap the SIMD paths
+explain is not established here. The figures come from a laptop
+processor with frequency scaling: between two runs on the same day the
+kyberlib ML-KEM-512 key generation median moved from 13.2 to
+20.3\,µs, and across two comparison runs the per-operation ratios ranged
+from 2.6 to 5.2 (2.8 to 4.2 in the run shown). Both absolute values and
+ratios should be read as indicative. \texttt{ml-kem} states that it has
+not been independently audited; nor has kyberlib.
 
 \section{Related work}\label{sec:related}
 
@@ -616,7 +684,8 @@ implementations with performance close to the fastest unverified ones
 \paragraph{Unverified Rust.} RustCrypto's \texttt{ml-kem} \cite{mlkemrc}
 and \texttt{fips203} \cite{fips203crate} are pure-Rust,
 \texttt{no\_std} implementations without formal verification;
-\texttt{ml-kem} states that it has not been independently audited.
+\texttt{ml-kem} states that it has not been independently audited, and
+Section~\ref{sec:perf} compares its speed with kyberlib's.
 
 \paragraph{Where kyberlib sits.} kyberlib is unverified Rust on the way
 to verified Rust. What distinguishes it is a translation of the whole
@@ -633,16 +702,20 @@ arithmetic only, by exhaustive evaluation that trusts the Lean compiler:
 Montgomery reduction, the NTT, the encoding functions and the
 key-encapsulation algorithms, and kernel-checked replacements for
 \texttt{native\_decide}, are the next steps. Internal secrets are not
-zeroized (Section~\ref{sec:zeroize}). The constant-time checks cover two
-targets and one compiler version at a time. Statistical timing tests do
-not run on every change.
+zeroized (Section~\ref{sec:zeroize}). kyberlib has no SIMD code and is
+several times slower than \texttt{ml-kem} on \texttt{x86\_64}
+(Section~\ref{sec:perf}). The branch checks cover two targets and the
+division check five, each with one compiler version at a time; neither
+measures timing, and statistical timing tests do not run on every
+change.
 
 \section*{Reproducing this paper}
 
 The source is at \repo; this PDF was built from commit
 \texttt{\klCommit}. The facts in it are generated by
 \texttt{python3 scripts/paper\_facts.py} and checked by
-\texttt{make check-paper}; the timings by \texttt{make paper-bench}; and
+\texttt{make check-paper}; the timings by \texttt{make paper-bench};
+the division check by \texttt{make kyberslash-asm}; and
 the PDF is built with inclusio by \texttt{make paper} and validated
 against PDF/UA-2 and PDF/A-4f with veraPDF. All but the timings run in
 continuous integration.

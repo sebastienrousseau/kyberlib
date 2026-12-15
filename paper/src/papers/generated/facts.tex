@@ -4,7 +4,7 @@
 % run `make paper-facts`. `make check-paper` fails when this is stale.
 \newcommand{\klVersion}{0.0.25}
 \newcommand{\klMsrv}{1.89}
-\newcommand{\klLockPackages}{236}
+\newcommand{\klLockPackages}{242}
 \newcommand{\klParamRows}{ML-KEM-512 & 1 & 2 & 3 & 2 & 10 & 4 & 800 & 1632 & 768 \\
 ML-KEM-768 & 3 & 3 & 2 & 2 & 10 & 4 & 1184 & 2400 & 1088 \\
 ML-KEM-1024 & 5 & 4 & 2 & 2 & 11 & 5 & 1568 & 3168 & 1568 \\}
@@ -44,11 +44,19 @@ ML-KEM-1024 & $2^{-175.20}$ & $2^{-174.96}$ & $2^{-174.8}$ \\}
 \newcommand{\klLeanAxioms}{28}
 \newcommand{\klAeneasRelease}{nightly-2026.12.15-b89ab1e}
 \newcommand{\klLeanVersion}{v4.36.0}
-\newcommand{\klBenchRows}{ML-KEM-512 & 13.2 & 14.2 & 16.7 \\
-ML-KEM-768 & 23.0 & 23.3 & 25.8 \\
-ML-KEM-1024 & 36.7 & 35.4 & 37.5 \\}
+\newcommand{\klBenchRows}{ML-KEM-512 & \texttt{kyberlib} & 20.3 & 21.9 & 25.7 \\
+ & \texttt{ml-kem} & 7.2 & 6.4 & 6.0 \\
+ & ratio & 2.8$\times$ & 3.4$\times$ & 4.2$\times$ \\ \addlinespace
+ML-KEM-768 & \texttt{kyberlib} & 23.1 & 24.9 & 28.1 \\
+ & \texttt{ml-kem} & 7.6 & 6.6 & 9.3 \\
+ & ratio & 3.0$\times$ & 3.8$\times$ & 3.0$\times$ \\ \addlinespace
+ML-KEM-1024 & \texttt{kyberlib} & 38.6 & 35.9 & 38.8 \\
+ & \texttt{ml-kem} & 10.3 & 9.0 & 12.4 \\
+ & ratio & 3.7$\times$ & 4.0$\times$ & 3.1$\times$ \\}
 \newcommand{\klBenchCpu}{AMD Ryzen AI 9 HX 370 w/ Radeon 890M}
 \newcommand{\klBenchRustc}{rustc 1.100.1 (20ddd0171 2026-11-25)}
 \newcommand{\klBenchOs}{Linux 7.3.8-1-cachyos}
 \newcommand{\klBenchDate}{2026-12-15}
-\newcommand{\klBenchCommit}{9284c199ba82}
+\newcommand{\klBenchCommit}{ef85805a3c46}
+\newcommand{\klBenchSimd}{AVX2, AVX512F}
+\newcommand{\klBenchMlKem}{0.3.8}

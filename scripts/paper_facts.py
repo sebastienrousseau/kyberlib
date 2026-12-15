@@ -246,11 +246,25 @@ def lean_facts() -> dict:
 def bench_facts() -> dict:
     """The committed benchmark record (scripts/paper_bench.py)."""
     data = json.loads(read("paper/data/bench.json"))
-    rows = "\n".join(
-        f"{s} & {m['keygen']:.1f} & {m['encaps']:.1f} & {m['decaps']:.1f} \\\\"
-        for s, m in data["median_us"].items()
-    )
-    return {"rows": rows, **data}
+    if data["dirty"]:
+        raise SystemExit("paper-facts: bench.json was measured on a modified tree")
+    ops = ("keygen", "encaps", "decaps")
+    lines = []
+    for s, impls in data["us"].items():
+        for i, (name, m) in enumerate(impls.items()):
+            cells = " & ".join(f"{m[op]['median']:.1f}" for op in ops)
+            lines.append(f"{s if i == 0 else ''} & \\texttt{{{name}}} & {cells} \\\\")
+        ours, theirs = impls["kyberlib"], impls["ml-kem"]
+        ratio = " & ".join(
+            f"{ours[op]['median'] / theirs[op]['median']:.1f}$\\times$" for op in ops
+        )
+        lines.append(f" & ratio & {ratio} \\\\ \\addlinespace")
+    simd = ", ".join(data["cpu_simd"]).upper() or "none"
+    return {
+        "rows": "\n".join(lines).removesuffix(" \\addlinespace"),
+        "simd": simd,
+        **data,
+    }
 
 
 def build_info() -> str:
@@ -391,6 +405,8 @@ def render() -> str:
         macro("BenchOs", tex_escape(bench["os"])),
         macro("BenchDate", bench["date"]),
         macro("BenchCommit", bench["commit"]),
+        macro("BenchSimd", bench["simd"]),
+        macro("BenchMlKem", bench["ml_kem"]),
     ]
     return "".join(out)
 
