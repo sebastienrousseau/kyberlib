@@ -58,12 +58,15 @@ python3 "$root/scripts/lean_dedup_fields.py" \
   "$out/Kyberlib/Types.lean" "$out/Kyberlib/Funs.lean" | tee -a "$out/extract.log"
 
 # Aeneas leaves the std, zeroize and rand_core items it does not model
-# as axioms in *_Template.lean. Until P3.2 gives them definitions, use
-# the templates as they are: the axioms are the trusted boundary.
+# as axioms in *_Template.lean. Use the templates; the axioms left after
+# lean_externals.py are the trusted boundary (proofs/lean/README.md).
 for kind in Types Funs; do
   cp "$out/Kyberlib/${kind}External_Template.lean" \
     "$out/Kyberlib/${kind}External.lean"
 done
+# P3.2: black_box and wrapping_neg get their Rust semantics.
+python3 "$root/scripts/lean_externals.py" "$out/Kyberlib/FunsExternal.lean" \
+  | tee -a "$out/extract.log"
 errors=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\r/\n/g' "$out/extract.log" \
   | grep -c '\[Error\]' || true)
 echo "aeneas exit $status, $errors error(s); model in $out/Kyberlib"

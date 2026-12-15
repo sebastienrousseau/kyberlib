@@ -31,12 +31,14 @@ Nothing is proved yet.
 
 Aeneas leaves what it does not translate as Lean axioms in
 `Kyberlib/TypesExternal.lean` and `Kyberlib/FunsExternal.lean`, which
-`scripts/lean-extract.sh` copies from Aeneas's templates. Today they are:
+`scripts/lean-extract.sh` copies from Aeneas's templates.
+`scripts/lean_externals.py` then defines `core::hint::black_box` (identity)
+and `wrapping_neg` on u8, u16 and u64 (two's-complement negation), which
+constant-time selection (`cmov`) uses. The 28 axioms left are:
 
 | Group | Axioms | Effect on proofs |
 | --- | --- | --- |
 | `Debug` impls, kept opaque | 15 | None: formatting only |
-| `core` integer helpers: `wrapping_neg` on u8, u16 and u64; `hint::black_box` | 4 | P3.2 gives each its definition; constant-time selection (`cmov`) uses them |
 | Slice equality, `Hash` for isize | 2 | P3.2 defines slice equality, used by the decapsulation check |
 | `NonZero`, `rand_core::Error` and their helpers | 7 | None: error path of the RNG wrapper |
 | `zeroize` | 2 | None for values: memory clearing |
