@@ -7,7 +7,8 @@ FIPS 203 on every input of its domain.
 
 Each theorem runs the extracted Lean function (from Aeneas, in
 `Kyberlib/Funs.lean`) on every input and compares the result with the
-FIPS 203 formula. The check is discharged by `native_decide`, so these
+FIPS 203 formula. Aeneas's `Result` is an interaction tree, observed
+through `Result.match`. The check is discharged by `native_decide`, so these
 theorems trust the Lean compiler as well as the kernel (the
 `Lean.ofReduceBool` axiom). Replacing them with kernel-checked proofs
 (`bv_decide` or Aeneas's `progress`) is later P3.3 work.
@@ -43,7 +44,7 @@ def i16 (c : Int) : Std.I16 := { bv := BitVec.ofInt _ c }
 def specDecompress (d y : Nat) : Nat := (y * q + 2 ^ (d - 1)) / 2 ^ d
 
 def d5Ok (n : Nat) : Bool :=
-  match kyberlib.reference.compress.decompress_d5 (u8 n) with
+  match (kyberlib.reference.compress.decompress_d5 (u8 n)).match with
   | .ok y => y.val == ((specDecompress 5 (n % 32) : Nat) : Int)
   | _ => false
 
@@ -58,7 +59,7 @@ def decompressOk (d : Nat) (n : Nat) : Bool :=
   let r := match d with
     | 10 => kyberlib.reference.compress.decompress_coeff (u16 n) 10#u32 0x3ff#u16
     | _ => kyberlib.reference.compress.decompress_coeff (u16 n) 11#u32 0x7ff#u16
-  match r with
+  match r.match with
   | .ok y => y.val == ((specDecompress d (n % 2 ^ d) : Nat) : Int)
   | _ => false
 
@@ -87,13 +88,13 @@ def compressRun (d : Nat) (c : Int) : Result Std.U16 :=
 /-- Inputs indexed from `-q`: `n < 2q` stands for `c = n - q`. -/
 def compressOk (d : Nat) (n : Nat) : Bool :=
   let c : Int := (n : Int) - q
-  match compressRun d c with
+  match (compressRun d c).match with
   | .ok y => y.val == specCompress d (c % (q : Int)).toNat
   | _ => false
 
 /-- No input of type i16 makes `compress_coeff` panic. -/
 def compressTotal (d : Nat) (n : Nat) : Bool :=
-  match compressRun d ((n : Int) - 32768) with
+  match (compressRun d ((n : Int) - 32768)).match with
   | .ok _ => true
   | _ => false
 
@@ -119,7 +120,7 @@ theorem compress_coeff_total :
 
 def barrettOk (n : Nat) : Bool :=
   let a : Int := (n : Int) - 32768
-  match kyberlib.reference.reduce.barrett_reduce (i16 a) with
+  match (kyberlib.reference.reduce.barrett_reduce (i16 a)).match with
   | .ok r => (r.val - a) % (q : Int) == 0 && -1664 ≤ r.val && r.val ≤ 1664
   | _ => false
 
