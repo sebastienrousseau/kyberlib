@@ -261,6 +261,11 @@ user-id = 267
 user-login = "tarcieri"
 user-name = "Tony Arcieri"
 
+[[publisher.cpufeatures]]
+version = "0.3.2"
+when = "2026-12-09"
+trusted-publisher = "github:RustCrypto/utils"
+
 [[publisher.criterion]]
 version = "0.4.0"
 when = "2022-09-10"
@@ -394,6 +399,11 @@ user-id = 6743
 user-login = "epage"
 user-name = "Ed Page"
 
+[[publisher.keccak]]
+version = "0.2.3"
+when = "2026-12-10"
+trusted-publisher = "github:RustCrypto/sponges"
+
 [[publisher.kem]]
 version = "0.3.0"
 when = "2026-04-03"
@@ -449,6 +459,16 @@ when = "2021-10-04"
 user-id = 31684
 user-login = "Alexhuszagh"
 user-name = "Alexander Huszagh"
+
+[[publisher.ml-kem]]
+version = "0.3.8"
+when = "2026-12-12"
+trusted-publisher = "github:RustCrypto/KEMs"
+
+[[publisher.module-lattice]]
+version = "0.2.7"
+when = "2026-12-12"
+trusted-publisher = "github:RustCrypto/KEMs"
 
 [[publisher.once_cell]]
 version = "1.21.4"
@@ -634,6 +654,16 @@ version = "0.11.3"
 when = "2026-11-30"
 trusted-publisher = "github:RustCrypto/hashes"
 
+[[publisher.sha3]]
+version = "0.12.0"
+when = "2026-05-15"
+trusted-publisher = "github:RustCrypto/hashes"
+
+[[publisher.shake]]
+version = "0.1.0"
+when = "2026-05-15"
+trusted-publisher = "github:RustCrypto/XOFs"
+
 [[publisher.slab]]
 version = "0.4.12"
 when = "2026-01-31"
@@ -645,6 +675,11 @@ user-name = "Alice Ryhl"
 version = "0.8.1"
 when = "2026-10-05"
 trusted-publisher = "github:RustCrypto/formats"
+
+[[publisher.sponge-cursor]]
+version = "0.1.0"
+when = "2026-05-08"
+trusted-publisher = "github:RustCrypto/utils"
 
 [[publisher.syn]]
 version = "2.0.117"
@@ -2375,15 +2410,6 @@ who = "Henri Sivonen <hsivonen@hsivonen.fi>"
 criteria = "safe-to-deploy"
 version = "1.0.0"
 aggregated-from = "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/supply-chain/audits.toml"
-
-[[audits.mozilla.audits.cpufeatures]]
-who = "Alex Franchuk <afranchuk@mozilla.com>"
-criteria = "safe-to-deploy"
-version = "0.3.1"
-notes = """
-No dependencies aside from libc, and no use of std. Unsafe code is minimal and necessary.
-"""
-aggregated-from = "https://raw.githubusercontent.com/mozilla/cargo-vet/main/supply-chain/audits.toml"
 
 [[audits.mozilla.audits.crunchy]]
 who = "Erich Gubler <erichdongubler@gmail.com>"

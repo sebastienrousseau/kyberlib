@@ -68,6 +68,9 @@ insta       = { workspace = true }
 # Welch's t-test for the constant-time analysis harness
 # (`benches/dudect.rs`). Pairs with `scripts/dudect.sh`.
 dudect-bencher = { workspace = true }
+# RustCrypto ML-KEM for the comparison benchmark (`benches/compare.rs`,
+# `make paper-bench`). Dev-only; approved by name 2026-12-15.
+ml-kem = { workspace = true }
 
 [lib]
 # v0.0.7 narrows `crate-type` from `["cdylib", "rlib", "staticlib"]` to `rlib`
@@ -81,6 +84,10 @@ path       = "src/lib.rs"
 [[bench]]
 name    = "api"
 harness = false   # criterion provides its own main via `criterion_main!`
+
+[[bench]]
+name    = "compare"
+harness = false   # same-machine comparison with RustCrypto ml-kem
 
 # dudect-bencher Welch's t-test harness for constant-time analysis.
 # Run with: `cargo bench -p kyberlib --bench dudect -- --continuous decap_valid_vs_invalid`

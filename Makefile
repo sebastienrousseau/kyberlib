@@ -131,7 +131,7 @@ check-failure-rate: ## Recompute the decryption failure rate from paramsets.rs a
 paper-facts: ## Regenerate the white paper's facts from the repository.
 	python3 scripts/paper_facts.py
 
-paper-bench: ## Measure KeyGen/Encaps/Decaps for the white paper (machine-specific; commit the result).
+paper-bench: ## Time kyberlib against RustCrypto ml-kem for the white paper (machine-specific; commit the result).
 	python3 scripts/paper_bench.py
 
 check-paper: ## Fail if the white paper's generated facts are stale.

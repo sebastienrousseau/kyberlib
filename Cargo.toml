@@ -60,6 +60,10 @@ rustcrypto-kem   = { package = "kem", version = "0.3.0", default-features = fals
 # `extra-sizes`. Already in the graph through `kem`; approved 2026-12-05.
 hybrid-array     = { version = "0.4.13", default-features = false, features = ["extra-sizes"] }
 criterion        = { version = "0.8.2", default-features = false }
+# RustCrypto ML-KEM, dev-only: the same-machine comparison benchmark for
+# the white paper (benches/compare.rs). Approved by the maintainer by
+# name on 2026-12-15.
+ml-kem           = { version = "0.3.8", default-features = false }
 serde            = { version = "1.0",   default-features = false, features = ["derive"] }
 serde_json       = { version = "1.0.157", default-features = false, features = ["alloc"] }
 # X25519 classical KEM (used by `kyberlib-hybrid`'s X25519MLKEM768).
