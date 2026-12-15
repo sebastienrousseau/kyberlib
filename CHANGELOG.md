@@ -58,6 +58,14 @@ versioning and support policy.
   `scripts/paper_facts.py` generates from the repository
   (`make paper`, `make check-paper`).
 
+- `make paper-arxiv` (`scripts/paper_arxiv.py`): an arXiv source bundle
+  of the white paper that compiles with pdfLaTeX and inclusio's
+  `pub-arxiv` class, with the facts pre-generated.
+- CI prints the axioms of every Lean theorem (`PrintAxioms.lean`).
+- The paper generator checks the ACVP files against
+  `tests/acvp/SHA256SUMS`, the NTT factorisation, the FIPS 203 decoding
+  intervals, and whether the core crate changed since the benchmark run.
+
 ### Changed
 
 - Loops that mutate through an iterator are index loops, and
@@ -75,6 +83,16 @@ versioning and support policy.
 
 ### Fixed
 
+- Docs said `no_std` needs an allocator; the core crate never allocates,
+  and a Cortex-M4 binary links without one.
+- `failure_probability.py` reports the strict, per-bit, mean and
+  conservative events; `--check` now requires the conservative tail
+  (|T| >= 832) to round to the FIPS 203 rate, as it does for all three
+  sets, instead of a half-bit tolerance.
+- White paper revised after two external reviews: the NTT root argument,
+  the decoding intervals, the Barrett overflow description, the scope of
+  the proofs, input checks, zeroization conformance, test and timing
+  claims, and references.
 - `scripts/kyberslash-guard.sh` never matched: its awk patterns ended in
   `\b`, a backspace in awk, so the KyberSlash source guard passed any
   input since 0.0.7. It now catches the paper's three vulnerable lines,
