@@ -72,6 +72,40 @@ jobs:
           sha256sum "$pdf"
           cp "$pdf" "$RUNNER_TEMP/kyberlib-whitepaper.pdf"
 
+      - name: Audit the PDF with veraPDF (PDF/UA-2, PDF/A-4f)
+        env:
+          VERAPDF_URL: https://software.verapdf.org/rel/1.30/verapdf-greenfield-1.30.3-installer.zip
+          VERAPDF_SHA256: b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/verapdf.zip" "$VERAPDF_URL"
+          echo "$VERAPDF_SHA256  $RUNNER_TEMP/verapdf.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/verapdf.zip" -d "$RUNNER_TEMP/verapdf-installer"
+          cat > "$RUNNER_TEMP/auto-install.xml" <<XML
+          <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+          <AutomatedInstallation langpack="eng">
+            <com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="welcome"/>
+            <com.izforge.izpack.panels.target.TargetPanel id="install_dir">
+              <installpath>$RUNNER_TEMP/verapdf</installpath>
+            </com.izforge.izpack.panels.target.TargetPanel>
+            <com.izforge.izpack.panels.packs.PacksPanel id="sdk_pack_select">
+              <pack index="0" name="veraPDF GUI" selected="false"/>
+              <pack index="1" name="veraPDF CLI" selected="true"/>
+              <pack index="2" name="veraPDF Documentation" selected="false"/>
+              <pack index="3" name="veraPDF Sample Plugins" selected="false"/>
+            </com.izforge.izpack.panels.packs.PacksPanel>
+            <com.izforge.izpack.panels.install.InstallPanel id="install"/>
+            <com.izforge.izpack.panels.finish.FinishPanel id="finish"/>
+          </AutomatedInstallation>
+          XML
+          installer=$(find "$RUNNER_TEMP/verapdf-installer" -name verapdf-install -type f | head -1)
+          java -version
+          "$installer" "$RUNNER_TEMP/auto-install.xml"
+          for flavour in ua2 4f; do
+            out=$("$RUNNER_TEMP/verapdf/verapdf" --flavour "$flavour" --format text "$RUNNER_TEMP/kyberlib-whitepaper.pdf")
+            echo "$out"
+            grep -q '^PASS ' <<<"$out"
+          done
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kyberlib-whitepaper
