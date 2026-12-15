@@ -45,6 +45,12 @@ versioning and support policy.
   opt-level 3, s and z must divide only on public operands. At opt-level
   z the compiler turns `/ 3329` into a divide instruction, as the paper
   found for C at `-Os`; kyberlib has none on a secret path.
+- `tests/test_differential_mlkem.rs`: for 256 seeds per parameter set,
+  kyberlib and RustCrypto `ml-kem` must agree byte for byte on
+  `KeyGen_internal`, `Encaps_internal`, cross decapsulation and the
+  implicit-rejection secret of a tampered ciphertext. With the `fips`
+  backend tests (AWS-LC), kyberlib is now cross-tested against two
+  independent implementations.
 - `benches/compare.rs` (`make paper-bench`) times kyberlib against
   RustCrypto `ml-kem` 0.3.8 in one run on one machine; `ml-kem` is a new
   dev-dependency, approved by name, and is not linked into the library.
