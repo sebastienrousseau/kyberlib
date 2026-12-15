@@ -21,7 +21,7 @@ import re
 import sys
 from collections import Counter
 
-FIELD = re.compile(r"^(  )(\w+)( :=? |\s*:=?$| :=?$)", re.M)
+FIELD = re.compile(r"^(  )(\w+)( :=? |\s*:=?$| :=?$)", re.MULTILINE)
 CLAUSES = re.compile(r'parentClauses := \[([^\]]*)\]')
 
 
@@ -59,13 +59,15 @@ def dedup_paragraph(par: str) -> tuple[str, int]:
 
 def main(paths: list[str]) -> int:
     for path in paths:
-        text = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
         pars = text.split("\n\n")
         total = 0
         for i, par in enumerate(pars):
             pars[i], n = dedup_paragraph(par)
             total += n
-        open(path, "w", encoding="utf-8").write("\n\n".join(pars))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n\n".join(pars))
         print(f"{path}: renamed {total} duplicate field(s)")
     return 0
 
