@@ -9,8 +9,9 @@ Each theorem runs the extracted Lean function (from Aeneas, in
 `Kyberlib/Funs.lean`) on every input and compares the result with the
 FIPS 203 formula. Aeneas's `Result` is an interaction tree, observed
 through `Result.match`. The check is discharged by `native_decide`, so these
-theorems trust the Lean compiler as well as the kernel (the
-`Lean.ofReduceBool` axiom). Replacing them with kernel-checked proofs
+theorems trust the Lean compiler as well as the kernel: since Lean 4.29
+each use adds its own axiom (`<theorem>._native.native_decide.ax_N`),
+which `PrintAxioms.lean` lists. Replacing them with kernel-checked proofs
 (`bv_decide` or Aeneas's `progress`) is later P3.3 work.
 -/
 import Kyberlib.Funs
