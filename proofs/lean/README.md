@@ -11,17 +11,45 @@ compare them with a Lean specification of FIPS 203.
 
 ## Status
 
-Nothing is proved yet. This directory holds the pinned toolchain and the
-Lake project; the first extraction (P3.1) runs in the manual
-[`Lean extraction`](../../.github/workflows/lean.yml) workflow.
+The extraction works end to end (P3.1). Charon and Aeneas translate every
+function of `crates/kyberlib` with no errors, and `lake build Kyberlib`
+type-checks the model with no `sorry`. The model has 677 definitions in
+about 12,000 lines of Lean. The
+[`Lean extraction`](../../.github/workflows/lean.yml) workflow redoes this
+weekly, on pull requests that touch the crate's source, and on demand.
+Nothing is proved yet.
 
 | Item | State |
 | --- | --- |
-| P3.1 Extraction spike | Toolchain pinned; first run pending |
+| P3.1 Extraction spike | Done: 0 extraction errors, model builds |
 | P3.2 FIPS 203 specification in Lean | Open |
 | P3.3 Arithmetic layer: no panic, matches the specification | Open |
 | P3.4 K-PKE and ML-KEM end to end | Open |
 | P3.10 Failure probability recomputed | Done: `make check-failure-rate` |
+
+## Trusted boundary
+
+Aeneas leaves what it does not translate as Lean axioms in
+`Kyberlib/TypesExternal.lean` and `Kyberlib/FunsExternal.lean`, which
+`scripts/lean-extract.sh` copies from Aeneas's templates. Today they are:
+
+| Group | Axioms | Effect on proofs |
+| --- | --- | --- |
+| `Debug` impls, kept opaque | 15 | None: formatting only |
+| `core` integer helpers: `wrapping_neg` on u8, u16 and u64; `hint::black_box` | 4 | P3.2 gives each its definition; constant-time selection (`cmov`) uses them |
+| Slice equality, `Hash` for isize | 2 | P3.2 defines slice equality, used by the decapsulation check |
+| `NonZero`, `rand_core::Error` and their helpers | 7 | None: error path of the RNG wrapper |
+| `zeroize` | 2 | None for values: memory clearing |
+| Types: `NonZero`, `NonZeroU32Inner`, `rand_core::Error` | 3 | None |
+
+Two kinds of source change make the crate extractable. Both are checked by
+`make ci` and the 180 ACVP vectors. First, every loop that mutates through
+an iterator (`iter_mut`, `zip`, `all`) is an index loop. The pinned Aeneas
+Lean library cannot model those iterators. Second, the per-coefficient
+`Compress_d` and `Decompress_d` live in `crates/kyberlib/src/reference/compress.rs`,
+one loop per function. `scripts/lean_dedup_fields.py` works around
+AeneasVerif/aeneas#1245 (duplicate parent-clause field names); remove it when
+that issue is fixed.
 
 ## What the proofs will and will not cover
 

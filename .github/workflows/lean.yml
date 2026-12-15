@@ -1,11 +1,20 @@
 name: Lean extraction
 
 # Plan P3.1: extract crates/kyberlib to Lean 4 with Charon and Aeneas,
-# then build the Lean project. Manual for now: the spike reports which
-# functions extract and which do not. Not a required check (D13 option A).
-# It becomes scheduled once the arithmetic layer extracts cleanly.
+# then build the Lean model and proofs. Every function extracts and the
+# model builds, so this guards against a change that breaks either. Not a
+# required check (D13 option A).
 
 on:
+  pull_request:
+    paths:
+      - "crates/kyberlib/src/**"
+      - "proofs/lean/**"
+      - "scripts/lean-extract.sh"
+      - "scripts/lean_dedup_fields.py"
+      - ".github/workflows/lean.yml"
+  schedule:
+    - cron: "41 4 * * 2"
   workflow_dispatch:
 
 permissions:

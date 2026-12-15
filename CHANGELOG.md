@@ -21,10 +21,19 @@ versioning and support policy.
 - `proofs/lean/`: the Lean 4 project for the Charon and Aeneas track,
   with the toolchain pinned in `toolchain.env`;
   `scripts/lean-extract.sh` and the manual `Lean extraction` workflow
-  extract the crate. Nothing is proved yet.
+  extract the crate. Every function extracts, and the Lean model builds
+  with no `sorry`. Nothing is proved yet.
+- `scripts/lean_dedup_fields.py` works around AeneasVerif/aeneas#1245.
 
 ### Changed
 
+- Loops that mutate through an iterator are index loops, and
+  `Compress_d` and `Decompress_d` are per-coefficient helpers in
+  `reference/compress.rs`, so Charon and Aeneas can translate the crate.
+  Behaviour is unchanged: ACVP passes 180/180, and new tests check the
+  helpers against FIPS 203 on every input.
+- The `rng` parameter of `rng::randombytes` is now `random`. A parameter
+  name is not part of the API.
 - The README demo GIF is served from cloudcdn.pro
   (`kyberlib/v1/images/demo-0.0.25.gif`), a versioned copy that is
   byte-identical to `.github/demo.gif`, so the image no longer depends
