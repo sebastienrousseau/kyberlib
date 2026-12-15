@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper paper-bench ct-asm-check ct-valgrind kyberslash-asm \
+        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper paper-arxiv paper-bench ct-asm-check ct-valgrind kyberslash-asm \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -147,6 +147,9 @@ paper: paper-facts ## Build the white paper PDF with inclusio (needs TeX Live).
 	python3 scripts/paper_facts.py --build-info
 	cd "$(INCLUSIO_DIR)" && "$(INCLUSIO_PY)" -m inclusio.cli.build --content-dir "$(CURDIR)/paper" \
 	  build --mode camera-ready --doc kyberlib-whitepaper --force
+
+paper-arxiv: paper ## Build and compile the arXiv source bundle with pdfLaTeX.
+	python3 scripts/paper_arxiv.py "$(INCLUSIO_DIR)"
 
 check-lock: ## Verify Cargo.lock third-party package count against baseline.
 	python3 scripts/check_lock.py
