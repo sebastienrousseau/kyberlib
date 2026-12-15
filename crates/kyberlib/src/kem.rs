@@ -205,7 +205,7 @@ pub(crate) const fn dk_bytes<P: crate::paramsets::MlKemParams>() -> usize
 pub(crate) fn kem_keypair_generic<P, R>(
     pk: &mut [u8],
     sk: &mut [u8],
-    rng: &mut R,
+    random: &mut R,
     seed: Option<(&[u8], &[u8])>,
 ) -> Result<(), KyberLibError>
 where
@@ -218,7 +218,7 @@ where
     let sk_start = dk_bytes::<P>() - KYBER_SYM_BYTES;
     let pk_end = indcpa_sk_bytes + indcpa_pk_bytes;
 
-    indcpa_keypair_generic::<P, R>(pk, sk, seed, rng)?;
+    indcpa_keypair_generic::<P, R>(pk, sk, seed, random)?;
 
     sk[indcpa_sk_bytes..pk_end].copy_from_slice(&pk[..indcpa_pk_bytes]);
     hash_h(&mut sk[pk_start..sk_start], pk, indcpa_pk_bytes);
@@ -226,7 +226,7 @@ where
     if let Some(s) = seed {
         sk[sk_start..].copy_from_slice(s.1);
     } else {
-        randombytes(&mut sk[sk_start..], KYBER_SYM_BYTES, rng)?;
+        randombytes(&mut sk[sk_start..], KYBER_SYM_BYTES, random)?;
     }
 
     Ok(())
@@ -238,7 +238,7 @@ pub(crate) fn kem_enc_generic<P, R>(
     ct: &mut [u8],
     ss: &mut [u8],
     pk: &[u8],
-    rng: &mut R,
+    random: &mut R,
     seed: Option<&[u8]>,
 ) -> Result<(), KyberLibError>
 where
@@ -257,7 +257,7 @@ where
     if let Some(s) = seed {
         randbuf[..KYBER_SYM_BYTES].copy_from_slice(s);
     } else {
-        randombytes(&mut randbuf, KYBER_SYM_BYTES, rng)?;
+        randombytes(&mut randbuf, KYBER_SYM_BYTES, random)?;
     }
 
     buf[..KYBER_SYM_BYTES].copy_from_slice(&randbuf[..KYBER_SYM_BYTES]);
