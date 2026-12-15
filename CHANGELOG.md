@@ -48,7 +48,6 @@ versioning and support policy.
   subtracts in `i32`. No caller reaches those inputs; the Lean model
   found it, and a new test covers every `i16`.
 
-
 ## [0.0.25] - 2026-12-12
 
 ### Added
