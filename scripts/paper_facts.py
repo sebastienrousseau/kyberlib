@@ -156,6 +156,28 @@ def cbd_variance(eta: int) -> Fraction:
     return total
 
 
+def invalid_ek_lengths() -> tuple[int, int]:
+    """Invalid encapsulationKeyCheck keys, and how many have the wrong length."""
+    vec = ROOT / "crates/kyberlib/tests/acvp"
+    prompt = json.loads((vec / "encapDecap-prompt.json").read_text(encoding="utf-8"))
+    answer = json.loads((vec / "encapDecap-expected.json").read_text(encoding="utf-8"))
+    verdict = {
+        (g["tgId"], c["tcId"]): c.get("testPassed")
+        for g in answer["testGroups"]
+        for c in g["tests"]
+    }
+    invalid = wrong = 0
+    for group in prompt["testGroups"]:
+        if group.get("function") != "encapsulationKeyCheck":
+            continue
+        k = fp.PARAMS[group["parameterSet"]][0]
+        for case in group["tests"]:
+            if verdict[(group["tgId"], case["tcId"])] is False:
+                invalid += 1
+                wrong += len(case["ek"]) // 2 != 384 * k + 32
+    return invalid, wrong
+
+
 def acvp() -> dict:
     counts = Counter()
     for f in glob.glob(str(ROOT / "crates/kyberlib/tests/acvp/*-prompt.json")):
@@ -163,9 +185,14 @@ def acvp() -> dict:
         for group in data["testGroups"]:
             kind = group.get("function") or "keyGen"
             counts[kind] += len(group["tests"])
-    harness = read("crates/kyberlib/tests/test_acvp.rs")
+    harness = read("crates/kyberlib/tests/test_acvp.rs") + read(
+        "crates/kyberlib/tests/test_acvp_key_checks.rs"
+    )
     run = [k for k in counts if k == "keyGen" or re.search(rf'"{k}"', harness)]
+    invalid, wrong_length = invalid_ek_lengths()
     return {
+        "invalid_ek": invalid,
+        "invalid_ek_wrong_length": wrong_length,
         "counts": counts,
         "run": sum(counts[k] for k in run),
         "total": sum(counts.values()),
@@ -307,6 +334,8 @@ def render() -> str:
         macro("AcvpEncap", c["encapsulation"]),
         macro("AcvpDecap", c["decapsulation"]),
         macro("AcvpUnrun", vecs["total"] - vecs["run"]),
+        macro("AcvpInvalidEk", vecs["invalid_ek"]),
+        macro("AcvpInvalidEkWrongLength", vecs["invalid_ek_wrong_length"]),
         macro(
             "AcvpUnrunNames",
             ", ".join(f"\\texttt{{{n}}}" for n in vecs["unrun"]) or "none",

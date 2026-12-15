@@ -154,9 +154,9 @@ ct-valgrind: ## Run the Valgrind constant-time check at every opt level (needs v
 	bash scripts/ct-valgrind.sh
 
 # --------------------------------------------------------------- ACVP (phase 2)
-acvp: ## Run NIST ACVP ML-KEM-512/768/1024 vectors (180 cases). Reports pass / fail per group.
+acvp: ## Run NIST ACVP ML-KEM-512/768/1024 vectors (240 cases). Reports pass / fail per group.
 	RUSTFLAGS='--cfg KYBER_SECURITY_PARAMETERat' \
-	  $(CARGO) test -p kyberlib --test test_acvp -- --nocapture
+	  $(CARGO) test -p kyberlib --test test_acvp --test test_acvp_key_checks -- --nocapture
 
 acvp-refresh: ## Re-download NIST ACVP vectors and verify SHA-256.
 	bash scripts/acvp-refresh.sh

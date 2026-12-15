@@ -24,6 +24,17 @@ versioning and support policy.
   extract the crate. Every function extracts, and the Lean model builds
   with no `sorry`. Nothing is proved yet.
 - `scripts/lean_dedup_fields.py` works around AeneasVerif/aeneas#1245.
+- `tests/test_acvp_key_checks.rs` runs the 60 NIST ACVP
+  `encapsulationKeyCheck` and `decapsulationKeyCheck` cases through the
+  public API, so `make acvp` now runs all 240 vectors. Every invalid
+  encapsulation key in this vector set has the wrong length; unit tests
+  cover the modulus check.
+- Lean theorems for every compression the crate performs:
+  `Compress_1` (alone and after `barrett_reduce`), `Compress_4`,
+  `Compress_5` and `Decompress_4`, besides `d = 5, 10, 11`.
+- `paper/`: a white paper on kyberlib built with inclusio, whose facts
+  `scripts/paper_facts.py` generates from the repository
+  (`make paper`, `make check-paper`).
 
 ### Changed
 
