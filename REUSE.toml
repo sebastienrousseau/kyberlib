@@ -28,6 +28,7 @@ path = [
     "crates/*/CHANGELOG.md",
     ".github/**",
     "Makefile",
+    "proofs/lean/lean-toolchain",
     "Cargo.toml",
     "Cargo.lock",
     "deny.toml",

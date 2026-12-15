@@ -1,0 +1,45 @@
+name: Lean extraction
+
+# Plan P3.1: extract crates/kyberlib to Lean 4 with Charon and Aeneas,
+# then build the Lean project. Manual for now: the spike reports which
+# functions extract and which do not. Not a required check (D13 option A).
+# It becomes scheduled once the arithmetic layer extracts cleanly.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    name: Lean extraction (Charon + Aeneas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Extract with the pinned Aeneas release
+        run: scripts/lean-extract.sh "$RUNNER_TEMP/aeneas"
+
+      - name: Install elan (Lean toolchain manager) v4.5.0
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/elan-init.sh" \
+            https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh
+          echo "a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53  $RUNNER_TEMP/elan-init.sh" | sha256sum -c -
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build the Lean project
+        working-directory: proofs/lean
+        run: lake build 2>&1 | tee -a extract.log
+
+      - name: Upload the model and the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: lean-extraction
+          path: |
+            proofs/lean/Kyberlib
+            proofs/lean/Kyberlib.lean
+            proofs/lean/extract.log
