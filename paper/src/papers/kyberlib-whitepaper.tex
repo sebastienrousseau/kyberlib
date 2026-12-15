@@ -604,6 +604,18 @@ check at the $q-1$ and $q$ boundary. The 75 encapsulation vectors also
 run through \texttt{encapsulate\_from\_seed}, which must reproduce each
 expected ciphertext and shared secret from the vector's $m$.
 
+\paragraph{Differential testing.} kyberlib is compared with two
+independent implementations. With the \texttt{fips} feature, every
+operation runs both in the AWS-LC FIPS module and in kyberlib's own code,
+and the results must match in both directions, including the
+implicit-rejection secret of a tampered ciphertext. Against RustCrypto's
+\texttt{ml-kem} \cite{mlkemrc}, 256 random seeds per parameter set must
+give byte-identical encapsulation keys, ciphertexts and shared secrets
+through \textsc{KeyGen\_internal} and \textsc{Encaps\_internal}, each
+library must decapsulate the other's ciphertexts, and both must return
+the same rejection secret for a tampered ciphertext; a one-unit change to
+one compression constant makes this test fail.
+
 \paragraph{Further vectors and tests.} The known-answer tests of the
 reference implementation, the C2SP CCTV vectors \cite{cctv} and the
 Wycheproof ML-KEM cases \cite{wycheproof} run in continuous integration,
