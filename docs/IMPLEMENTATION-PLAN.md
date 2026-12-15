@@ -15,7 +15,7 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.6 (history in section 14) |
+| Plan version | 3.7 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,14 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-15, evening (plan 3.7)
+
+Merged since 3.6: kyberlib `#294` (this plan at 3.6, and `cargo vet` trusting bheisler for `criterion`, which leaves no exemptions and meets v1.0 checklist item 5); kyberlib.github.io `#11` (the `/compare/` page, the release facts check, SEO fixes); cloudcdn.pro `#289` (the comparison page's card). kyberlib is listed in the PQCTools index (Santandersecurityresearch/PQCTools `#40`, merged); `#41`, a maintainer update that puts the evidence in the row itself, is open.
+
+The Lean track started (D13 made, option A). P3.10 is done: `scripts/failure_probability.py` recomputes the decryption failure rate from the parameters in `paramsets.rs` and runs in `make ci` and the docs-lint job. Exact-decoder results are 2^-138.94, 2^-165.01 and 2^-174.96 against FIPS 203's 2^-138.8, 2^-164.8 and 2^-174.8; the published values are the slightly more conservative ones. P3.1 is in progress: the toolchain is pinned in `proofs/lean/toolchain.env` (Aeneas `nightly-2026.12.15-b89ab1e` with its SHA-256, Charon `bea3fcc`, Lean v4.36.0), `scripts/lean-extract.sh` runs Charon and Aeneas, and the manual `Lean extraction` workflow runs both and builds the Lake project. The first extraction has not run yet.
+
+Ecosystem (2026-12-15): OpenSSF Scorecard 8.1 for kyberlib and 6.8 for each satellite (no signed releases yet, `Maintained` 0 while the repositories are under 90 days old, one maintainer). OpenSSF Best Practices: all five passing; silver at 15% for kyberlib against 91% to 96% for the satellites, so kyberlib's silver answers are the cheapest gain left (P4.1).
 
 ### Status on 2026-12-15
 
@@ -104,7 +112,6 @@ Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon 
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
 | D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 completes | P1.2 (WP-K10) |
-| D13 | How far does the Lean track go, and with which tool? | A: Charon + Aeneas on the pure-Rust path, proofs under `proofs/lean/`, not a v1.0 gate; B: as A, but a v1.0 gate; C: the hax Lean backend with `hax-lib` annotations (a new dependency needing approval by name); D: no Lean track, rely on libcrux (P2.1) | A; revisit B once P3.4 is done | P3.1 to P3.10 |
 
 ### Made
 
@@ -121,6 +128,7 @@ Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon 
 | D5 | B: keep RustCrypto `kem` traits (`#155`), drop `kyberlib-cose` (`#169`, closed); `kem` 0.3.0 and `hybrid-array` approved | 2026-12-05 | WP-K13: `kem-traits` feature shipped in `v0.0.20` |
 | D1 | B: third-party audit proceeds after M2 against `v0.0.22`; RFP ready (`#280`, replaces `#177`) | 2026-12-06 | WP-K10 unblocked |
 | D2 | B: `kyberlib-hybrid` and `kyberlib-pkcs8` stay `publish = false` until the audit closes, unless a named user asks | 2026-12-06 | WP-K11 waits on WP-K10 |
+| D13 | A: the Lean track uses Charon + Aeneas on the pure-Rust path, proofs under `proofs/lean/`, not a v1.0 gate; revisit a gate once P3.4 is done | 2026-12-15 | P3.1 to P3.10 proceed; owner asked to push the Lean track |
 
 ## 3. Snapshot
 
@@ -350,7 +358,7 @@ Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no
 
 | Item | Mark | State | Done When |
 | --- | --- | --- | --- |
-| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | Open | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
+| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | In progress (toolchain pinned, script and manual workflow added; first run pending) | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
 | P3.2 FIPS 203 specification in Lean, checked by vectors | Added | Open | The specification passes 180/180 ACVP; a second reader signs it off |
 | P3.3 Panic-freedom and correctness of the arithmetic layer | Added | Open | No `sorry`; `#print axioms` shows only Lean core and the Aeneas library |
 | P3.4 K-PKE and ML-KEM end to end | Added | Open | Top-level theorems for all three parameter sets; every assumption listed in `docs/VERIFICATION.md` |
@@ -359,7 +367,20 @@ Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no
 | P3.7 Claims catalogue | Added | Open | Every public claim has an entry in `docs/claims.yaml`; docs check green |
 | P3.8 The algebra under the specification, proved with Mathlib | Added | Open | NTT ring isomorphism and reduction identities accepted by Comparator |
 | P3.9 Correctness when the noise is small | Added | Open | Theorem accepted for all three parameter sets |
-| P3.10 Failure probability and security, sourced and recomputed | Added | Open | Every number in the docs traces to a theorem, a paper or the script |
+| P3.10 Failure probability and security, sourced and recomputed | Added | Done for the failure rate (`make check-failure-rate`); citing the IND-CCA proofs is left | Every number in the docs traces to a theorem, a paper or the script |
+
+### P4: Ecosystem to 10/10 and Competitive Position
+
+The PQCTools index scores tools on eight Yes/No capability columns, so a single-algorithm library shows six Nos next to commercial suites; what sets kyberlib apart (conformance evidence, constant-time reports, the FIPS 140-3 route, signed releases) fits only in its comment. The levers that move kyberlib's position are, in order: the audit (P2.1), publishing the hybrid TLS crate (P2.2, X25519MLKEM768 is what commercial entries lead with), adoption signals (a rustls `CryptoProvider` on kyberlib), and the Lean proofs, which no other pure-Rust ML-KEM crate outside libcrux offers. ML-DSA is held: a second algorithm doubles the audit and evidence burden before the first is audited.
+
+| Item | Repository | Change | Done When | State |
+| --- | --- | --- | --- | --- |
+| P4.1 OpenSSF Best Practices silver | kyberlib | Answer the silver criteria from existing evidence, as for the satellites | Silver at 100%, Scorecard `CII-Best-Practices` 7 | Open |
+| P4.2 Satellite silver gaps | kyberlib-c, -cli, -sdk-python, -sdk-typescript | `docs/VERIFYING.md` in all four; CodeQL in c, cli and python; `Cargo.lock` and install targets in c; `exports` in the TypeScript `package.json` | Silver at 100% on all four | Open |
+| P4.3 Signed satellite releases | the four satellites | A signed GitHub release with provenance per satellite, as D2-style previews (no registry packages) | Scorecard `Signed-Releases` above 0 | Open |
+| P4.4 rustls provider | new crate or kyberlib-hybrid | A rustls `CryptoProvider` exposing X25519MLKEM768 from kyberlib | Works in a rustls client and server test; published once D2 allows | Open, after P2.2 |
+| P4.5 PQCTools row | external | Maintainer update with the evidence (PQCTools `#41`) | Merged | Open (`#41`) |
+| P4.6 Second maintainer | all | Invite a co-maintainer with review rights | Scorecard `Code-Review` and `Contributors` above 0; C7 ceiling lifts | Open (owner) |
 
 ### Item Detail
 
@@ -532,3 +553,4 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.2 | 2026-12-12 | Owner chose all extras for 0.0.25: P0.14 dudect, P0.15 `criterion` 0.8.2 (D12 revised), P0.16 ADR 0010, P0.17 RFC 10024 reconciliation; P0.13 in progress from this session (correct, don't publish); F45 to F47; dependency baseline 250 to 241 |
 | 3.3 to 3.5 | 2026-12-15 | On the plan page: P3 Lean 4 track (P3.1 to P3.10), D13, the evidence chain from code to security claim |
 | 3.6 | 2026-12-15 | 0.0.26 merged (`#290`): P0.5 and P0.13 Done, F35 closed; re-scored against each bar (engineering 9.0, repository 8.5); C7 to 9 by trusting bheisler for `criterion`; P3 and D13 copied in from the plan page |
+| 3.7 | 2026-12-15 | `#294`, site `#11`, cloudcdn.pro `#289` merged; PQCTools `#40` merged, `#41` open; D13 made (A); P3.10 done (failure rate recomputed in CI); P3.1 toolchain pinned with extraction script and manual workflow; P4 ecosystem and competitive-position items |

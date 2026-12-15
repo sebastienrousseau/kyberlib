@@ -10,6 +10,19 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/failure_probability.py` (`make check-failure-rate`, run in
+  `make ci` and the docs-lint job) recomputes the ML-KEM decryption failure
+  rate from the parameters in `paramsets.rs` and fails unless it is at most
+  the FIPS 203 value and within half a bit of it: 2^-138.94, 2^-165.01 and
+  2^-174.96 with the FIPS 203 decoder, against 2^-138.8, 2^-164.8 and
+  2^-174.8 published.
+- `proofs/lean/`: the Lean 4 project for the Charon and Aeneas track,
+  with the toolchain pinned in `toolchain.env`;
+  `scripts/lean-extract.sh` and the manual `Lean extraction` workflow
+  extract the crate. Nothing is proved yet.
+
 ### Changed
 
 - The README demo GIF is served from cloudcdn.pro
