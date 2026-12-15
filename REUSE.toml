@@ -24,6 +24,7 @@ path = [
     "PR-TEMPLATE.md",
     "AUTHORS.md",
     "docs/**",
+    "paper/data/bench.json",
     "crates/*/README.md",
     "crates/*/CHANGELOG.md",
     ".github/**",
