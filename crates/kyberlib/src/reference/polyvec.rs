@@ -1,5 +1,5 @@
 #![allow(clippy::precedence)]
-use crate::reference::compress::{compress4_d10, compress8_d11};
+use crate::reference::compress::{pack_poly_d10, pack_poly_d11};
 use crate::{params::*, poly::*};
 
 #[derive(Clone)]
@@ -27,15 +27,7 @@ pub(crate) fn polyvec_compress(r: &mut [u8], a: Polyvec) {
     {
         let mut idx = 0usize;
         for poly in a.vec.iter() {
-            for j in 0..KYBER_N / 4 {
-                let t = compress4_d10(&poly.coeffs, 4 * j);
-                r[idx] = (t[0]) as u8;
-                r[idx + 1] = ((t[0] >> 8) | (t[1] << 2)) as u8;
-                r[idx + 2] = ((t[1] >> 6) | (t[2] << 4)) as u8;
-                r[idx + 3] = ((t[2] >> 4) | (t[3] << 6)) as u8;
-                r[idx + 4] = (t[3] >> 2) as u8;
-                idx += 5;
-            }
+            idx = pack_poly_d10(r, idx, &poly.coeffs);
         }
     }
 }
@@ -85,35 +77,13 @@ pub(crate) fn polyvec_compress_generic<
             // ML-KEM-512 / ML-KEM-768 path: d_u = 10. Same bit-packing
             // as the untyped (ML-KEM-768) API's.
             for poly in polys.iter() {
-                for j in 0..KYBER_N / 4 {
-                    let t = compress4_d10(&poly.coeffs, 4 * j);
-                    r[idx] = (t[0]) as u8;
-                    r[idx + 1] = ((t[0] >> 8) | (t[1] << 2)) as u8;
-                    r[idx + 2] = ((t[1] >> 6) | (t[2] << 4)) as u8;
-                    r[idx + 3] = ((t[2] >> 4) | (t[3] << 6)) as u8;
-                    r[idx + 4] = (t[3] >> 2) as u8;
-                    idx += 5;
-                }
+                idx = pack_poly_d10(r, idx, &poly.coeffs);
             }
         }
         11 => {
             // ML-KEM-1024 path: d_u = 11.
             for poly in polys.iter() {
-                for j in 0..KYBER_N / 8 {
-                    let t = compress8_d11(&poly.coeffs, 8 * j);
-                    r[idx] = (t[0]) as u8;
-                    r[idx + 1] = ((t[0] >> 8) | (t[1] << 3)) as u8;
-                    r[idx + 2] = ((t[1] >> 5) | (t[2] << 6)) as u8;
-                    r[idx + 3] = (t[2] >> 2) as u8;
-                    r[idx + 4] = ((t[2] >> 10) | (t[3] << 1)) as u8;
-                    r[idx + 5] = ((t[3] >> 7) | (t[4] << 4)) as u8;
-                    r[idx + 6] = ((t[4] >> 4) | (t[5] << 7)) as u8;
-                    r[idx + 7] = (t[5] >> 1) as u8;
-                    r[idx + 8] = ((t[5] >> 9) | (t[6] << 2)) as u8;
-                    r[idx + 9] = ((t[6] >> 6) | (t[7] << 5)) as u8;
-                    r[idx + 10] = (t[7] >> 3) as u8;
-                    idx += 11;
-                }
+                idx = pack_poly_d11(r, idx, &poly.coeffs);
             }
         }
         _ => {

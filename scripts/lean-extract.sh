@@ -51,6 +51,13 @@ status=0
 "$tools/aeneas" -backend lean -split-files -dest "$out/Kyberlib" "$llbc" \
   2>&1 | tee -a "$out/extract.log" || status=$?
 mv "$llbc" "$tools/"
+# Aeneas leaves the std, zeroize and rand_core items it does not model
+# as axioms in *_Template.lean. Until P3.2 gives them definitions, use
+# the templates as they are: the axioms are the trusted boundary.
+for kind in Types Funs; do
+  cp "$out/Kyberlib/${kind}External_Template.lean" \
+    "$out/Kyberlib/${kind}External.lean"
+done
 errors=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\r/\n/g' "$out/extract.log" \
   | grep -c '\[Error\]' || true)
 echo "aeneas exit $status, $errors error(s); model in $out/Kyberlib"
