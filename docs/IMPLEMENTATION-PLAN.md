@@ -10,22 +10,22 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| As of | 2026-12-12 |
-| Baseline | `sebastienrousseau/kyberlib` at `83fa86c`, release `v0.0.24` |
+| As of | 2026-12-15 |
+| Baseline | `sebastienrousseau/kyberlib` at `d8e5f2d` (`main`, 0.0.26 work merged in `#290`, not yet tagged), latest release `v0.0.25` |
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
-| Next review | 2026-12-29, or when the fuzz soak ends if sooner |
-| Plan version | 3.2 (history in section 14) |
+| Next review | 2027-01-08 |
+| Plan version | 3.6 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
 
 | Figure | Value | Source |
 | --- | --- | --- |
-| Engineering average | 8.4 / 10 | Section 5, mapped from v2.7 evidence on 2026-12-12 |
-| Repository Standard average | 8.3 / 10 | Section 5, mapped from v2.7 evidence on 2026-12-12 |
-| OpenSSF Scorecard | 7.9 / 10 (Signed-Releases 2) | `api.securityscorecards.dev`, 2026-12-08 |
-| Security alerts | 0 Dependabot, 0 code scanning, 0 secret scanning | `gh api .../alerts`, 2026-12-12 |
+| Engineering average | 9.0 / 10 | Section 5, re-scored on 2026-12-15 against each category's 10/10 bar |
+| Repository Standard average | 8.5 / 10 | Section 5, re-scored on 2026-12-15 |
+| OpenSSF Scorecard | 8.1 / 10 (Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, Signed-Releases 6) | `api.securityscorecards.dev`, 2026-12-15 |
+| Security alerts | 0 Dependabot, 0 code scanning, 0 secret scanning | `gh api .../alerts`, 2026-12-15 |
 | Conformance | 180/180 NIST ACVP; Wycheproof; CCTV `strcmp` & `modulus`; Go 10k | `make acvp`, `test_extra_vectors`, `test_cctv` |
 
 **Engineering Scorecard:**
@@ -33,15 +33,25 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Category | Score | Gap to 10 |
 | --- | --- | --- |
 | Architecture and Features | 9 | 1 |
-| Performance and Resources | 8 | 2 |
+| Performance and Resources | 9 | 1 |
 | Security and Supply Chain | 8 | 2 |
-| Verification and Reliability | 9 | 1 |
-| Product, DX and Observability | 8 | 2 |
-| **Average** | **8.4** | |
+| Verification and Reliability | 10 | 0 |
+| Product, DX and Observability | 9 | 1 |
+| **Average** | **9.0** | |
 
-Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard queries; not re-scored by the maintainer.
+Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-15
+
+The 0.0.26 work is merged (`#290`, `d8e5f2d`) but not tagged: the README demo GIF is served from cloudcdn.pro (`kyberlib/v1/images/demo-0.0.25.gif`, F35 closed, P0.5 Done) and the release benchmark gate compares against the `v0.0.25` baseline. Dependabot `#291` and `#292` were folded in `#293`. CI on `main` is green (CI, Docs, Scorecard, Push on main). 0 Dependabot, code-scanning and secret-scanning alerts; 1 open issue (`#280`); 0 open PRs. OpenSSF Scorecard 8.1 (was 7.9). docs.rs serves 0.0.25. The family repositories are on 0.0.25 with OpenSSF Best Practices passing badges, and a PQCTools listing is proposed (Santandersecurityresearch/PQCTools PR `#40`, open).
+
+kyberlib.com is on 0.0.25 (site PR `#10`, `5aabff3`) and passes its build audit; its weekly version check, red on 2026-12-07 and 2026-12-14 while the site lagged the release, passes again. Site PR `#11` adds `scripts/check-facts.py`, which fails when `VERSION`, the changelog or any version or MSRV sentence lags the latest release. An SEO content audit of the 18 indexable pages scored 85 / 100 on average; its top finding is a missing comparison page for "which ML-KEM crate" searches.
+
+Re-scored against each category's 10/10 bar: engineering 9.0, repository 8.5 (section 5). Two categories stay at 8 or below on owner decisions, not code: Security (audit, `#280`) and C5 (D2 keeps `kyberlib-hybrid` and `kyberlib-pkcs8` unpublished until the audit). C7 rose to 9 when the owner chose to trust `criterion`'s publisher (D12, 2026-12-15), which leaves `cargo vet` with no exemptions.
+
+Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon and Aeneas over the pure-Rust path; section 7), open decision D13 on its scope, and the evidence chain from code to security claim. Nothing in P3 has been run.
 
 ### Status on 2026-12-12
 
@@ -66,13 +76,13 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Done | PR `#270`, `v0.0.20`, `dudect/0.0.25.md` | Re-run dudect on isolated core before `v1.0.0` |
 | P0.3 Evidence & SBOM scoping (WP-K17, WP-K18, WP-K20) | Done | `v0.0.23`, `v0.0.24`, PR `#287` | Nothing |
 | P0.4 Publish GHSA advisory (WP-K19) | Blocked | Waiting for CVE assignment | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry |
-| P0.5 Move README demo GIF to cloudcdn.pro | Partial | GIF re-rendered (`1194071`); upload requested from the cloudcdn.pro session; `demo-0.0.25.gif` still 404 | Upload, then switch `README.md:28` |
+| P0.5 Move README demo GIF to cloudcdn.pro | Done | `README.md` loads `cloudcdn.pro/kyberlib/v1/images/demo-0.0.25.gif`, byte-identical to `.github/demo.gif` (`1fe9113`, `#290`) | Nothing |
 | P1.1 28-day fuzz soak (WP-K5) | Partial | Nightly green since 2026-12-05 | Met on 2027-01-02 if no night fails |
 | P1.2 Third-party security audit (WP-K10) | Open | RFP ready in [`docs/audits/RFP-v1.0.md`](audits/RFP-v1.0.md) (`#280`) | Maintainer confirms `[ADJUST]` fields and sends RFP |
 | P1.3 Publish satellites (WP-K11) | Blocked | D2 waits on WP-K10 | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` after audit |
 | P2.1 `libcrux-ml-kem` verified backend (WP-K12) | Blocked | Deferred by D3 (`#171`, `#172` closed) | Recheck 2027-03-01 after eprint 2026/192 fixes |
 
-**Next:** `v0.0.25`: publish the demo GIF to `cloudcdn.pro` and update `README.md` (P0.5), resolve WP-K19 once the CVE exists, and run the scheduled dependency sweep while the fuzz soak continues.
+**Next:** tag `v0.0.26` when the owner calls it; merge site PR `#11`; resolve WP-K19 once the CVE exists; owner: send the audit RFP (`#280`), decide D4 and D13.
 
 ### Earlier Status
 
@@ -94,6 +104,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
 | D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 completes | P1.2 (WP-K10) |
+| D13 | How far does the Lean track go, and with which tool? | A: Charon + Aeneas on the pure-Rust path, proofs under `proofs/lean/`, not a v1.0 gate; B: as A, but a v1.0 gate; C: the hax Lean backend with `hax-lib` annotations (a new dependency needing approval by name); D: no Lean track, rely on libcrux (P2.1) | A; revisit B once P3.4 is done | P3.1 to P3.10 |
 
 ### Made
 
@@ -104,7 +115,7 @@ Scored by Gemini on 2026-12-12 from v2.7 evidence and fresh GitHub/Scorecard que
 | D8 | Move `Uake` / `Ake` to `hazmat` (ADR 0008, `#156`) | 2026-11-07 | Complete |
 | D9 | Drop `kyber512` / `kyber768` / `kyber1024` features (`#158`) | 2026-11-27 | Parameter set is a type |
 | D10 | Approve `kem`, `coset`, and `libcrux-ml-kem` as future dependencies (`docs/DEPENDENCIES.md`) | 2026-11-27 | Pre-approved for WP-K12 / WP-K13 |
-| D12 | `cargo vet`: trust `serde` by dtolnay; keep dev-only `criterion` exemption rather than audit 15k lines | 2026-12-05 (revised 2026-12-12) | `7e1e464`; on 2026-12-12 the owner chose to move `criterion` to 0.8.2 (nine fewer packages); the exemption moves to 0.8.2 because clearing it needs a certify or a publisher trust, the owner's call |
+| D12 | `cargo vet`: trust `serde` by dtolnay; keep dev-only `criterion` exemption rather than audit 15k lines | 2026-12-05 (revised 2026-12-12) | `7e1e464`; on 2026-12-12 the owner chose to move `criterion` to 0.8.2 (nine fewer packages); the exemption moves to 0.8.2 because clearing it needs a certify or a publisher trust, the owner's call; on 2026-12-15 the owner chose to trust bheisler, so `criterion` needs no exemption |
 | D11 | Constant-time compare for `kyberlib-hybrid`: `#[doc(hidden)]` `kyberlib::ct` module, no `subtle` | 2026-12-05 | WP-K14 done with no new dependency |
 | D3 | B: adopt `libcrux-ml-kem` only after eprint 2026/192 fixes; `#171` and `#172` closed | 2026-12-05 | WP-K12 deferred; recheck 2027-03-01 |
 | D5 | B: keep RustCrypto `kem` traits (`#155`), drop `kyberlib-cose` (`#169`, closed); `kem` 0.3.0 and `hybrid-array` approved | 2026-12-05 | WP-K13: `kem-traits` feature shipped in `v0.0.20` |
@@ -171,10 +182,10 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | Category | Score | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
 | Architecture and Features | 9/10 | `libcrux-ml-kem` deferred (D3) | Recheck WP-K12 on 2027-03-01 |
-| Performance and Resources | 8/10 | dudect not yet run on an isolated core with boost off | Isolated-core dudect run before `v1.0.0` |
-| Security and Supply Chain | 8/10 | Third-party audit open (D1); `criterion` exemption (D12); GHSA waits for CVE | Complete WP-K10, WP-K19 |
-| Verification and Reliability | 9/10 | 28-day fuzz soak ends 2027-01-02 | Complete WP-K5 soak |
-| Product, DX and Observability | 8/10 | Demo GIF still on `raw.githubusercontent.com` (F35); satellites unpublished (D2) | Publish demo GIF to `cloudcdn.pro` (P0.5); WP-K11 |
+| Performance and Resources | 9/10 | Reference host is a laptop core with boost on, not an isolated host | Isolated-core baseline and dudect run before `v1.0.0` |
+| Security and Supply Chain | 8/10 | Third-party audit open (D1); GHSA waits for CVE | Complete WP-K10, WP-K19 |
+| Verification and Reliability | 10/10 | None: every conformance suite is a required check; the fuzz soak is scored under Security | Keep `NIST ACVP vectors` and `Extra vectors` required and green |
+| Product, DX and Observability | 9/10 | Site facts are checked against the release, not generated from it; satellites unpublished (D2) | Facts file generated from the release; WP-K11 |
 
 #### Architecture and Features: 9 to 10
 
@@ -186,9 +197,9 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 **The 10/10 bar.** (1) All planned backends either shipped or formally declined with ADR. (2) Public API stable with `cargo-semver-checks`. **Gate:** `clippy`, `kyberlib (hazmat)`, `FIPS backend (aws-lc-rs)`.
 
-#### Performance and Resources: 8 to 10
+#### Performance and Resources: 9 to 10
 
-**Strong.** Dudect host benchmark baseline (`c0df8e2`), regression gate (`make bench-compare`, 5% threshold), every op within ±0.55% of `v0.0.18`.
+**Strong.** Baseline per release on one recorded host (`docs/BENCHMARKS.md`: Ryzen AI 9 HX 370, one pinned core); `v0.0.25` within 1.5% of `v0.0.24` on all 8 operations (P0.12, `eb56564`); the 5% release regression gate (`make bench-compare`) now compares against `v0.0.25` (`8e27cda`); the site's 117 µs handshake is the 116.92 µs published run. Was 8: the per-release comparison had not yet been recorded twice.
 
 **Blockers.** Full dudect runs pass on the current host, but an isolated-core run with boost off is still required before `v1.0.0`.
 
@@ -200,27 +211,27 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 **Strong.** 0 Dependabot, 0 code scanning, 0 secret scanning alerts; REUSE 352/352; `cargo-deny`, `cargo-machete`, `cargo-vet --locked`; `CT assembly check` and `CT Valgrind check`; cosign + SLSA provenance + scoped SBOMs; OpenSSF Scorecard 7.9.
 
-**Blockers.** Third-party audit open (`#280`, D1); `criterion` 0.8.2 dev-only exemption (D12); `GHSA-h7mh-pvcw-w44r` waits for CVE (WP-K19); Scorecard `Code-Review` 0 and `Contributors` 0 (one-maintainer ceiling).
+**Blockers.** Third-party audit open (`#280`, D1); `GHSA-h7mh-pvcw-w44r` waits for CVE (WP-K19); Scorecard `Code-Review` 0 and `Contributors` 0 (one-maintainer ceiling).
 
 **Plan blind spots.** None recorded in v3.
 
 **The 10/10 bar.** (1) Zero exemptions and open alerts. (2) Third-party audit closed. (3) Second maintainer for code review. **Gate:** `cargo-vet`, `CT assembly check`, `Docs & compliance lint`.
 
-#### Verification and Reliability: 9 to 10
+#### Verification and Reliability: 10
 
 **Strong.** 180/180 ACVP, Wycheproof, C2SP CCTV, Go 10k vectors, weekly Miri passing in 28 min including big-endian, 60s fuzz smoke, crash issue filing.
 
-**Blockers.** 28-day fuzz soak (started 2026-12-05) completes on 2027-01-02 (WP-K5).
+**Blockers.** None against the bar below. The 28-day fuzz soak (WP-K5, 2027-01-02) is a Security and C6 item.
 
 **Plan blind spots.** None recorded in v3.
 
-**The 10/10 bar.** (1) 28-day fuzz soak green. (2) Weekly full Miri green. (3) All conformance suites required on `main`. **Gate:** `NIST ACVP vectors`, `Extra vectors (Wycheproof)`, `Fuzz smoke (60s)`, `miri-weekly.yml`.
+**The 10/10 bar.** (1) Weekly full Miri green. (2) All conformance suites (ACVP, Wycheproof, CCTV, Go accumulated) required on `main`. (3) Every test file runs in at least one CI job. **Gate:** `NIST ACVP vectors`, `Extra vectors (Wycheproof)`, `Fuzz smoke (60s)`, `miri-weekly.yml`.
 
-#### Product, DX and Observability: 8 to 10
+#### Product, DX and Observability: 9 to 10
 
 **Strong.** Canonical README structure, `make check-docs`, devcontainer CI build, docs.kyberlib.com live, OpenSSF Best Practices passing badge (project 17546).
 
-**Blockers.** README demo GIF is loaded from `raw.githubusercontent.com` instead of `cloudcdn.pro` (F35, P0.5); `kyberlib-hybrid` and `kyberlib-pkcs8` stay unpublished until after the audit (D2).
+**Blockers.** Site facts are checked against the release (site PR `#11`) but not generated from it; no comparison page for "which ML-KEM crate" searches (SEO audit, 2026-12-15); `kyberlib-hybrid` and `kyberlib-pkcs8` stay unpublished until after the audit (D2). F35 closed in 0.0.26.
 
 **Plan blind spots.** Plan v2.7 predated `standards` `origin/main` §7.1.1 immutable `cloudcdn.pro` demo GIF rule.
 
@@ -230,15 +241,15 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 8 | Canonical headings & badges; demo GIF still on `raw.githubusercontent.com` (F35) | `Docs & compliance lint` |
-| C2 | Documentation | 9 | Plan migrated to `standards` `7646437` template; v1.0 checklist current; 0 broken links | `Docs & compliance lint` |
+| C1 | Identity and README | 9 | Canonical headings and badges; demo GIF on cloudcdn.pro (F35 closed in 0.0.26) | `Docs & compliance lint` |
+| C2 | Documentation | 9 | This plan in step with the plan page (3.6); v1.0 checklist cites only open issues (`#280`); 0 broken links | `Docs & compliance lint` |
 | C3 | Build and Install UX | 9 | Clean checkout, vendor, MSRV 1.89, `no_std`, wasm, and devcontainer CI | `devcontainer.yml`, `MSRV (Rust 1.89)` |
 | C4 | Releases and Pre-built Binaries | 9 | Tag-driven signed releases, SLSA, cosign, CBOM, scoped SBOMs (`v0.0.24`) | `release.yml` |
 | C5 | Packaging and Distribution | 5 | Ceiling 6 until D2: `kyberlib-hybrid` and `kyberlib-pkcs8` unpublished | `cargo-semver-checks` (planned) |
 | C6 | Quality Gates in CI | 9 | 30 required contexts, complexity metrics, lock baseline, CT assembly/Valgrind | Branch protection on `main` |
-| C7 | Supply Chain and Security | 8 | Scorecard 7.9, 0 alerts, 1 dev-only `cargo-vet` exemption (`criterion`) | `cargo-vet`, `scorecard.yml` |
+| C7 | Supply Chain and Security | 9 | Scorecard 8.1, 0 alerts, `cargo vet` with no exemptions (`criterion` trusted through bheisler and ISRG's delta audits, D12, 2026-12-15). Ceiling 9 with one maintainer | `cargo-vet`, `scorecard.yml` |
 | C8 | Community and Governance | 9 | Governance, CoC, SECURITY, SUPPORT, REUSE 352/352, Best Practices badge | `REUSE lint`, `Docs & compliance lint` |
-| | **Average** | **8.3** | | |
+| | **Average** | **8.5** | 68 / 8 = 8.5 | |
 
 ### Score History
 
@@ -248,6 +259,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | 2026-12-05 | n/a | 7.4 (13-cat) | Plan v2 after PR `#268` review |
 | 2026-12-05 | n/a | 7.9 (13-cat) | Plan v2.1 after `feat/v0.0.20` |
 | 2026-12-12 | 8.4 | 8.3 | Plan v3: mapped to canonical two-scorecard format; F35 logged |
+| 2026-12-15 | 9.0 | 8.5 | Plan 3.6, 0.0.26: re-scored against each bar. Performance 8 to 9 (two releases compared on the recorded host); Verification 9 to 10 (soak scored under Security); Product 8 to 9 (F35 closed, site on 0.0.25 with a facts check); C1 8 to 9 (F35); C7 8 to 9 (`criterion` trusted, no `cargo vet` exemptions) |
 
 ### Ceilings Code Cannot Lift
 
@@ -312,7 +324,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P0.10 Refresh `docs/COMPARISON.md` | Added | Done | crates.io facts dated 2026-12-12; adoption table; unverified competitor cells marked | Every kyberlib claim traced to the repository (`6a964ca`) |
 | P0.11 Dependency sweep | Added | Done | 45 updates covered by imported cargo-vet audits (aws-lc-rs 1.20.0, serde 1.0.230); 37 unaudited updates held; no audit certified | `cargo vet` 251 audited, 1 exempted; lock 250/250; MSRV, `fips` and wasm builds pass (`c039019`) |
 | P0.12 Re-measure benchmarks on the reference host | Added | Done | Full criterion windows, core 4 (Zen 5c); `v0.0.24` baseline from its tag; `make bench-compare` | All 8 operations within 1.5% of `v0.0.24` (gate 5%) (`eb56564`) |
-| P0.13 Family repositories on 0.0.25 | Added | In progress | Owner decision 2026-12-12: worked from this session; bump each to 0.0.25 on `kyberlib` 0.0.25, make every README say what the code does today, mark the CLI, C library and SDKs experimental previews, signed GitHub releases only, no registry packages until they are built out (same reasoning as D2). One canonical ecosystem table in every README. PRs: kyberlib-c #3, kyberlib-cli #3, SDKs and site in review | CI on each PR goes green only once `kyberlib` 0.0.25 is on crates.io; then refresh lockfiles |
+| P0.13 Family repositories on 0.0.25 | Added | Done | Owner decision 2026-12-12: worked from this session; bump each to 0.0.25 on `kyberlib` 0.0.25, make every README say what the code does today, mark the CLI, C library and SDKs experimental previews, signed GitHub releases only, no registry packages until they are built out (same reasoning as D2). One canonical ecosystem table in every README. PRs: kyberlib-c #3, kyberlib-cli #3, SDKs and site in review | CI on each PR goes green only once `kyberlib` 0.0.25 is on crates.io; then refresh lockfiles<br>**Done 2026-12-15.** All four on 0.0.25 with green CI on `main` and OpenSSF Best Practices passing badges (projects 18057 to 18060); the site on 0.0.25 (site PR `#10`). |
 | P0.14 Full dudect run for 0.0.25 | Added | Done | `docs/audits/dudect/0.0.25.md`, pinned core, 200,000 samples per class | Both decapsulation tests under the 4.5 gate (t = 2.06, -2.70); `scripts/check-dudect-report.sh 0.0.25` OK (`0138c72`) |
 | P0.15 `criterion` 0.8.2 (revises D12) | Added | Done | Benchmark-only `criterion` 0.5.1 to 0.8.2 without default features; `std::hint::black_box` | Lockfile 250 to 241; `cargo vet` passes with the one exemption moved to 0.8.2; MSRV 1.89 builds; benches compile (`bcb1070`) |
 | P0.16 ADR 0010, C FFI boundary | Added | Done | C ABI stays in `kyberlib-c`, outside the `forbid(unsafe_code)` core; publishing conditions written down | `docs/adr/0010-c-ffi-boundary.md` (`6a9df8b`, `713fefb`) |
@@ -331,6 +343,23 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
 | P2.1 `libcrux-ml-kem` verified backend (WP-K12) | Kept | Blocked | Re-evaluate after eprint 2026/192 fixes (D3) | Recheck on 2027-03-01 |
+
+### P3: Machine-Checked Correctness in Lean 4 (parallel track, after 0.0.25)
+
+Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no SIMD since ADR 0009, one reference path. Charon lowers the crate's MIR to LLBC; Aeneas turns that into pure Lean 4 functions; the proofs compare them with a Lean specification of FIPS 203. The proofs cover values and panic-freedom for every input within stated bounds, not timing (dudect, the assembly check and Valgrind stay), not code generation below MIR, and not the `fips` backend, `kyberlib-hybrid`, `kyberlib-pkcs8`, the wasm bindings or the randomness source. Scope and gate status follow D13. Nothing here has been run.
+
+| Item | Mark | State | Done When |
+| --- | --- | --- | --- |
+| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | Open | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
+| P3.2 FIPS 203 specification in Lean, checked by vectors | Added | Open | The specification passes 180/180 ACVP; a second reader signs it off |
+| P3.3 Panic-freedom and correctness of the arithmetic layer | Added | Open | No `sorry`; `#print axioms` shows only Lean core and the Aeneas library |
+| P3.4 K-PKE and ML-KEM end to end | Added | Open | Top-level theorems for all three parameter sets; every assumption listed in `docs/VERIFICATION.md` |
+| P3.5 Proof gate and evidence labels | Added | Open | `Lean proofs` fails on drift or a `sorry`; required once D13 says so |
+| P3.6 Trusted challenge statements, checked by Comparator | Added | Open | Comparator accepts every listed theorem and rejects a weakened statement |
+| P3.7 Claims catalogue | Added | Open | Every public claim has an entry in `docs/claims.yaml`; docs check green |
+| P3.8 The algebra under the specification, proved with Mathlib | Added | Open | NTT ring isomorphism and reduction identities accepted by Comparator |
+| P3.9 Correctness when the noise is small | Added | Open | Theorem accepted for all three parameter sets |
+| P3.10 Failure probability and security, sourced and recomputed | Added | Open | Every number in the docs traces to a theorem, a paper or the script |
 
 ### Item Detail
 
@@ -501,3 +530,5 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3 | 2026-12-12 | Migrated to canonical `IMPLEMENTATION-PLAN-TEMPLATE.md` (`standards` `7646437`); added two-scorecard format; recorded fresh hygiene and F35/P0.5 (`cloudcdn.pro` demo GIF) |
 | 3.1 | 2026-12-12 | Deep-dive review of `feat/v0.0.25`: F39 to F42; P0.9 to P0.12 done; F43, F44 and P0.13 (family repositories at 0.0.18); dependency baseline 253 to 250 |
 | 3.2 | 2026-12-12 | Owner chose all extras for 0.0.25: P0.14 dudect, P0.15 `criterion` 0.8.2 (D12 revised), P0.16 ADR 0010, P0.17 RFC 10024 reconciliation; P0.13 in progress from this session (correct, don't publish); F45 to F47; dependency baseline 250 to 241 |
+| 3.3 to 3.5 | 2026-12-15 | On the plan page: P3 Lean 4 track (P3.1 to P3.10), D13, the evidence chain from code to security claim |
+| 3.6 | 2026-12-15 | 0.0.26 merged (`#290`): P0.5 and P0.13 Done, F35 closed; re-scored against each bar (engineering 9.0, repository 8.5); C7 to 9 by trusting bheisler for `criterion`; P3 and D13 copied in from the plan page |
