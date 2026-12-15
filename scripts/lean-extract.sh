@@ -31,14 +31,26 @@ fi
 rustup toolchain install "$CHARON_RUST_TOOLCHAIN" --profile minimal \
   --component rustc-dev,llvm-tools,rust-src
 
+# Formatting code is not part of the model: keep Debug impls opaque.
+opaque=()
+for module in api symmetric ml_kem ml_kem::sized; do
+  opaque+=(--opaque "kyberlib::$module::{impl core::fmt::Debug for _}")
+done
+
 cd "$root/crates/kyberlib"
 rm -f ./*.llbc
 PATH=$tools:$PATH RUSTUP_TOOLCHAIN=$CHARON_RUST_TOOLCHAIN \
-  "$tools/charon" cargo --preset=aeneas 2>&1 | tee "$out/extract.log"
+  "$tools/charon" cargo --preset=aeneas "${opaque[@]}" 2>&1 \
+  | tee "$out/extract.log"
 llbc=$(ls ./*.llbc)
 
+# Aeneas exits non-zero when it skips a function body; the P3.1 spike
+# records those as blockers instead of stopping.
 rm -rf "$out/Kyberlib"
-"$tools/aeneas" -backend lean -split-files -dest "$out" "$llbc" 2>&1 \
-  | tee -a "$out/extract.log"
+status=0
+"$tools/aeneas" -backend lean -split-files -dest "$out/Kyberlib" "$llbc" \
+  2>&1 | tee -a "$out/extract.log" || status=$?
 mv "$llbc" "$tools/"
-echo "Lean model in $out; log in $out/extract.log"
+errors=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\r/\n/g' "$out/extract.log" \
+  | grep -c '\[Error\]' || true)
+echo "aeneas exit $status, $errors error(s); model in $out/Kyberlib"

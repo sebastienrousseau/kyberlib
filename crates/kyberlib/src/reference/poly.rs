@@ -1,3 +1,4 @@
+use crate::reference::compress::decompress8_d5;
 use crate::{cbd::*, ntt::*, params::*, reduce::*, symmetric::*};
 
 #[derive(Clone)]
@@ -126,11 +127,7 @@ pub(crate) fn poly_decompress(r: &mut Poly, a: &[u8]) {
                 t[6] = (a[idx + 3] >> 6) | (a[idx + 4] << 2);
                 t[7] = a[idx + 4] >> 3;
                 idx += 5;
-                for j in 0..8 {
-                    r.coeffs[8 * i + j] =
-                        ((((t[j] as u32) & 31) * KYBER_Q as u32 + 16)
-                            >> 5) as i16;
-                }
+                decompress8_d5(r, 8 * i, t);
             }
         }
         _ => panic!(
@@ -463,11 +460,7 @@ pub(crate) fn poly_decompress_generic<
                 t[6] = (a[idx + 3] >> 6) | (a[idx + 4] << 2);
                 t[7] = a[idx + 4] >> 3;
                 idx += 5;
-                for j in 0..8 {
-                    r.coeffs[8 * i + j] =
-                        ((((t[j] as u32) & 31) * KYBER_Q as u32 + 16)
-                            >> 5) as i16;
-                }
+                decompress8_d5(r, 8 * i, t);
             }
         }
         _ => unreachable!("DV must be 4 or 5 per FIPS 203 §6"),

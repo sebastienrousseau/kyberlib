@@ -1,4 +1,5 @@
 #![allow(clippy::precedence)]
+use crate::reference::compress::{compress4_d10, compress8_d11};
 use crate::{params::*, poly::*};
 
 #[derive(Clone)]
@@ -24,21 +25,10 @@ impl Polyvec {
 ///  - const Polyvec a: input vector of polynomials
 pub(crate) fn polyvec_compress(r: &mut [u8], a: Polyvec) {
     {
-        let mut t = [0u16; 4];
         let mut idx = 0usize;
         for poly in a.vec.iter() {
             for j in 0..KYBER_N / 4 {
-                for (k, t_k) in t.iter_mut().enumerate() {
-                    *t_k = poly.coeffs[4 * j + k] as u16;
-                    *t_k = t_k.wrapping_add(
-                        (((*t_k as i16) >> 15) & KYBER_Q as i16) as u16,
-                    );
-                    let mut tmp: u64 =
-                        ((*t_k as u64) << 10) + (KYBER_Q as u64 / 2);
-                    tmp *= 20642679;
-                    tmp >>= 36;
-                    *t_k = (tmp as u16) & 0x3ff;
-                }
+                let t = compress4_d10(&poly.coeffs, 4 * j);
                 r[idx] = (t[0]) as u8;
                 r[idx + 1] = ((t[0] >> 8) | (t[1] << 2)) as u8;
                 r[idx + 2] = ((t[1] >> 6) | (t[2] << 4)) as u8;
@@ -94,21 +84,9 @@ pub(crate) fn polyvec_compress_generic<
         10 => {
             // ML-KEM-512 / ML-KEM-768 path: d_u = 10. Same bit-packing
             // as the untyped (ML-KEM-768) API's.
-            let mut t = [0u16; 4];
             for poly in polys.iter() {
                 for j in 0..KYBER_N / 4 {
-                    for (k, t_k) in t.iter_mut().enumerate() {
-                        *t_k = poly.coeffs[4 * j + k] as u16;
-                        *t_k = t_k.wrapping_add(
-                            (((*t_k as i16) >> 15) & KYBER_Q as i16)
-                                as u16,
-                        );
-                        let mut tmp: u64 = ((*t_k as u64) << 10)
-                            + (KYBER_Q as u64 / 2);
-                        tmp *= 20642679;
-                        tmp >>= 36;
-                        *t_k = (tmp as u16) & 0x3ff;
-                    }
+                    let t = compress4_d10(&poly.coeffs, 4 * j);
                     r[idx] = (t[0]) as u8;
                     r[idx + 1] = ((t[0] >> 8) | (t[1] << 2)) as u8;
                     r[idx + 2] = ((t[1] >> 6) | (t[2] << 4)) as u8;
@@ -120,21 +98,9 @@ pub(crate) fn polyvec_compress_generic<
         }
         11 => {
             // ML-KEM-1024 path: d_u = 11.
-            let mut t = [0u16; 8];
             for poly in polys.iter() {
                 for j in 0..KYBER_N / 8 {
-                    for (k, t_k) in t.iter_mut().enumerate() {
-                        *t_k = poly.coeffs[8 * j + k] as u16;
-                        *t_k = t_k.wrapping_add(
-                            (((*t_k as i16) >> 15) & KYBER_Q as i16)
-                                as u16,
-                        );
-                        let mut tmp: u64 = ((*t_k as u64) << 11)
-                            + (KYBER_Q as u64 / 2);
-                        tmp *= 20642679;
-                        tmp >>= 36;
-                        *t_k = (tmp as u16) & 0x7ff;
-                    }
+                    let t = compress8_d11(&poly.coeffs, 8 * j);
                     r[idx] = (t[0]) as u8;
                     r[idx + 1] = ((t[0] >> 8) | (t[1] << 3)) as u8;
                     r[idx + 2] = ((t[1] >> 5) | (t[2] << 6)) as u8;
