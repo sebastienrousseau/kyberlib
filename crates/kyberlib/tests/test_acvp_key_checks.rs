@@ -9,6 +9,9 @@
 //! length, so these cases reach the type check, not the modulus check;
 //! `input_check.rs` tests that one at the q - 1 / q boundary.
 
+// FIPS 203 vectors and implementations: Kyber-90s (SHA-2, AES) differs.
+#![cfg(not(feature = "90s"))]
+
 use kyberlib::{
     MlKem1024DecapKey, MlKem1024EncapKey, MlKem512DecapKey,
     MlKem512EncapKey, MlKem768DecapKey, MlKem768EncapKey,

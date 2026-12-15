@@ -7,6 +7,9 @@
 //! what lets a caller on any `rand` version encapsulate: draw 32 bytes
 //! from their own RNG and pass them in.
 
+// FIPS 203 vectors and implementations: Kyber-90s (SHA-2, AES) differs.
+#![cfg(not(feature = "90s"))]
+
 use kyberlib::{MlKem1024EncapKey, MlKem512EncapKey, MlKem768EncapKey};
 use serde_json::Value;
 

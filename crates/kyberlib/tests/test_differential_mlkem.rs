@@ -9,6 +9,9 @@
 //! other's ciphertext; and both return the same implicit-rejection
 //! secret for a tampered ciphertext.
 
+// FIPS 203 vectors and implementations: Kyber-90s (SHA-2, AES) differs.
+#![cfg(not(feature = "90s"))]
+
 use kyberlib::{KemCore, MlKem1024, MlKem512, MlKem768};
 use ml_kem::{Decapsulate, DecapsulationKey, KeyExport};
 use rand::{RngCore, SeedableRng};
