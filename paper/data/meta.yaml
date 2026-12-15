@@ -17,7 +17,7 @@ build:
 
 documents:
   kyberlib-whitepaper:
-    title: "kyberlib: A Verified Pure-Rust Implementation of FIPS 203 ML-KEM"
+    title: "kyberlib: A Pure-Rust Implementation of FIPS 203 ML-KEM with Full-Crate Lean 4 Extraction"
     class: pub-paper
     src: src/papers/kyberlib-whitepaper.tex
     version: "1.0"

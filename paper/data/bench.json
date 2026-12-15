@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-15",
+  "commit": "9284c199ba82",
+  "dirty": false,
+  "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+  "arch": "x86_64",
+  "os": "Linux 7.3.8-1-cachyos",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "profile": "bench (release, criterion median)",
+  "median_us": {
+    "ML-KEM-512": {
+      "keygen": 13.2,
+      "encaps": 14.2,
+      "decaps": 16.7
+    },
+    "ML-KEM-768": {
+      "keygen": 23.0,
+      "encaps": 23.3,
+      "decaps": 25.8
+    },
+    "ML-KEM-1024": {
+      "keygen": 36.7,
+      "encaps": 35.4,
+      "decaps": 37.5
+    }
+  }
+}

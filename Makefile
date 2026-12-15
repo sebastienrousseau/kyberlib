@@ -140,6 +140,7 @@ check-paper: ## Fail if the white paper's generated facts are stale.
 INCLUSIO_DIR ?= $(HOME)/team-rousseau/public/python/inclusio
 INCLUSIO_PY  ?= $(shell [ -x "$(INCLUSIO_DIR)/.venv/bin/python" ] && echo "$(INCLUSIO_DIR)/.venv/bin/python" || echo python3)
 paper: paper-facts ## Build the white paper PDF with inclusio (needs TeX Live).
+	python3 scripts/paper_facts.py --build-info
 	cd "$(INCLUSIO_DIR)" && "$(INCLUSIO_PY)" -m inclusio.cli.build --content-dir "$(CURDIR)/paper" \
 	  build --mode camera-ready --doc kyberlib-whitepaper --force
 

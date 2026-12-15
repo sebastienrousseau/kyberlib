@@ -13,3 +13,4 @@ Cargo.lock
 
 # White paper build output (inclusio)
 /paper/build/
+/paper/src/papers/generated/build-info.tex

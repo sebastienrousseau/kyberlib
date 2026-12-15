@@ -22,6 +22,7 @@ Usage:
 import glob
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from fractions import Fraction
@@ -242,6 +243,42 @@ def lean_facts() -> dict:
     }
 
 
+def bench_facts() -> dict:
+    """The committed benchmark record (scripts/paper_bench.py)."""
+    data = json.loads(read("paper/data/bench.json"))
+    rows = "\n".join(
+        f"{s} & {m['keygen']:.1f} & {m['encaps']:.1f} & {m['decaps']:.1f} \\\\"
+        for s, m in data["median_us"].items()
+    )
+    return {"rows": rows, **data}
+
+
+def build_info() -> str:
+    """The commit the PDF is built from; written at build time, not committed."""
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=no"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    # REUSE-IgnoreStart
+    return (
+        "% SPDX-FileCopyrightText: 2026 Sebastien Rousseau\n"
+        "% SPDX-License-Identifier: Apache-2.0 OR MIT\n"
+        "% GENERATED at build time by scripts/paper_facts.py --build-info.\n"
+        + macro("Commit", commit + (" (modified)" if dirty else ""))
+    )
+    # REUSE-IgnoreEnd
+
+
 def tex_escape(s: str) -> str:
     for a, b in (
         ("\\", r"\textbackslash{}"),
@@ -281,12 +318,12 @@ def crate_rows(crates: list) -> str:
     return "\n".join(
         f"\\texttt{{{tex_escape(n)}}} & {'crates.io' if pub else 'not yet published'}"
         f" & {tex_escape(d)} \\\\"
-        for n, d, pub in crates
+        for n, d, pub in sorted(crates, key=lambda c: (c[0] != "kyberlib", c[0]))
     )
 
 
 def render() -> str:
-    ws, sets = workspace(), paramsets()
+    ws, sets, bench = workspace(), paramsets(), bench_facts()
     rates, ntt, red, vecs, lean = (
         failure_rates(sets),
         ntt_facts(),
@@ -348,11 +385,22 @@ def render() -> str:
         macro("LeanAxioms", lean["axioms"]),
         macro("AeneasRelease", tex_escape(lean["aeneas"])),
         macro("LeanVersion", lean["lean"]),
+        macro("BenchRows", bench["rows"]),
+        macro("BenchCpu", tex_escape(bench["cpu"])),
+        macro("BenchRustc", tex_escape(bench["rustc"])),
+        macro("BenchOs", tex_escape(bench["os"])),
+        macro("BenchDate", bench["date"]),
+        macro("BenchCommit", bench["commit"]),
     ]
     return "".join(out)
 
 
 def main(argv: list[str]) -> int:
+    if argv == ["--build-info"]:
+        info = OUT.parent / "build-info.tex"
+        info.write_text(build_info(), encoding="utf-8")
+        print(f"paper-facts: wrote {info.relative_to(ROOT)}")
+        return 0
     text = render()
     if argv == ["--check"]:
         if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:

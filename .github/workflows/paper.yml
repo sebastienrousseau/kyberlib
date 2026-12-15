@@ -12,6 +12,8 @@ on:
       - "paper/**"
       - "scripts/paper_facts.py"
       - "scripts/failure_probability.py"
+      - "crates/kyberlib/tests/test_acvp*.rs"
+      - "Cargo.lock"
       - "crates/kyberlib/src/paramsets.rs"
       - "crates/kyberlib/src/reference/ntt.rs"
       - "crates/kyberlib/src/reference/reduce.rs"
@@ -64,6 +66,7 @@ jobs:
       - name: Build the PDF (camera-ready, PDF/UA-2 + PDF/A-4f)
         working-directory: .inclusio
         run: |
+          python3 "$GITHUB_WORKSPACE/scripts/paper_facts.py" --build-info
           "$RUNNER_TEMP/venv/bin/python" -m inclusio.cli.build \
             --content-dir "$GITHUB_WORKSPACE/paper" \
             build --mode camera-ready --doc kyberlib-whitepaper --force
