@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import check_cbom  # noqa: E402
+import check_cbom
 
 
 def make_valid_cbom() -> dict:
