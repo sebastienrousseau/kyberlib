@@ -358,7 +358,7 @@ Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no
 
 | Item | Mark | State | Done When |
 | --- | --- | --- | --- |
-| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | In progress (toolchain pinned, script and manual workflow added; first run pending) | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
+| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | Done 2026-12-15: every function extracts (0 errors) and `lake build Kyberlib` passes with no `sorry`; 32 axioms form the trusted boundary (`proofs/lean/README.md`); weekly and on PRs touching the crate | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
 | P3.2 FIPS 203 specification in Lean, checked by vectors | Added | Open | The specification passes 180/180 ACVP; a second reader signs it off |
 | P3.3 Panic-freedom and correctness of the arithmetic layer | Added | Open | No `sorry`; `#print axioms` shows only Lean core and the Aeneas library |
 | P3.4 K-PKE and ML-KEM end to end | Added | Open | Top-level theorems for all three parameter sets; every assumption listed in `docs/VERIFICATION.md` |
