@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper ct-asm-check ct-valgrind \
+        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper paper-bench ct-asm-check ct-valgrind \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -130,6 +130,9 @@ check-failure-rate: ## Recompute the decryption failure rate from paramsets.rs a
 
 paper-facts: ## Regenerate the white paper's facts from the repository.
 	python3 scripts/paper_facts.py
+
+paper-bench: ## Measure KeyGen/Encaps/Decaps for the white paper (machine-specific; commit the result).
+	python3 scripts/paper_bench.py
 
 check-paper: ## Fail if the white paper's generated facts are stale.
 	python3 scripts/paper_facts.py --check

@@ -23,8 +23,8 @@ use criterion::{
     criterion_group, criterion_main, BenchmarkId, Criterion, Throughput,
 };
 use kyberlib::{
-    decapsulate, encapsulate, keypair, KemCore, MlKem768,
-    KYBER_CIPHERTEXT_BYTES,
+    decapsulate, encapsulate, keypair, KemCore, MlKem1024, MlKem512,
+    MlKem768, KYBER_CIPHERTEXT_BYTES,
 };
 use rand::thread_rng;
 use std::hint::black_box;
@@ -155,8 +155,44 @@ fn bench_full_handshake(c: &mut Criterion) {
     group.finish();
 }
 
+// ============================================ per parameter set (white paper)
+
+/// KeyGen, Encaps and Decaps of one parameter set, as
+/// `kem/<set>/<operation>`; `scripts/paper_bench.py` reads these.
+macro_rules! bench_set {
+    ($fn_name:ident, $kem:ty, $set:literal) => {
+        fn $fn_name(c: &mut Criterion) {
+            let mut rng = thread_rng();
+            let mut group = c.benchmark_group(concat!("kem/", $set));
+            group.bench_function("keygen", |b| {
+                b.iter(|| {
+                    black_box(<$kem>::generate(black_box(&mut rng)))
+                })
+            });
+            let (dk, ek) = <$kem>::generate(&mut rng).expect("keygen");
+            group.bench_function("encaps", |b| {
+                b.iter(|| {
+                    black_box(ek.encapsulate(black_box(&mut rng)))
+                })
+            });
+            let (ct, _ss) = ek.encapsulate(&mut rng).expect("encap");
+            group.bench_function("decaps", |b| {
+                b.iter(|| black_box(dk.decapsulate(black_box(&ct))))
+            });
+            group.finish();
+        }
+    };
+}
+
+bench_set!(bench_mlkem512, MlKem512, "ML-KEM-512");
+bench_set!(bench_mlkem768, MlKem768, "ML-KEM-768");
+bench_set!(bench_mlkem1024, MlKem1024, "ML-KEM-1024");
+
 criterion_group!(
     benches,
+    bench_mlkem512,
+    bench_mlkem768,
+    bench_mlkem1024,
     bench_keypair,
     bench_encapsulate,
     bench_decapsulate_valid,
