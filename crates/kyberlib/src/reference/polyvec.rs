@@ -270,8 +270,8 @@ pub(crate) fn polyvec_add_generic<P: crate::paramsets::MlKemParams>(
 ) {
     debug_assert_eq!(r.len(), P::K);
     debug_assert_eq!(b.len(), P::K);
-    for (rp, bp) in r.iter_mut().zip(b.iter()) {
-        poly_add(rp, bp);
+    for i in 0..r.len().min(b.len()) {
+        poly_add(&mut r[i], &b[i]);
     }
 }
 

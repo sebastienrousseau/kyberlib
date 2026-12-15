@@ -62,7 +62,7 @@ def code_params():
     text = PARAMSETS.read_text(encoding="utf-8")
     eta2 = int(re.search(r"const ETA2: usize = (\d+);", text).group(1))
     found = {}
-    for size, body in re.findall(r"impl MlKemParams for crate::MlKem(\d+) \{(.*?)\n\}", text, re.S):
+    for size, body in re.findall(r"impl MlKemParams for crate::MlKem(\d+) \{(.*?)\n\}", text, re.DOTALL):
         consts = dict(re.findall(r"const (\w+): usize = (\d+);", body))
         found[f"ML-KEM-{size}"] = tuple(int(consts.get(c, eta2)) for c in ("K", "ETA1", "ETA2", "DU", "DV"))
     return found
