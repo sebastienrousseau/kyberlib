@@ -40,6 +40,15 @@ versioning and support policy.
   on `raw.githubusercontent.com`. `make demo` still renders
   `.github/demo.gif`.
 
+### Fixed
+
+- `barrett_reduce` subtracted in `i16`, which overflowed for the 2285
+  inputs with |a| ≥ 31626: a panic in builds with overflow checks (the
+  dev and test profiles), a correct wrapped result in release. It now
+  subtracts in `i32`. No caller reaches those inputs; the Lean model
+  found it, and a new test covers every `i16`.
+
+
 ## [0.0.25] - 2026-12-12
 
 ### Added
