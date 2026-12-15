@@ -20,9 +20,8 @@
     "keccakf1600_statepermute": 246
   },
   "crates/kyberlib/src/reference/indcpa.rs": {
-    "__file__": 876,
+    "__file__": 868,
     "indcpa_enc_generic": 76,
-    "indcpa_keypair": 62,
     "indcpa_keypair_generic": 82
   },
   "crates/kyberlib/src/reference/poly.rs": {
@@ -30,8 +29,7 @@
     "poly_compress": 64
   },
   "crates/kyberlib/src/reference/polyvec.rs": {
-    "__file__": 753,
-    "polyvec_decompress_generic": 70
+    "__file__": 727
   },
   "crates/kyberlib/tests/test_acvp.rs": {
     "__file__": 634,

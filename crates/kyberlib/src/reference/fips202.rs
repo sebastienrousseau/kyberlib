@@ -34,8 +34,8 @@ pub(crate) fn load64(x: &[u8]) -> u64 {
 /// Arguments:   - [u8] x: the output byte array
 ///  - u64 u: input 64-bit unsigned integer
 pub(crate) fn store64(x: &mut [u8], mut u: u64) {
-    for i in x.iter_mut().take(8) {
-        *i = u as u8;
+    for i in 0..x.len().min(8) {
+        x[i] = u as u8;
         u >>= 8;
     }
 }

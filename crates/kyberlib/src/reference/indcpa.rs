@@ -236,16 +236,12 @@ where
     gen_a(&mut a, publicseed);
 
     // PRF nonces N = 0 .. 2k - 1, in FIPS 203 order: s, then e.
-    for (i, poly) in skpv.vec.iter_mut().enumerate() {
-        poly_getnoise_eta1(poly, noiseseed, i as u8);
-    }
-    for (i, poly) in e.vec.iter_mut().enumerate() {
-        poly_getnoise_eta1(
-            poly,
-            noiseseed,
-            (KYBER_SECURITY_PARAMETER + i) as u8,
-        );
-    }
+    polyvec_getnoise_eta1(&mut skpv, noiseseed, 0);
+    polyvec_getnoise_eta1(
+        &mut e,
+        noiseseed,
+        KYBER_SECURITY_PARAMETER as u8,
+    );
 
     polyvec_ntt(&mut skpv);
     polyvec_ntt(&mut e);
@@ -297,16 +293,12 @@ pub(crate) fn indcpa_enc(
     gen_at(&mut at, &seed);
 
     // PRF nonces N = 0 .. 2k, in FIPS 203 order: y, then e1, then e2.
-    for (i, poly) in sp.vec.iter_mut().enumerate() {
-        poly_getnoise_eta1(poly, coins, i as u8);
-    }
-    for (i, poly) in ep.vec.iter_mut().enumerate() {
-        poly_getnoise_eta2(
-            poly,
-            coins,
-            (KYBER_SECURITY_PARAMETER + i) as u8,
-        );
-    }
+    polyvec_getnoise_eta1(&mut sp, coins, 0);
+    polyvec_getnoise_eta2(
+        &mut ep,
+        coins,
+        KYBER_SECURITY_PARAMETER as u8,
+    );
     poly_getnoise_eta2(
         &mut epp,
         coins,
