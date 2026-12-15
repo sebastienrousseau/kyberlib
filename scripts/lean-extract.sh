@@ -51,6 +51,10 @@ status=0
 "$tools/aeneas" -backend lean -split-files -dest "$out/Kyberlib" "$llbc" \
   2>&1 | tee -a "$out/extract.log" || status=$?
 mv "$llbc" "$tools/"
+# Aeneas issue #1245: duplicate parent-clause field names. Remove with it.
+python3 "$root/scripts/lean_dedup_fields.py" \
+  "$out/Kyberlib/Types.lean" "$out/Kyberlib/Funs.lean" | tee -a "$out/extract.log"
+
 # Aeneas leaves the std, zeroize and rand_core items it does not model
 # as axioms in *_Template.lean. Until P3.2 gives them definitions, use
 # the templates as they are: the axioms are the trusted boundary.
