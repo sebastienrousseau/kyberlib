@@ -61,6 +61,27 @@ pub(crate) fn keypair_from_seed<
     Ok((sk, pk))
 }
 
+/// Shared body of every `encapsulate_from_seed`: FIPS 203 Algorithm 17,
+/// `ML-KEM.Encaps_internal(ek, m)`, modulus check included.
+pub(crate) fn encapsulate_from_seed<
+    P: crate::paramsets::MlKemParams,
+    const CT: usize,
+>(
+    ek: &[u8],
+    m: &[u8; 32],
+) -> Result<([u8; CT], SharedSecret), KyberLibError> {
+    let mut ct = [0u8; CT];
+    let mut ss = [0u8; KYBER_SHARED_SECRET_BYTES];
+    crate::kem::kem_enc_generic::<P, SeededOnly>(
+        &mut ct,
+        &mut ss,
+        ek,
+        &mut SeededOnly,
+        Some(&m[..]),
+    )?;
+    Ok((ct, SharedSecret::from_backend(ss)))
+}
+
 // ------------------------------------------------------------ backend dispatch
 //
 // The typed API funnels through these three helpers so the `fips`

@@ -13,10 +13,11 @@
 //! What stays outside the module, and why:
 //! - The caller's RNG is ignored on this path: an approved module must
 //!   draw from its own DRBG.
-//! - [`crate::KemCore::generate_from_seed`],
-//!   the legacy [`crate::api`] functions, the [`crate::kex`]
+//! - [`crate::KemCore::generate_from_seed`], each key's
+//!   `encapsulate_from_seed`, the legacy [`crate::api`] functions, the [`crate::kex`]
 //!   exchanges and the `hazmat` IND-CPA primitives always use the
-//!   pure-Rust code; AWS-LC exposes no seeded key generation.
+//!   pure-Rust code; AWS-LC exposes no seeded key generation or
+//!   encapsulation.
 //! - A decapsulation key the module rejects as malformed (possible only
 //!   through the unchecked `from_bytes` constructors) is decapsulated
 //!   by the pure-Rust code, which applies FIPS 203 implicit rejection.

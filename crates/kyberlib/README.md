@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=for-the-badge" alt="License" /></a>
-  <a href="https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0001-fips203-migration.md"><img src="https://img.shields.io/badge/FIPS_203-ML--KEM_ACVP_180%2F180-success?style=for-the-badge" alt="FIPS 203 conformance" /></a>
+  <a href="https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0001-fips203-migration.md"><img src="https://img.shields.io/badge/FIPS_203-ML--KEM_ACVP_240%2F240-success?style=for-the-badge" alt="FIPS 203 conformance" /></a>
 </p>
 
 ---
@@ -119,6 +119,37 @@ fn handshake<R: CryptoRng + RngCore>(rng: &mut R)
 A user-supplied `rand_core::OsRng` works on most hosted platforms;
 on bare metal, plug a vetted TRNG. `kyberlib` never reaches for
 `std::*` to find randomness — the caller is always in control.
+
+### Using `rand` 0.9, 0.10 or any other RNG
+
+The RNG-taking methods (`generate`, `encapsulate`) accept a `rand_core`
+0.6 RNG, which is what `rand` 0.8 provides. Passing an RNG from `rand`
+0.9 fails with "there are multiple different versions of crate
+`rand_core` in the dependency graph". Two ways round it, neither needing
+a second `rand`:
+
+- **Any RNG, any version:** draw the bytes yourself and use the seeded
+  methods, FIPS 203 `KeyGen_internal` and `Encaps_internal`:
+
+  ```rust
+  use kyberlib::{KemCore, MlKem768};
+  use rand::{RngCore, SeedableRng}; // rand 0.9
+  use rand_chacha::ChaCha20Rng;     // rand_chacha 0.9
+
+  let mut rng = ChaCha20Rng::from_os_rng();
+  let (mut d, mut z, mut m) = ([0u8; 32], [0u8; 32], [0u8; 32]);
+  rng.fill_bytes(&mut d);
+  rng.fill_bytes(&mut z);
+  rng.fill_bytes(&mut m);
+  let (dk, ek) = MlKem768::generate_from_seed(&d, &z)?;
+  let (ct, ss) = ek.encapsulate_from_seed(&m)?;
+  assert_eq!(ss, dk.decapsulate(&ct));
+  ```
+
+  The bytes must come from a cryptographically secure RNG, and `m` must
+  be fresh for every encapsulation.
+- **`rand` 0.10:** enable the `kem-traits` feature; its RustCrypto `kem`
+  0.3 traits take `rand_core` 0.10 RNGs.
 
 ### MSRV
 
@@ -279,10 +310,11 @@ the box.
 
 **Spec conformance, not just "it parses".** `kyberlib` is
 validated against the **NIST ACVP corpus** (`usnistgov/ACVP-Server`)
-on every commit: **180 / 180 vectors (60 each for ML-KEM-512, -768 and
--1024) pass byte-for-byte**.
+on every commit: **240 / 240 vectors (80 each for ML-KEM-512, -768 and
+-1024, the FIPS 203 §7 key checks included) pass byte-for-byte**.
 The harness is checked in at
-[`tests/test_acvp.rs`](tests/test_acvp.rs); the vectors live in
+[`tests/test_acvp.rs`](tests/test_acvp.rs) and
+[`tests/test_acvp_key_checks.rs`](tests/test_acvp_key_checks.rs); the vectors live in
 [`tests/acvp/`](tests/acvp/). Run with `make acvp` locally.
 
 **`#![forbid(unsafe_code)]` in every build.** The compiler rejects
@@ -339,7 +371,7 @@ Downstream consumers flip a feature flag; the call sites don't change.
 
 | Capability | Status |
 |---|---|
-| FIPS 203 ML-KEM-512 / -768 / -1024 keygen / encap / decap | ✓ ACVP 180/180 (60 per parameter set) |
+| FIPS 203 ML-KEM-512 / -768 / -1024 keygen / encap / decap | ✓ ACVP 240/240 (80 per parameter set) |
 | All three parameter sets in one build | ✓ const-generic refactor [#130b](https://github.com/sebastienrousseau/kyberlib/issues/130) |
 | Implicit rejection (`J(z‖c)` per §6.3) | ✓ |
 | KyberSlash audit + CI regression guard | ✓ [ADR 0003](../../docs/adr/0003-kyberslash-audit.md) |

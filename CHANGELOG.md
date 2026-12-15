@@ -22,7 +22,7 @@ versioning and support policy.
   with the toolchain pinned in `toolchain.env`;
   `scripts/lean-extract.sh` and the manual `Lean extraction` workflow
   extract the crate. Every function extracts, and the Lean model builds
-  with no `sorry`. Nothing is proved yet.
+  with no `sorry`. The theorems proved on it are listed below.
 - `scripts/lean_dedup_fields.py` works around AeneasVerif/aeneas#1245.
 - `tests/test_acvp_key_checks.rs` runs the 60 NIST ACVP
   `encapsulationKeyCheck` and `decapsulationKeyCheck` cases through the
@@ -32,6 +32,16 @@ versioning and support policy.
 - Lean theorems for every compression the crate performs:
   `Compress_1` (alone and after `barrett_reduce`), `Compress_4`,
   `Compress_5` and `Decompress_4`, besides `d = 5, 10, 11`.
+- `encapsulate_from_seed(&m)` on `MlKem512EncapKey`, `MlKem768EncapKey`
+  and `MlKem1024EncapKey`: FIPS 203 `ML-KEM.Encaps_internal`. With
+  `KemCore::generate_from_seed` it lets an RNG from any `rand` version
+  drive every operation. Before, `rand` 0.9 RNGs failed with "multiple
+  different versions of crate `rand_core`" (users.rust-lang.org topic
+  129281); the crate README shows both routes. `tests/test_seeded_encaps.rs`
+  checks it against the 75 ACVP encapsulation vectors.
+- `benches/compare.rs` (`make paper-bench`) times kyberlib against
+  RustCrypto `ml-kem` 0.3.8 in one run on one machine; `ml-kem` is a new
+  dev-dependency, approved by name, and is not linked into the library.
 - `paper/`: a white paper on kyberlib built with inclusio, whose facts
   `scripts/paper_facts.py` generates from the repository
   (`make paper`, `make check-paper`).
