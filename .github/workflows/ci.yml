@@ -650,3 +650,18 @@ jobs:
         env:
           RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
         run: cargo test --locked -p kyberlib --test test_cctv
+
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check every commit in the pull request (AGENTS.md section 4)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_commits.py "$BASE..HEAD"

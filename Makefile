@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-failure-rate ct-asm-check ct-valgrind \
+        check-docs check-lock check-complexity check-commits check-failure-rate ct-asm-check ct-valgrind \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -122,6 +122,9 @@ demo: ## Render .github/demo.gif from .github/demo.tape (requires `vhs`).
 check-docs: ## Verify README structure, PR template sync, and version carriers.
 	python3 scripts/check_docs.py
 
+check-commits: ## Check commit messages on this branch against AGENTS.md section 4 (subject <= 50 chars).
+	python3 scripts/check_commits.py "$$(git merge-base origin/main HEAD)..HEAD"
+
 check-failure-rate: ## Recompute the decryption failure rate from paramsets.rs and check it against FIPS 203.
 	python3 scripts/failure_probability.py --check
 
@@ -177,4 +180,4 @@ clean: ## cargo clean.
 	$(CARGO) clean
 
 # --------------------------------------------------------------- CI parity
-ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-failure-rate ct-asm-check ## Run the local CI superset.
+ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-commits check-failure-rate ct-asm-check ## Run the local CI superset.
