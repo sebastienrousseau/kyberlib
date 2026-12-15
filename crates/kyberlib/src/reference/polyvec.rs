@@ -19,16 +19,16 @@ impl Polyvec {
     }
 }
 
-/// Samples each polynomial of `v` from CBD_eta1 with PRF nonces
-/// `nonce, nonce + 1, ...` (FIPS 203 Algorithms 13 and 14).
+/// Samples `v` from CBD_eta1 with the public PRF counter N of FIPS 203
+/// Algorithms 13 and 14 running from `first_nonce`; the secret is `seed`.
 #[allow(clippy::needless_range_loop)]
 pub(crate) fn polyvec_getnoise_eta1(
     v: &mut Polyvec,
     seed: &[u8],
-    nonce: u8,
+    first_nonce: u8,
 ) {
     for i in 0..KYBER_SECURITY_PARAMETER {
-        poly_getnoise_eta1(&mut v.vec[i], seed, nonce + i as u8);
+        poly_getnoise_eta1(&mut v.vec[i], seed, first_nonce + i as u8);
     }
 }
 
@@ -37,10 +37,10 @@ pub(crate) fn polyvec_getnoise_eta1(
 pub(crate) fn polyvec_getnoise_eta2(
     v: &mut Polyvec,
     seed: &[u8],
-    nonce: u8,
+    first_nonce: u8,
 ) {
     for i in 0..KYBER_SECURITY_PARAMETER {
-        poly_getnoise_eta2(&mut v.vec[i], seed, nonce + i as u8);
+        poly_getnoise_eta2(&mut v.vec[i], seed, first_nonce + i as u8);
     }
 }
 
