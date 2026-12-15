@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+"""Generate the white paper's facts from the repository itself.
+
+Every number the white paper (paper/src/papers/kyberlib-whitepaper.tex)
+states about kyberlib comes from here, read from the source tree or
+computed and checked on the spot. Nothing is typed by hand, so the paper
+cannot drift from the code: `make check-paper` (part of `make ci`) fails
+when paper/src/papers/generated/facts.tex is stale.
+
+The script also verifies what it reports and stops on a mismatch:
+sizes derived from FIPS 203 must equal the constants in paramsets.rs,
+the NTT table must be the Montgomery-form powers of zeta = 17, and the
+reduction constants must have the properties the paper states.
+
+Usage:
+  paper_facts.py            write the facts file
+  paper_facts.py --check    fail if the committed facts file is stale
+"""
+
+import glob
+import json
+import re
+import sys
+from collections import Counter
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import failure_probability as fp
+
+OUT = ROOT / "paper/src/papers/generated/facts.tex"
+Q, N = 3329, 256
+CATEGORY = {"ML-KEM-512": 1, "ML-KEM-768": 3, "ML-KEM-1024": 5}
+
+
+def read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def fail(msg: str) -> None:
+    raise SystemExit(f"paper-facts: ERROR: {msg}")
+
+
+def centred(x: int) -> int:
+    return ((x + Q // 2) % Q) - Q // 2
+
+
+def bitrev7(i: int) -> int:
+    return int(f"{i:07b}"[::-1], 2)
+
+
+def workspace() -> dict:
+    cargo = read("Cargo.toml")
+    version = re.search(r'^version\s*=\s*"([^"]+)"', cargo, re.MULTILINE).group(1)
+    msrv = re.search(r'^rust-version\s*=\s*"([^"]+)"', cargo, re.MULTILINE).group(1)
+    crates = []
+    for path in sorted(glob.glob(str(ROOT / "crates/*/Cargo.toml"))):
+        text = Path(path).read_text(encoding="utf-8")
+        name = re.search(r'^name\s*=\s*"([^"]+)"', text, re.MULTILINE).group(1)
+        if name in ("xtask", "atty"):  # build tooling and a compatibility shim
+            continue
+        desc = re.search(r'^description\s*=\s*"([^"]+)"', text, re.MULTILINE)
+        publish = re.search(r"^publish\s*=\s*false", text, re.MULTILINE) is None
+        crates.append((name, desc.group(1) if desc else "", publish))
+    lock = read("Cargo.lock").count("[[package]]")
+    return {"version": version, "msrv": msrv, "crates": crates, "lock": lock}
+
+
+def paramsets() -> dict:
+    """Parameter sets from paramsets.rs, with FIPS 203 sizes checked."""
+    text = read("crates/kyberlib/src/paramsets.rs")
+    sets = fp.code_params()
+    for k in sets:
+        if sets[k] != fp.PARAMS[k][:5]:
+            fail(f"paramsets.rs differs from FIPS 203 for {k}")
+    out = {}
+    for name, (k, eta1, eta2, du, dv) in sets.items():
+        size = name.rsplit("-", 1)[1]
+        sizes = {
+            "ek": 384 * k + 32,
+            "dk": 768 * k + 96,
+            "ct": 32 * (du * k + dv),
+        }
+        block = re.search(
+            rf"impl MlKemParams for crate::MlKem{size} \{{(.*?)\n\}}", text, re.DOTALL
+        ).group(1)
+        for key, const in (
+            ("ek", "PUBLIC_KEY_BYTES"),
+            ("dk", "SECRET_KEY_BYTES"),
+            ("ct", "CIPHERTEXT_BYTES"),
+        ):
+            m = re.search(rf"const {const}: usize = ([^;]+);", block)
+            if m and m.group(1).strip().isdigit() and int(m.group(1)) != sizes[key]:
+                fail(f"{const} for {name} is {m.group(1)}, FIPS 203 gives {sizes[key]}")
+        out[name] = dict(k=k, eta1=eta1, eta2=eta2, du=du, dv=dv, **sizes)
+    return out
+
+
+def failure_rates(sets: dict) -> dict:
+    rates = {}
+    for name, p in sets.items():
+        ref, exact = fp.log2_failures(p["k"], p["eta1"], p["eta2"], p["du"], p["dv"])
+        rates[name] = (ref, exact, fp.PARAMS[name][5])
+    return rates
+
+
+def ntt_facts() -> dict:
+    text = read("crates/kyberlib/src/reference/ntt.rs")
+    body = re.search(r"const ZETAS: \[i16; 128\] = \[(.*?)\];", text, re.DOTALL).group(
+        1
+    )
+    zetas = [int(x) for x in re.findall(r"-?\d+", body)]
+    expected = [centred(pow(17, bitrev7(i), Q) * 2**16 % Q) for i in range(128)]
+    if zetas != expected:
+        fail("ZETAS is not the centred Montgomery form of 17^bitrev7(i)")
+    order = next(e for e in range(1, 257) if pow(17, e, Q) == 1)
+    if order != 256 or pow(17, 128, Q) != Q - 1:
+        fail("17 is not a primitive 256th root of unity mod q")
+    return {"order": order, "zeta1": zetas[1], "count": len(zetas)}
+
+
+def reduction_facts() -> dict:
+    text = read("crates/kyberlib/src/reference/reduce.rs")
+    qinv = int(re.search(r"const QINV: i32 = (-?\d+);", text).group(1))
+    if (Q * qinv) % 2**16 != 1:
+        fail("QINV is not q^-1 mod 2^16")
+    v = (1 << 26) // Q + 1
+    lo = hi = 0
+    for a in range(-(1 << 15), 1 << 15):
+        r = a - ((v * a + (1 << 25)) >> 26) * Q
+        if (r - a) % Q:
+            fail("Barrett reduction is not congruent mod q")
+        lo, hi = min(lo, r), max(hi, r)
+    return {"qinv": qinv, "mont": 2**16 % Q, "v": v, "lo": lo, "hi": hi}
+
+
+def compress_error(d: int) -> int:
+    """Largest |x - Decompress_d(Compress_d(x))| mod+- q over Z_q."""
+    worst = 0
+    for x in range(Q):
+        y = ((x << d) * 2 + Q) // (2 * Q) % (1 << d)
+        z = (y * Q + (1 << (d - 1))) >> d
+        worst = max(worst, abs(centred(z - x)))
+    return worst
+
+
+def cbd_variance(eta: int) -> Fraction:
+    total = Fraction(0)
+    for a in range(1 << eta):
+        for b in range(1 << eta):
+            x = a.bit_count() - b.bit_count()
+            total += Fraction(x * x, 1 << (2 * eta))
+    return total
+
+
+def acvp() -> dict:
+    counts = Counter()
+    for f in glob.glob(str(ROOT / "crates/kyberlib/tests/acvp/*-prompt.json")):
+        data = json.loads(Path(f).read_text(encoding="utf-8"))
+        for group in data["testGroups"]:
+            kind = group.get("function") or "keyGen"
+            counts[kind] += len(group["tests"])
+    harness = read("crates/kyberlib/tests/test_acvp.rs")
+    run = [k for k in counts if k == "keyGen" or re.search(rf'"{k}"', harness)]
+    return {
+        "counts": counts,
+        "run": sum(counts[k] for k in run),
+        "total": sum(counts.values()),
+        "unrun": sorted(k for k in counts if k not in run),
+    }
+
+
+def axiom_group(name: str) -> str:
+    """The README group an axiom of axioms.txt belongs to."""
+    if "CoreFmtDebug" in name or name.startswith("core.fmt."):
+        return "Formatting: `Debug` impls, kept opaque"
+    if "Zeroize" in name or name.startswith("zeroize."):
+        return "Zeroization"
+    if "CoreCmpPartialEq" in name or "CoreHashHash" in name:
+        return "Slice equality, `Hash` for isize"
+    return "RNG error path: `NonZero`, `rand_core::Error`"
+
+
+def lean_facts() -> dict:
+    theorems = []
+    for f in sorted(glob.glob(str(ROOT / "proofs/lean/KyberlibProofs/*.lean"))):
+        text = Path(f).read_text(encoding="utf-8")
+        theorems += re.findall(r"^theorem (\w+)", text, re.MULTILINE)
+    axioms = [
+        a
+        for a in read("proofs/lean/axioms.txt").splitlines()
+        if a and not a.startswith("#")
+    ]
+    groups = Counter(axiom_group(a) for a in axioms)
+    readme = read("proofs/lean/README.md")
+    table = readme.split("## Trusted boundary", 1)[1].split("\n## ", 1)[0]
+    stated = {
+        g: int(n)
+        for g, n in re.findall(r"^\| ([^|]+?) \| (\d+) \|", table, re.MULTILINE)
+    }
+    if stated != dict(groups):
+        fail(f"proofs/lean/README.md axiom table {stated} != axioms.txt {dict(groups)}")
+    toolchain = dict(
+        re.findall(r"^([A-Z_]+)=(.+)$", read("proofs/lean/toolchain.env"), re.MULTILINE)
+    )
+    return {
+        "theorems": [t for t in theorems if not t.endswith("_spec")],
+        "axioms": len(axioms),
+        "groups": groups,
+        "aeneas": toolchain["AENEAS_RELEASE"],
+        "lean": toolchain["LEAN_TOOLCHAIN"].split(":")[-1],
+    }
+
+
+def tex_escape(s: str) -> str:
+    for a, b in (
+        ("\\", r"\textbackslash{}"),
+        ("&", r"\&"),
+        ("%", r"\%"),
+        ("#", r"\#"),
+        ("_", r"\_"),
+        ("$", r"\$"),
+        ("—", "--"),
+    ):
+        s = s.replace(a, b)
+    return s
+
+
+def macro(name: str, value) -> str:
+    return f"\\newcommand{{\\kl{name}}}{{{value}}}\n"
+
+
+def param_rows(sets: dict) -> str:
+    rows = []
+    for name, p in sets.items():
+        rows.append(
+            f"{name} & {CATEGORY[name]} & {p['k']} & {p['eta1']} & {p['eta2']}"
+            f" & {p['du']} & {p['dv']} & {p['ek']} & {p['dk']} & {p['ct']} \\\\"
+        )
+    return "\n".join(rows)
+
+
+def failure_rows(rates: dict) -> str:
+    return "\n".join(
+        f"{n} & $2^{{{ref:.2f}}}$ & $2^{{{exact:.2f}}}$ & $2^{{{fips}}}$ \\\\"
+        for n, (ref, exact, fips) in rates.items()
+    )
+
+
+def crate_rows(crates: list) -> str:
+    return "\n".join(
+        f"\\texttt{{{tex_escape(n)}}} & {'crates.io' if pub else 'not yet published'}"
+        f" & {tex_escape(d)} \\\\"
+        for n, d, pub in crates
+    )
+
+
+def render() -> str:
+    ws, sets = workspace(), paramsets()
+    rates, ntt, red, vecs, lean = (
+        failure_rates(sets),
+        ntt_facts(),
+        reduction_facts(),
+        acvp(),
+        lean_facts(),
+    )
+    err = {d: compress_error(d) for d in (1, 4, 5, 10, 11)}
+    for d, e in err.items():
+        if e != round(Fraction(Q, 2 ** (d + 1))):
+            fail(f"Compress_{d} error bound {e} differs from round(q/2^(d+1))")
+    # REUSE-IgnoreStart
+    out = [
+        "% SPDX-FileCopyrightText: 2026 Sebastien Rousseau\n",
+        "% SPDX-License-Identifier: Apache-2.0 OR MIT\n",
+        "% GENERATED by scripts/paper_facts.py from the repository. Do not edit;\n",
+        "% run `make paper-facts`. `make check-paper` fails when this is stale.\n",
+    ]
+    # REUSE-IgnoreEnd
+    out += [
+        macro("Version", ws["version"]),
+        macro("Msrv", ws["msrv"]),
+        macro("LockPackages", ws["lock"]),
+        macro("ParamRows", param_rows(sets)),
+        macro("FailureRows", failure_rows(rates)),
+        macro("CrateRows", crate_rows(ws["crates"])),
+        macro("ZetaOrder", ntt["order"]),
+        macro("ZetaCount", ntt["count"]),
+        macro("ZetaOne", ntt["zeta1"]),
+        macro("Qinv", red["qinv"]),
+        macro("MontR", red["mont"]),
+        macro("BarrettV", red["v"]),
+        macro("BarrettLo", red["lo"]),
+        macro("BarrettHi", red["hi"]),
+    ]
+    for d, e in err.items():
+        out.append(macro(f"CompressErr{'ABCDEFGHIJKL'[d]}", e))
+    for eta in (2, 3):
+        out.append(macro(f"CbdVar{'ABCD'[eta]}", cbd_variance(eta)))
+    c = vecs["counts"]
+    out += [
+        macro("AcvpTotal", vecs["total"]),
+        macro("AcvpRun", vecs["run"]),
+        macro("AcvpKeyGen", c["keyGen"]),
+        macro("AcvpEncap", c["encapsulation"]),
+        macro("AcvpDecap", c["decapsulation"]),
+        macro("AcvpUnrun", vecs["total"] - vecs["run"]),
+        macro(
+            "AcvpUnrunNames",
+            ", ".join(f"\\texttt{{{n}}}" for n in vecs["unrun"]) or "none",
+        ),
+        macro("LeanTheorems", len(lean["theorems"])),
+        macro(
+            "LeanTheoremList",
+            ", ".join(f"\\texttt{{{tex_escape(t)}}}" for t in lean["theorems"]),
+        ),
+        macro("LeanAxioms", lean["axioms"]),
+        macro("AeneasRelease", tex_escape(lean["aeneas"])),
+        macro("LeanVersion", lean["lean"]),
+    ]
+    return "".join(out)
+
+
+def main(argv: list[str]) -> int:
+    text = render()
+    if argv == ["--check"]:
+        if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:
+            print(
+                "paper-facts: STALE: run `make paper-facts` and commit "
+                f"{OUT.relative_to(ROOT)}",
+                file=sys.stderr,
+            )
+            return 1
+        print("paper-facts: OK (facts match the repository)")
+        return 0
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(text, encoding="utf-8")
+    print(f"paper-facts: wrote {OUT.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

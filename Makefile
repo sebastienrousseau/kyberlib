@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-commits check-failure-rate ct-asm-check ct-valgrind \
+        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper ct-asm-check ct-valgrind \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -128,6 +128,18 @@ check-commits: ## Check commit messages on this branch against AGENTS.md section
 check-failure-rate: ## Recompute the decryption failure rate from paramsets.rs and check it against FIPS 203.
 	python3 scripts/failure_probability.py --check
 
+paper-facts: ## Regenerate the white paper's facts from the repository.
+	python3 scripts/paper_facts.py
+
+check-paper: ## Fail if the white paper's generated facts are stale.
+	python3 scripts/paper_facts.py --check
+
+INCLUSIO_DIR ?= $(HOME)/team-rousseau/public/python/inclusio
+INCLUSIO_PY  ?= $(shell [ -x "$(INCLUSIO_DIR)/.venv/bin/python" ] && echo "$(INCLUSIO_DIR)/.venv/bin/python" || echo python3)
+paper: paper-facts ## Build the white paper PDF with inclusio (needs TeX Live).
+	cd "$(INCLUSIO_DIR)" && "$(INCLUSIO_PY)" -m inclusio.cli.build --content-dir "$(CURDIR)/paper" \
+	  build --mode camera-ready --doc kyberlib-whitepaper --force
+
 check-lock: ## Verify Cargo.lock third-party package count against baseline.
 	python3 scripts/check_lock.py
 
@@ -180,4 +192,4 @@ clean: ## cargo clean.
 	$(CARGO) clean
 
 # --------------------------------------------------------------- CI parity
-ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-commits check-failure-rate ct-asm-check ## Run the local CI superset.
+ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-commits check-failure-rate check-paper ct-asm-check ## Run the local CI superset.

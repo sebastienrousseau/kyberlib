@@ -1,0 +1,79 @@
+name: White paper
+
+# Build the kyberlib white paper (paper/) with inclusio and TeX Live, and
+# publish the PDF as a workflow artifact. The facts it states are
+# generated from the repository by scripts/paper_facts.py; `make
+# check-paper` (part of `make ci`) fails when they are stale, and this
+# workflow fails when the paper no longer compiles.
+
+on:
+  pull_request:
+    paths:
+      - "paper/**"
+      - "scripts/paper_facts.py"
+      - "scripts/failure_probability.py"
+      - "crates/kyberlib/src/paramsets.rs"
+      - "crates/kyberlib/src/reference/ntt.rs"
+      - "crates/kyberlib/src/reference/reduce.rs"
+      - "crates/kyberlib/tests/acvp/**"
+      - "proofs/lean/**"
+      - "Cargo.toml"
+      - ".github/workflows/paper.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # inclusio v0.0.8; its document classes live outside the Python
+  # package, so the engine is checked out at a pinned commit.
+  INCLUSIO_SHA: 59e0d40d401dc9a282313a15c640137db5146ff6
+
+jobs:
+  build:
+    name: Build the white paper PDF
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the generated facts are current
+        run: python3 scripts/paper_facts.py --check
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sebastienrousseau/inclusio
+          ref: ${{ env.INCLUSIO_SHA }}
+          path: .inclusio
+          persist-credentials: false
+
+      - name: Install TeX Live
+        # The same pinned action and scheme inclusio's own CI uses.
+        uses: zauguin/install-texlive@6671d0c62046c7e349fe154d5208fe746b07e037 # v4.4.0
+        with:
+          packages: >
+            scheme-full
+
+      - name: Install inclusio
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "$GITHUB_WORKSPACE/.inclusio"
+
+      - name: Build the PDF (camera-ready, PDF/UA-2 + PDF/A-4f)
+        working-directory: .inclusio
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -m inclusio.cli.build \
+            --content-dir "$GITHUB_WORKSPACE/paper" \
+            build --mode camera-ready --doc kyberlib-whitepaper --force
+          pdf=$(find "$GITHUB_WORKSPACE/paper/build" -name 'kyberlib-whitepaper*.pdf' -not -path '*/.cache/*' | head -1)
+          test -s "$pdf"
+          sha256sum "$pdf"
+          cp "$pdf" "$RUNNER_TEMP/kyberlib-whitepaper.pdf"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kyberlib-whitepaper
+          path: ${{ runner.temp }}/kyberlib-whitepaper.pdf
+          if-no-files-found: error

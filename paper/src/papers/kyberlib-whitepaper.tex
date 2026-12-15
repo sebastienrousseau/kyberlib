@@ -1,0 +1,530 @@
+% SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+% SPDX-License-Identifier: Apache-2.0 OR MIT
+%
+% The kyberlib white paper. Every fact about the repository is a \kl...
+% macro from generated/facts.tex, written by scripts/paper_facts.py from
+% the source tree; `make check-paper` fails when it is stale. Claims from
+% the literature are cited, not restated as measurements.
+\DocumentMetadata{
+  pdfversion   = 2.0,
+  pdfstandard  = ua-2,
+  pdfstandard  = a-4f,
+  lang         = en-GB,
+  testphase    = {phase-III, table, math, sec-latex},
+}
+
+\documentclass[final,tagged]{pub-paper}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tabularx}
+\input{generated/facts.tex}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Zq}{\mathbb{Z}_q}
+\newcommand{\Rq}{R_q}
+\newcommand{\NTT}{\operatorname{NTT}}
+\newcommand{\INTT}{\operatorname{NTT}^{-1}}
+\newcommand{\Compress}{\operatorname{Compress}}
+\newcommand{\Decompress}{\operatorname{Decompress}}
+\newcommand{\CBD}{\operatorname{CBD}}
+\newcommand{\round}[1]{\left\lceil #1 \right\rfloor}
+\newcommand{\modpm}{\bmod^{\pm}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{kyberlib: A Verified Pure-Rust Implementation of FIPS~203 ML-KEM}
+\author{Sebastien Rousseau}
+\date{kyberlib \klVersion}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+kyberlib is a pure-Rust implementation of ML-KEM, the module-lattice
+key-encapsulation mechanism standardised by NIST as FIPS~203, with the
+three parameter sets ML-KEM-512, ML-KEM-768 and ML-KEM-1024 in one build.
+This paper describes the mathematics the implementation computes, the
+algorithms of the standard as kyberlib realises them, and the evidence
+that it does so correctly and in constant time. We derive the
+arithmetic (the number-theoretic transform, Montgomery and Barrett
+reduction, compression) with the bounds each step relies on, recompute
+the decryption failure probability of every parameter set from the
+parameters in the source code, and report the machine-checked results
+obtained by translating the whole crate to Lean~4 with Charon and
+Aeneas: every function extracts, the model type-checks, and
+\klLeanTheorems{} theorems establish the coefficient arithmetic against
+FIPS~203 on every input. All figures in this paper are generated from
+the kyberlib \klVersion{} source tree and are checked in continuous
+integration, so the paper is reissued with every change to the code.
+\end{abstract}
+
+\section{Introduction}
+
+A cryptographically relevant quantum computer would break the
+Diffie--Hellman and RSA key exchanges that protect most network traffic
+today, and traffic recorded now can be decrypted later. FIPS~203
+\cite{fips203} standardises ML-KEM, derived from CRYSTALS-Kyber
+\cite{kyber2018,kyberspec}, as the first post-quantum key-encapsulation
+mechanism for general use. Deployments pair it with a classical group
+in hybrid key exchange, as in the X25519MLKEM768 group for TLS.
+
+An implementation of a standard such as FIPS~203 can fail in three ways:
+it can compute something other than the standard specifies; it can
+compute the right values while leaking secrets through timing; and it
+can be built, distributed or depended upon in a way that defeats both.
+kyberlib addresses each with a separate body of evidence, and this paper
+is organised around them.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A self-contained account of the algebra and algorithms of
+        ML-KEM as kyberlib computes them, with the numerical facts each
+        step depends on verified against the source (Sections~\ref{sec:math}
+        and~\ref{sec:mlkem}).
+  \item A recomputation of the decryption failure probability from the
+        parameters in the code, by exact convolution
+        (Section~\ref{sec:correctness}).
+  \item A translation of the entire crate to Lean~4 and the first
+        theorems about it, with the trusted base stated axiom by axiom
+        (Section~\ref{sec:formal}).
+  \item The constant-time discipline and the tests that enforce it,
+        including the defences against KyberSlash and Clangover
+        (Section~\ref{sec:ct}).
+  \item The conformance, testing and supply-chain evidence, including
+        what is not yet covered (Sections~\ref{sec:evidence}
+        and~\ref{sec:limits}).
+\end{itemize}
+
+\section{Mathematical preliminaries}\label{sec:math}
+
+Throughout, $q = 3329$, $n = 256$, and
+$\Rq = \Zq[X]/(X^{n}+1)$. For an integer $x$, $x \modpm q$ denotes the
+representative of $x$ in $\{-\lfloor q/2\rfloor,\dots,\lfloor q/2\rfloor\}$,
+and $\round{x}$ rounds to the nearest integer, halves upwards.
+Bold lower-case letters denote vectors in $\Rq^{k}$ and bold upper-case
+letters matrices in $\Rq^{k\times k}$.
+
+\subsection{The number-theoretic transform}
+
+Since $q - 1 = 3328 = 2^{8}\cdot 13$, the field $\Zq$ contains primitive
+$256$-th roots of unity. FIPS~203 fixes $\zeta = 17$.
+
+\begin{lemma}\label{lem:zeta}
+$17$ has multiplicative order exactly $\klZetaOrder$ modulo $q$, and
+$17^{128} \equiv -1 \pmod q$.
+\end{lemma}
+\begin{proof}
+Checked by direct computation in \code{scripts/paper\_facts.py}, which
+refuses to generate this paper otherwise.
+\end{proof}
+
+Because $\zeta^{128} = -1$, the roots of $X^{256}+1$ are the odd powers of
+$\zeta$, and pairing $\zeta^{2i+1}$ with $-\zeta^{2i+1}$ gives
+\begin{equation}\label{eq:split}
+X^{256} + 1 = \prod_{i=0}^{127}\bigl(X^{2} - \zeta^{2\,\mathrm{br}_7(i)+1}\bigr),
+\end{equation}
+where $\mathrm{br}_7$ reverses the bits of a 7-bit index. By the Chinese
+remainder theorem,
+$\Rq \cong \bigoplus_{i=0}^{127}\Zq[X]/(X^{2}-\gamma_i)$ with
+$\gamma_i = \zeta^{2\,\mathrm{br}_7(i)+1}$. The NTT computes this
+isomorphism in $7$ layers of Cooley--Tukey butterflies; multiplication in
+the NTT domain is the pairwise product of degree-one residues,
+\[
+(a_0 + a_1X)(b_0 + b_1X) \equiv (a_0b_0 + \gamma\,a_1b_1) + (a_0b_1 + a_1b_0)X
+\pmod{X^{2}-\gamma},
+\]
+which FIPS~203 calls \textsc{BaseCaseMultiply}. kyberlib stores the
+$\klZetaCount$ twiddle factors $\zeta^{\mathrm{br}_7(i)}$ in Montgomery form
+(multiplied by $2^{16}$) and centred; for example the entry for $i=1$ is
+$\klZetaOne$. The generator checks the whole table against this formula.
+
+\subsection{Modular reduction without division}
+
+Secret-dependent division is the root of the KyberSlash attacks
+\cite{kyberslash}: on many processors its latency depends on the
+operands. kyberlib reduces modulo $q$ with multiplications and shifts
+only.
+
+\begin{proposition}[Montgomery reduction]\label{prop:mont}
+Let $R = 2^{16}$ and $q' = \klQinv \equiv q^{-1} \pmod{R}$. For an integer
+$a$ with $|a| < 2^{15}q$, let $u \equiv a\,q' \pmod R$ be taken in
+$[-2^{15},2^{15})$ and $t = (a - uq)/R$. Then $t$ is an integer,
+$t \equiv aR^{-1} \pmod q$, and $|t| < q$.
+\end{proposition}
+\begin{proof}
+$a - uq \equiv a - a q' q \equiv 0 \pmod R$, so $t$ is an integer, and
+$tR \equiv a \pmod q$. Moreover
+$|t| \le (|a| + 2^{15}q)/2^{16} < (2^{15}q + 2^{15}q)/2^{16} = q$.
+\end{proof}
+
+In the code $R \bmod q = \klMontR$, and the generator checks that
+$q\,q' \equiv 1 \pmod{2^{16}}$.
+
+\begin{proposition}[Barrett reduction]\label{prop:barrett}
+Let $v = \lfloor 2^{26}/q\rfloor + 1 = \klBarrettV$. For every 16-bit
+signed integer $a$, the value
+$r = a - q\,\bigl\lfloor (va + 2^{25})/2^{26}\bigr\rfloor$
+satisfies $r \equiv a \pmod q$ and $\klBarrettLo \le r \le \klBarrettHi$,
+that is, $r = a \modpm q$.
+\end{proposition}
+\begin{proof}
+Congruence is immediate. The range is established by exhaustion over all
+$2^{16}$ inputs, twice independently: by \code{scripts/paper\_facts.py},
+and in Lean on the extracted Rust function (Theorem~\ref{thm:arith}).
+\end{proof}
+
+\subsection{Compression}
+
+For $d < 12$ FIPS~203 defines
+$\Compress_d(x) = \round{(2^{d}/q)\,x} \bmod 2^{d}$ and
+$\Decompress_d(y) = \round{(q/2^{d})\,y}$.
+
+\begin{lemma}[Compression error]\label{lem:compress}
+For every $x \in \Zq$,
+$\bigl|\bigl(x - \Decompress_d(\Compress_d(x))\bigr) \modpm q\bigr|
+\le \round{q/2^{d+1}} =: B_d$, and the bound is attained. The values are
+$B_1 = \klCompressErrB$, $B_4 = \klCompressErrE$, $B_5 = \klCompressErrF$,
+$B_{10} = \klCompressErrK$ and $B_{11} = \klCompressErrL$.
+\end{lemma}
+\begin{proof}
+For each $d$ used by ML-KEM, by exhaustion over $\Zq$ in the generator.
+\end{proof}
+
+kyberlib computes $\Compress_d$ without division: it adds $\lfloor q/2\rfloor$
+to $x\cdot 2^{d}$, multiplies by $20642679 \approx 2^{36}/q$ and shifts
+right by $36$. Theorem~\ref{thm:arith} establishes that this equals the
+definition above for every $x \in [-q, q)$, the range of a reduced
+coefficient, and for both $d = 10$ and $d = 11$.
+
+\subsection{Centred binomial noise}
+
+$\CBD_\eta$ samples $2\eta$ uniform bits and returns
+$\sum_{i<\eta} a_i - \sum_{i<\eta} b_i$. Its mean is $0$ and its variance
+$\eta/2$; the generator computes the latter exactly from the
+distribution: $\klCbdVarC$ for $\eta = 2$ and $\klCbdVarD$ for $\eta = 3$.
+
+\section{ML-KEM as implemented}\label{sec:mlkem}
+
+\subsection{Parameter sets}
+
+Table~\ref{tab:params} lists the parameter sets as they appear in
+\code{crates/kyberlib/src/paramsets.rs}. The byte sizes are derived from
+FIPS~203 ($|ek| = 384k+32$, $|dk| = 768k+96$, $|c| = 32(d_uk + d_v)$),
+and the generator checks them against the constants in the code.
+
+\begin{table}[h]
+\centering
+\caption{ML-KEM parameter sets in kyberlib \klVersion{}. Category is the
+NIST security category; sizes are in bytes.}\label{tab:params}
+\small
+\begin{tabular}{lccccccrrr}
+\toprule
+Set & Cat. & $k$ & $\eta_1$ & $\eta_2$ & $d_u$ & $d_v$ & $|ek|$ & $|dk|$ & $|c|$\\
+\midrule
+\klParamRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The algorithms}
+
+Let $H$, $J$ and $G$ be SHA3-256, SHAKE256 with 32-byte output and
+SHA3-512, $\mathrm{PRF}_\eta$ be SHAKE256, and let \textsc{SampleNTT}
+expand a seed into a uniform element of the NTT domain with SHAKE128.
+
+\paragraph{K-PKE.KeyGen$(d)$.} $(\rho,\sigma) \gets G(d\,\Vert\,k)$;
+$\hat{\mathbf A}[i,j] \gets \textsc{SampleNTT}(\rho\Vert j\Vert i)$;
+$\mathbf s, \mathbf e \gets \CBD_{\eta_1}(\mathrm{PRF}(\sigma, N))$ for the
+counter $N = 0,\dots,2k-1$; $\hat{\mathbf t} \gets \hat{\mathbf A}\circ\NTT(\mathbf s) + \NTT(\mathbf e)$.
+The encryption key is $\mathrm{ByteEncode}_{12}(\hat{\mathbf t})\Vert\rho$,
+the decryption key $\mathrm{ByteEncode}_{12}(\NTT(\mathbf s))$.
+
+\paragraph{K-PKE.Encrypt$(ek, m, r)$.} With $\mathbf y \gets \CBD_{\eta_1}$,
+$\mathbf e_1 \gets \CBD_{\eta_2}$ and $e_2 \gets \CBD_{\eta_2}$, all from
+$\mathrm{PRF}(r, N)$:
+$\mathbf u = \INTT(\hat{\mathbf A}^{\top}\circ\NTT(\mathbf y)) + \mathbf e_1$,
+$\mu = \Decompress_1(m)$,
+$v = \INTT(\hat{\mathbf t}^{\top}\circ\NTT(\mathbf y)) + e_2 + \mu$;
+the ciphertext is $\Compress_{d_u}(\mathbf u)\Vert\Compress_{d_v}(v)$, encoded.
+
+\paragraph{K-PKE.Decrypt$(dk, c)$.} $w = v' - \INTT(\hat{\mathbf s}^{\top}\circ\NTT(\mathbf u'))$,
+$m = \Compress_1(w)$.
+
+\paragraph{ML-KEM.} KeyGen draws $d, z$ and returns
+$ek$ and $dk = dk_{\mathrm{PKE}}\Vert ek\Vert H(ek)\Vert z$.
+Encaps draws $m$, sets $(K, r) \gets G(m\Vert H(ek))$ and
+$c \gets \text{K-PKE.Encrypt}(ek, m, r)$. Decaps recovers $m'$, recomputes
+$(K', r')$ and $c'$, and returns $K'$ if $c' = c$ and $J(z\Vert c)$ otherwise
+(implicit rejection). In kyberlib the comparison is the constant-time
+\code{verify} and the selection the constant-time \code{cmov}
+(Section~\ref{sec:ct}); a decapsulation failure is indistinguishable from
+a success to a timing observer.
+
+\paragraph{Input checks.} Before use, an encapsulation key must pass the
+modulus check of FIPS~203 \S7.2 (every 12-bit coefficient below $q$) and a
+decapsulation key the hash check of \S7.3 (the stored $H(ek)$ equals the
+hash of the embedded $ek$). kyberlib performs both on import.
+
+\section{Correctness}\label{sec:correctness}
+
+Expanding the algorithms with the compression errors
+$\mathbf c_u = \mathbf u' - \mathbf u$ and $c_v = v' - v$ gives
+\[
+w = \mu + \mathbf e^{\top}\mathbf y - \mathbf s^{\top}(\mathbf e_1 + \mathbf c_u) + e_2 + c_v .
+\]
+Decryption returns $m$ whenever every coefficient of $w - \mu$ is
+decoded to $0$, which holds when it is smaller than $q/4$ in absolute
+value. The failure probability $\delta$ is therefore the probability that
+some coefficient of the noise term exceeds that bound.
+
+\paragraph{Recomputation.} \code{scripts/failure\_probability.py} computes
+the exact distribution of one coefficient of the noise term by
+convolution: the products of $\CBD_{\eta_1}$ samples, the products with
+$\CBD_{\eta_2}$ plus the $d_u$ rounding error, the $d_v$ rounding error and
+$e_2$, each summed over the $kn$ terms of the inner products, following
+the method of the Kyber submission \cite{kyberspec}. It reads the
+parameters from \code{paramsets.rs}, so it fails if the code drifts from
+FIPS~203, and a union bound over the $n$ coefficients gives $\delta$.
+Table~\ref{tab:delta} reports the result by the submission's rule
+($|x| > q/4$) and by the exact FIPS~203 decoder, whose decision
+threshold is asymmetric by one.
+
+\begin{table}[h]
+\centering
+\caption{Decryption failure probability per parameter set.}\label{tab:delta}
+\small
+\begin{tabular}{lccc}
+\toprule
+Set & $|x| > q/4$ & FIPS~203 decoder & FIPS~203 stated\\
+\midrule
+\klFailureRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both computed values lie below the published ones, by a fraction of a
+bit; the check in continuous integration requires the exact-decoder value
+to be at most the published value and within half a bit of it. We do not
+know the source of the remaining difference, which is in the
+conservative direction.
+
+\section{Security}
+
+The IND-CPA security of K-PKE reduces to the decisional Module Learning
+With Errors problem \cite{langloisstehle} in dimension $kn$ over $\Rq$.
+ML-KEM obtains IND-CCA2 security through a variant of the
+Fujisaki--Okamoto transform with implicit rejection, analysed in the
+random-oracle and quantum random-oracle models by Hofheinz, H\"ovelmanns
+and Kiltz \cite{hhk17} and, for Kyber, in the submission
+\cite{kyber2018,kyberspec}. The three parameter sets target NIST security
+categories $1$, $3$ and $5$ \cite{fips203}. kyberlib makes no security
+claim beyond those of the standard: its obligation is to compute
+FIPS~203 exactly and without leakage, which is what the rest of this
+paper addresses.
+
+\section{Implementation}
+
+\subsection{The kyberlib workspace}
+
+Table~\ref{tab:crates} lists the crates of the workspace. The core crate
+is \code{no\_std} with an optional \code{alloc}, forbids unsafe code
+(\code{\#![forbid(unsafe\_code)]}), and builds with Rust \klMsrv{} or
+newer. Each parameter set is a type (\code{MlKem512}, \code{MlKem768},
+\code{MlKem1024}), so all three coexist in one build; the untyped API is
+ML-KEM-768. With the \code{kem-traits} feature the types implement the
+RustCrypto \code{kem} traits.
+
+\begin{table}[h]
+\centering
+\caption{Crates of the kyberlib workspace.}\label{tab:crates}
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+Crate & Distribution & Purpose\\
+\midrule
+\klCrateRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Outside the workspace, the ecosystem provides a C interface
+(\code{kyberlib-c}), a command-line tool (\code{kyberlib-cli}), and SDKs
+for Python and TypeScript, each a separate repository built on the core
+crate.
+
+\subsection{Extractable structure}
+
+To make the crate translatable to Lean (Section~\ref{sec:formal}), its
+arithmetic is written with one loop per function and with index loops in
+place of mutable iterators, and the per-coefficient $\Compress_d$ and
+$\Decompress_d$ live in their own module. These changes are behaviour
+preserving: every conformance vector still passes, and unit tests compare
+the helpers with the FIPS~203 formulas on every input.
+
+\section{Constant-time discipline}\label{sec:ct}
+
+kyberlib's secret-dependent code has no secret-dependent branches,
+memory indices or variable-time instructions. Three mechanisms enforce
+this.
+\begin{itemize}
+  \item \emph{No division by $q$.} A guard script rejects any source line
+        dividing by or reducing modulo \code{KYBER\_Q}; reduction uses
+        Propositions~\ref{prop:mont} and~\ref{prop:barrett} and compression
+        the multiply-and-shift of Lemma~\ref{lem:compress}. This is the
+        KyberSlash defence \cite{kyberslash}.
+  \item \emph{Value barriers.} Compilers can rebuild a branch from a mask
+        computed from a secret bit, as the Clangover attack showed for
+        message decoding. kyberlib passes such masks through
+        \code{core::hint::black\_box} before use.
+  \item \emph{Constant-time comparison and selection.} \code{verify}
+        accumulates the XOR of the two ciphertexts and maps any non-zero
+        value to $1$ arithmetically; \code{cmov} turns the bit into an
+        all-ones or all-zeros mask with \code{wrapping\_neg} and selects
+        with bitwise operations.
+\end{itemize}
+These are checked by inspecting the release assembly of the critical
+functions for secret-dependent branches on every change, by Valgrind with
+secrets marked undefined at every optimisation level, and statistically
+with dudect \cite{dudect}.
+
+\section{Formal verification}\label{sec:formal}
+
+\subsection{Pipeline}
+
+Charon \cite{charon} lowers the Rust crate, after type checking and
+borrow checking, to LLBC, a structured form of the compiler's mid-level
+representation. Aeneas \cite{aeneas} translates LLBC into pure Lean~4
+functions in a monad of results that records panics and divergence:
+a Rust function \code{f} becomes a Lean term
+$\mathtt{f} : \alpha \to \mathtt{Result}\ \beta$, with
+borrows turned into values and backward functions. kyberlib pins Aeneas
+\code{\klAeneasRelease} and Lean \klLeanVersion{}.
+
+Every function of the crate extracts, with no errors, and the resulting
+model type-checks with no \code{sorry}. The translation is rerun on every
+change to the crate's source, so a change that breaks it is caught.
+
+\subsection{Results}
+
+\begin{theorem}\label{thm:arith}
+In the Lean model of kyberlib:
+\begin{enumerate}
+\item for every 8-bit input $x$, \code{decompress\_d5} returns without
+      panicking the value $\Decompress_5(x \bmod 32)$;
+\item for $d\in\{10,11\}$ and every 16-bit input $y$,
+      \code{decompress\_coeff} returns $\Decompress_d(y \bmod 2^{d})$;
+\item for $d\in\{10,11\}$ and every $c\in[-q,q)$, \code{compress\_coeff}
+      returns $\Compress_d(c \bmod q)$, and it panics on no 16-bit input;
+\item for every 16-bit signed $a$, \code{barrett\_reduce} returns
+      $a \modpm q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+These are the \klLeanTheorems{} theorems \klLeanTheoremList{} in
+\code{proofs/lean/KyberlibProofs/Arith.lean}. Each evaluates the extracted
+function on every input of its domain and compares the result with the
+specification; the evaluation is discharged by \code{native\_decide}.
+\end{proof}
+
+\subsection{Trusted base}
+
+The theorems hold relative to the Lean kernel, the Lean compiler (through
+\code{native\_decide}), the soundness of Charon and Aeneas, and
+\klLeanAxioms{} axioms: library items Aeneas does not translate, listed
+one per line in \code{proofs/lean/axioms.txt}. None of them is on the
+arithmetic path. They cover formatting (\code{Debug}), memory clearing
+(\code{zeroize}), the error path of the random-number wrapper, and slice
+equality; \code{black\_box} and \code{wrapping\_neg} are given their Rust
+semantics. The proofs say nothing about timing, which Section~\ref{sec:ct}
+addresses, or about code generation below the compiler's mid-level
+representation.
+
+\section{Conformance and testing}\label{sec:evidence}
+
+\paragraph{NIST ACVP.} The repository carries the NIST Automated
+Cryptographic Validation Protocol vectors for ML-KEM: \klAcvpTotal{} test
+cases over the three parameter sets. The harness runs \klAcvpRun{} of them
+(\klAcvpKeyGen{} key generation, \klAcvpEncap{} encapsulation and
+\klAcvpDecap{} decapsulation cases), all of which pass. The remaining
+\klAcvpUnrun{}, of functions \klAcvpUnrunNames{}, exercise the input
+checks of FIPS~203 \S7 and are not yet run by the harness.
+
+\paragraph{Further vectors and tests.} The known-answer tests of the
+reference implementation, the C2SP CCTV vectors and Wycheproof cases run
+in continuous integration, together with property-based tests, fuzzing
+of every public entry point, and Miri over the safe core. The
+decryption-failure recomputation of Section~\ref{sec:correctness} runs on
+every change.
+
+\paragraph{Supply chain.} Every third-party crate is audited or trusted
+through \code{cargo vet}, with no exemptions; \code{cargo deny} enforces
+licences and advisories; and the lockfile, which resolves
+\klLockPackages{} packages for the whole workspace, may not grow without
+review. Releases are signed and carry build provenance.
+
+\section{Limitations and future work}\label{sec:limits}
+
+kyberlib has not had a third-party audit; the hybrid and PKCS\#8 crates
+stay unpublished until it has. The Lean results cover the coefficient
+arithmetic only, and by exhaustive evaluation: proofs about the NTT,
+the encoding functions and the full key-encapsulation algorithms, and
+kernel-checked replacements for \code{native\_decide}, are the next
+steps. The \klAcvpUnrun{} input-check vectors are to be added to the
+harness. Statistical timing tests do not run on every change.
+
+\section*{Reproducing this paper}
+
+The facts in this paper are generated by
+\code{python3 scripts/paper\_facts.py} and checked by
+\code{make check-paper}; the PDF is built with inclusio by
+\code{make paper}. Both run in continuous integration.
+
+\begin{thebibliography}{10}
+\bibitem{fips203} National Institute of Standards and Technology.
+\newblock \emph{Module-Lattice-Based Key-Encapsulation Mechanism Standard}.
+\newblock FIPS 203, August 2024.
+
+\bibitem{kyber2018} J.~Bos, L.~Ducas, E.~Kiltz, T.~Lepoint,
+V.~Lyubashevsky, J.~M.~Schanck, P.~Schwabe, G.~Seiler and D.~Stehl\'e.
+\newblock CRYSTALS -- Kyber: a CCA-secure module-lattice-based KEM.
+\newblock In \emph{IEEE European Symposium on Security and Privacy}, 2018.
+
+\bibitem{kyberspec} R.~Avanzi et~al.
+\newblock CRYSTALS-Kyber: Algorithm specifications and supporting
+documentation (version 3.02).
+\newblock NIST Post-Quantum Cryptography submission, 2021.
+
+\bibitem{langloisstehle} A.~Langlois and D.~Stehl\'e.
+\newblock Worst-case to average-case reductions for module lattices.
+\newblock \emph{Designs, Codes and Cryptography}, 75(3), 2015.
+
+\bibitem{hhk17} D.~Hofheinz, K.~H\"ovelmanns and E.~Kiltz.
+\newblock A modular analysis of the Fujisaki--Okamoto transformation.
+\newblock In \emph{Theory of Cryptography Conference (TCC)}, 2017.
+
+\bibitem{kyberslash} D.~J.~Bernstein et~al.
+\newblock KyberSlash: Exploiting secret-dependent division timings in
+Kyber implementations.
+\newblock \emph{IACR Transactions on Cryptographic Hardware and Embedded
+Systems}, 2025.
+
+\bibitem{dudect} O.~Reparaz, J.~Balasch and I.~Verbauwhede.
+\newblock Dude, is my code constant time?
+\newblock In \emph{Design, Automation and Test in Europe (DATE)}, 2017.
+
+\bibitem{aeneas} S.~Ho and J.~Protzenko.
+\newblock Aeneas: Rust verification by functional translation.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 6(ICFP), 2022.
+
+\bibitem{charon} S.~Ho, G.~Boisseau, L.~Chassot, R.~Fromherz, C.~Hri\c{t}cu,
+J.~Protzenko et~al.
+\newblock Charon: An analysis framework for Rust.
+\newblock 2024. \url{https://github.com/AeneasVerif/charon}
+\end{thebibliography}
+
+\end{document}

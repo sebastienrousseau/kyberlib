@@ -553,6 +553,8 @@ jobs:
         run: python3 scripts/check_docs.py
       - name: Recompute the decryption failure rate (P3.10)
         run: python3 scripts/failure_probability.py --check
+      - name: Check the white paper's generated facts are current
+        run: python3 scripts/paper_facts.py --check
       - name: Run CBOM validator regression tests
         run: python3 scripts/test_check_cbom.py
       - name: Check Cargo.lock dependency baseline
