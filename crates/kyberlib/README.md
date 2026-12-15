@@ -372,6 +372,8 @@ Downstream consumers flip a feature flag; the call sites don't change.
 | Capability | Status |
 |---|---|
 | FIPS 203 ML-KEM-512 / -768 / -1024 keygen / encap / decap | ✓ ACVP 240/240 (80 per parameter set) |
+| NIST security categories 1, 3 and 5 | ✓ ML-KEM-512, -768, -1024 |
+| Differential tests vs AWS-LC and RustCrypto `ml-kem` | ✓ byte-identical keys, ciphertexts, secrets |
 | All three parameter sets in one build | ✓ const-generic refactor [#130b](https://github.com/sebastienrousseau/kyberlib/issues/130) |
 | Implicit rejection (`J(z‖c)` per §6.3) | ✓ |
 | KyberSlash audit + CI regression guard | ✓ [ADR 0003](../../docs/adr/0003-kyberslash-audit.md) |

@@ -174,11 +174,13 @@ and smaller than the library, as each row says.
 | Area | Capability | Status |
 | :--- | :--- | :--- |
 | Standard | FIPS 203 ML-KEM-512, -768 and -1024 key generation, encapsulation, decapsulation | ✓ 240/240 NIST ACVP vectors |
+| Standard | NIST security categories 1, 3 and 5 (ML-KEM-512, -768, -1024), standard FIPS 203 parameters | ✓ |
 | Standard | Input checks: encapsulation-key modulus check (§7.2), decapsulation-key hash check (§7.3) | ✓ |
-| API | Typed `KemCore` API with separate key types; seeded key generation (`generate_from_seed`) | ✓ |
+| Correctness | Differential tests against two independent implementations: AWS-LC (FIPS module) and RustCrypto `ml-kem` | ✓ |
+| API | Typed `KemCore` API with separate key types; seeded key generation and encapsulation (`generate_from_seed`, `encapsulate_from_seed`), so any `rand` version works | ✓ |
 | API | Legacy byte-array functions (`keypair`, `encapsulate`, `decapsulate`) | ✓ soft-deprecated |
 | Secret hygiene | Secret keys `!Copy`, zeroized on drop, redacted `Debug` | ✓ |
-| Side channels | KyberSlash-clean arithmetic, enforced by a CI guard | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md)) |
+| Side channels | KyberSlash-clean: no division on secret data in the compiled code for x86_64, aarch64, Cortex-M4, RISC-V and wasm32 at opt-level 3, s and z, checked in CI; source guard with a self-test | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md); the source guard matched nothing before 0.0.26) |
 | Targets | `no_std` with an allocator; `wasm32` | ✓ |
 | Backends | AWS-LC FIPS module via `aws-lc-rs` (`fips` feature) | ✓ ([`docs/FIPS.md`](docs/FIPS.md)) |
 | Backends | libcrux (`verified`), bringing AVX2 and NEON | deferred until the eprint 2026/192 fixes land, recheck 2027-03-01 ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
