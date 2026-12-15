@@ -111,8 +111,9 @@ is ADR 0003.
 ## Engineering
 
 **ACVP** — Automated Cryptographic Validation Protocol (NIST). The
-authoritative test-vector format for FIPS 203. kyberlib runs 180
-ACVP vectors per CI run: 60 each across ML-KEM-512 / 768 / 1024.
+authoritative test-vector format for FIPS 203. kyberlib runs 240
+ACVP vectors per CI run: 80 each across ML-KEM-512 / 768 / 1024
+(key generation, encapsulation, decapsulation and the key checks).
 
 **CMVP** — Cryptographic Module Validation Program (NIST/CSE). The
 FIPS 140-3 certification track. kyberlib's `fips` Cargo feature is

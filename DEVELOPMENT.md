@@ -31,7 +31,7 @@ make ci
 
 Additional checks in CI and `Makefile`:
 
-- `make acvp` — runs all 180 NIST ACVP ML-KEM-512/768/1024 test vectors
+- `make acvp` — runs all 240 NIST ACVP ML-KEM-512/768/1024 test vectors (keyGen, encapsulation, decapsulation and the FIPS 203 §7 key checks)
 - `make vet` — verifies dependency audits against `supply-chain/`
 - `make msrv` — checks `kyberlib` against Rust 1.89
 - `make no-std` — checks `#![no_std]` + `alloc` build

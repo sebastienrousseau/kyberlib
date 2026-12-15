@@ -94,7 +94,7 @@ Before opening a PR, your branch must pass:
 
 ```sh
 make ci            # fmt, clippy, tests per feature set, MSRV, deny, vet, docs
-make acvp          # the 180 NIST ACVP ML-KEM vectors
+make acvp          # the 240 NIST ACVP ML-KEM vectors
 make check-docs    # README, PR template and version carriers
 ```
 

@@ -207,7 +207,8 @@ jobs:
 
   # NIST ACVP conformance. tests/test_acvp.rs only compiles its tests under
   # `--cfg KYBER_SECURITY_PARAMETERat`, so the plain test run executes none
-  # of them; this job runs all 180 vectors (ML-KEM-512, -768, -1024).
+  # of them; this job runs all 240 vectors (ML-KEM-512, -768, -1024),
+  # the 60 key checks and the seeded-encapsulation vectors included.
   acvp:
     name: NIST ACVP vectors
     runs-on: ubuntu-latest
@@ -217,12 +218,14 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: ACVP keyGen, encapDecap (180 vectors)
+      - name: ACVP keyGen, encapsulation, decapsulation (180 vectors)
         env:
           RUSTFLAGS: --cfg KYBER_SECURITY_PARAMETERat
         run: |
           cargo test --locked -p kyberlib --test test_acvp -- --nocapture | tee acvp.log
           grep -q "test result: ok. 3 passed" acvp.log
+      - name: ACVP key checks (60 vectors) and seeded encapsulation (75)
+        run: cargo test --locked -p kyberlib --test test_acvp_key_checks --test test_seeded_encaps
 
   # `hazmat` (IND-CPA primitives, `hazmat::kex` Uake/Ake) is outside the
   # default-feature matrix. Test and lint it here (#156).

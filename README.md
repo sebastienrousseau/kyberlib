@@ -11,7 +11,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 <h1 align="center">kyberlib</h1>
 
 <p align="center">
-  Pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768 and -1024) post-quantum key encapsulation, checked against all 180 NIST ACVP vectors, for std, no_std and WebAssembly.
+  Pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768 and -1024) post-quantum key encapsulation, checked against all 240 NIST ACVP vectors, for std, no_std and WebAssembly.
 </p>
 
 <p align="center">
@@ -173,7 +173,7 @@ and smaller than the library, as each row says.
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Standard | FIPS 203 ML-KEM-512, -768 and -1024 key generation, encapsulation, decapsulation | ✓ 180/180 NIST ACVP vectors |
+| Standard | FIPS 203 ML-KEM-512, -768 and -1024 key generation, encapsulation, decapsulation | ✓ 240/240 NIST ACVP vectors |
 | Standard | Input checks: encapsulation-key modulus check (§7.2), decapsulation-key hash check (§7.3) | ✓ |
 | API | Typed `KemCore` API with separate key types; seeded key generation (`generate_from_seed`) | ✓ |
 | API | Legacy byte-array functions (`keypair`, `encapsulate`, `decapsulate`) | ✓ soft-deprecated |
