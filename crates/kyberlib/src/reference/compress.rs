@@ -58,6 +58,42 @@ pub(crate) fn compress8_d11(
     ]
 }
 
+/// FIPS 203 `Compress_4` of one coefficient `c` in `[-q, q)`. The `/ q`
+/// is a multiply by `315 / 2^20`: not a division for every input, but
+/// exact after the mask on this domain (the Lean model checks each one).
+#[inline]
+pub(crate) fn compress_d4(c: i16) -> u8 {
+    let u = c + ((c >> 15) & KYBER_Q as i16);
+    let mut tmp: u32 = (((u as u16) << 4) + KYBER_Q as u16 / 2) as u32;
+    tmp *= 315;
+    tmp >>= 20;
+    ((tmp as u16) & 15) as u8
+}
+
+/// FIPS 203 `Compress_5` of one coefficient `c` in `[-q, q)`, as
+/// [`compress_d4`].
+#[inline]
+pub(crate) fn compress_d5(c: i16) -> u8 {
+    let u = c + ((c >> 15) & KYBER_Q as i16);
+    let mut tmp: u32 = ((u as u32) << 5) + KYBER_Q as u32 / 2;
+    tmp *= 315;
+    tmp >>= 20;
+    ((tmp as u16) & 31) as u8
+}
+
+/// FIPS 203 `Compress_1` of one coefficient `c` in `[-(q-1)/2, (q-1)/2]`,
+/// the output of `barrett_reduce`: the message bit `poly_tomsg` decodes.
+/// Wrapping 32-bit arithmetic; `80635 / 2^28` stands in for `/ q`.
+#[inline]
+pub(crate) fn compress_d1(c: i16) -> u8 {
+    let mut t = c as u32;
+    t <<= 1;
+    t = t.wrapping_add(1665);
+    t = t.wrapping_mul(80635);
+    t >>= 28;
+    (t & 1) as u8
+}
+
 /// FIPS 203 `Decompress_5` of one 5-bit value: `round(q * x / 32)`.
 #[inline]
 pub(crate) fn decompress_d5(x: u8) -> i16 {
@@ -250,6 +286,63 @@ mod tests {
     fn spec_decompress(y: u16, d: u32) -> i16 {
         let q = i64::from(KYBER_Q as u16);
         (((i64::from(y) * q * 2) + (1 << d)) / (2 << d)) as i16
+    }
+
+    /// `Compress_4` and `Compress_5` are exact on every `c` in `[-q, q)`
+    /// despite the `315 / 2^20` approximation of `/ q`.
+    #[test]
+    fn compress_d4_d5_match_fips203_on_reduced_inputs() {
+        let q = KYBER_Q as i16;
+        for c in -q..q {
+            assert_eq!(
+                u16::from(compress_d4(c)),
+                spec_compress(c.into(), 4),
+                "c = {c}"
+            );
+            assert_eq!(
+                u16::from(compress_d5(c)),
+                spec_compress(c.into(), 5),
+                "c = {c}"
+            );
+        }
+    }
+
+    /// `Compress_1` is exact on the centred range `barrett_reduce`
+    /// returns, and on `[0, q)`. It is wrong at `c = -2497`, which no
+    /// caller passes: `poly_tomsg` always follows `poly_reduce`.
+    #[test]
+    fn compress_d1_matches_fips203_on_barrett_output() {
+        let q = KYBER_Q as i16;
+        for c in -(q - 1) / 2..q {
+            assert_eq!(
+                u16::from(compress_d1(c)),
+                spec_compress(c.into(), 1),
+                "c = {c}"
+            );
+        }
+        assert_ne!(
+            u16::from(compress_d1(-2497)),
+            spec_compress(-2497, 1)
+        );
+        for a in i16::MIN..=i16::MAX {
+            let r = crate::reference::reduce::barrett_reduce(a);
+            assert_eq!(
+                u16::from(compress_d1(r)),
+                spec_compress(a.into(), 1),
+                "a = {a}"
+            );
+        }
+    }
+
+    #[test]
+    fn decompress_d4_matches_fips203() {
+        for y in 0..16u16 {
+            assert_eq!(
+                decompress_coeff(y, 4, 0xf),
+                spec_decompress(y, 4),
+                "y = {y}"
+            );
+        }
     }
 
     #[test]

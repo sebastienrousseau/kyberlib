@@ -1,4 +1,7 @@
-use crate::reference::compress::decompress8_d5;
+use crate::reference::compress::{
+    compress_d1, compress_d4, compress_d5, decompress8_d5,
+    decompress_coeff,
+};
 use crate::{cbd::*, ntt::*, params::*, reduce::*, symmetric::*};
 
 #[derive(Clone)]
@@ -32,7 +35,6 @@ impl Poly {
 pub(crate) fn poly_compress(r: &mut [u8], a: Poly) {
     let mut t = [0u8; 8];
     let mut k = 0usize;
-    let mut u: i16;
 
     // Compress_q(x, d) = ⌈(2ᵈ/q)x⌋ mod⁺ 2ᵈ
     //                  = ⌊(2ᵈ/q)x+½⌋ mod⁺ 2ᵈ
@@ -47,18 +49,12 @@ pub(crate) fn poly_compress(r: &mut [u8], a: Poly) {
     // of the compression is correct. The advantage is that we do not need
     // to use a 64-bit intermediate value.
     match KYBER_POLY_COMPRESSED_BYTES {
-        128 => {
+        128 =>
+        {
             #[allow(clippy::needless_range_loop)]
             for i in 0..KYBER_N / 8 {
                 for j in 0..8 {
-                    // map to positive standard representatives
-                    u = a.coeffs[8 * i + j];
-                    u += (u >> 15) & KYBER_Q as i16;
-                    let mut tmp: u32 =
-                        (((u as u16) << 4) + KYBER_Q as u16 / 2) as u32;
-                    tmp *= 315;
-                    tmp >>= 20;
-                    t[j] = ((tmp as u16) & 15) as u8;
+                    t[j] = compress_d4(a.coeffs[8 * i + j]);
                 }
                 r[k] = t[0] | (t[1] << 4);
                 r[k + 1] = t[2] | (t[3] << 4);
@@ -67,18 +63,12 @@ pub(crate) fn poly_compress(r: &mut [u8], a: Poly) {
                 k += 4;
             }
         }
-        160 => {
+        160 =>
+        {
             #[allow(clippy::needless_range_loop)]
             for i in 0..(KYBER_N / 8) {
                 for j in 0..8 {
-                    // map to positive standard representatives
-                    u = a.coeffs[8 * i + j];
-                    u += (u >> 15) & KYBER_Q as i16;
-                    let mut tmp: u32 =
-                        ((u as u32) << 5) + KYBER_Q as u32 / 2;
-                    tmp *= 315;
-                    tmp >>= 20;
-                    t[j] = ((tmp as u16) & 31) as u8;
+                    t[j] = compress_d5(a.coeffs[8 * i + j]);
                 }
                 r[k] = t[0] | (t[1] << 5);
                 r[k + 1] = (t[1] >> 3) | (t[2] << 2) | (t[3] << 7);
@@ -105,12 +95,10 @@ pub(crate) fn poly_decompress(r: &mut Poly, a: &[u8]) {
     match KYBER_POLY_COMPRESSED_BYTES {
         128 => {
             for (idx, i) in (0..KYBER_N / 2).enumerate() {
-                r.coeffs[2 * i] = ((((a[idx] & 15) as usize * KYBER_Q)
-                    + 8)
-                    >> 4) as i16;
+                r.coeffs[2 * i] =
+                    decompress_coeff(u16::from(a[idx]), 4, 0xf);
                 r.coeffs[2 * i + 1] =
-                    ((((a[idx] >> 4) as usize * KYBER_Q) + 8) >> 4)
-                        as i16;
+                    decompress_coeff(u16::from(a[idx] >> 4), 4, 0xf);
             }
         }
         160 => {
@@ -340,20 +328,11 @@ pub(crate) fn poly_frommsg(r: &mut Poly, msg: &[u8]) {
 /// Arguments:   - [u8] msg: output message
 ///  - const poly *a:  input polynomial
 pub(crate) fn poly_tomsg(msg: &mut [u8], a: Poly) {
-    let mut t: u32;
     #[allow(clippy::needless_range_loop)]
     for i in 0..KYBER_N / 8 {
         msg[i] = 0;
         for j in 0..8 {
-            t = a.coeffs[8 * i + j] as u32;
-
-            t <<= 1;
-            t = t.wrapping_add(1665);
-            t = t.wrapping_mul(80635);
-            t >>= 28;
-            t &= 1;
-
-            msg[i] |= (t << j) as u8;
+            msg[i] |= compress_d1(a.coeffs[8 * i + j]) << j;
         }
     }
 }
@@ -379,7 +358,6 @@ pub(crate) fn poly_compress_generic<
 ) {
     let mut t = [0u8; 8];
     let mut k = 0usize;
-    let mut u: i16;
 
     match P::DV {
         4 =>
@@ -387,13 +365,7 @@ pub(crate) fn poly_compress_generic<
             #[allow(clippy::needless_range_loop)]
             for i in 0..KYBER_N / 8 {
                 for j in 0..8 {
-                    u = a.coeffs[8 * i + j];
-                    u += (u >> 15) & KYBER_Q as i16;
-                    let mut tmp: u32 =
-                        (((u as u16) << 4) + KYBER_Q as u16 / 2) as u32;
-                    tmp *= 315;
-                    tmp >>= 20;
-                    t[j] = ((tmp as u16) & 15) as u8;
+                    t[j] = compress_d4(a.coeffs[8 * i + j]);
                 }
                 r[k] = t[0] | (t[1] << 4);
                 r[k + 1] = t[2] | (t[3] << 4);
@@ -407,13 +379,7 @@ pub(crate) fn poly_compress_generic<
             #[allow(clippy::needless_range_loop)]
             for i in 0..(KYBER_N / 8) {
                 for j in 0..8 {
-                    u = a.coeffs[8 * i + j];
-                    u += (u >> 15) & KYBER_Q as i16;
-                    let mut tmp: u32 =
-                        ((u as u32) << 5) + KYBER_Q as u32 / 2;
-                    tmp *= 315;
-                    tmp >>= 20;
-                    t[j] = ((tmp as u16) & 31) as u8;
+                    t[j] = compress_d5(a.coeffs[8 * i + j]);
                 }
                 r[k] = t[0] | (t[1] << 5);
                 r[k + 1] = (t[1] >> 3) | (t[2] << 2) | (t[3] << 7);
@@ -438,12 +404,10 @@ pub(crate) fn poly_decompress_generic<
     match P::DV {
         4 => {
             for (idx, i) in (0..KYBER_N / 2).enumerate() {
-                r.coeffs[2 * i] = ((((a[idx] & 15) as usize * KYBER_Q)
-                    + 8)
-                    >> 4) as i16;
+                r.coeffs[2 * i] =
+                    decompress_coeff(u16::from(a[idx]), 4, 0xf);
                 r.coeffs[2 * i + 1] =
-                    ((((a[idx] >> 4) as usize * KYBER_Q) + 8) >> 4)
-                        as i16;
+                    decompress_coeff(u16::from(a[idx] >> 4), 4, 0xf);
             }
         }
         5 => {
