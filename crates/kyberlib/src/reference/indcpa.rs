@@ -436,7 +436,7 @@ pub(crate) fn indcpa_keypair_generic<P, R>(
     pk: &mut [u8],
     sk: &mut [u8],
     seed: Option<(&[u8], &[u8])>,
-    rng: &mut R,
+    random: &mut R,
 ) -> Result<(), KyberLibError>
 where
     P: crate::paramsets::MlKemParams,
@@ -457,7 +457,7 @@ where
     if let Some(s) = seed {
         randbuf[..KYBER_SYM_BYTES].copy_from_slice(s.0);
     } else {
-        randombytes(&mut randbuf, KYBER_SYM_BYTES, rng)?;
+        randombytes(&mut randbuf, KYBER_SYM_BYTES, random)?;
     }
 
     // FIPS 203 §5.1 / §6.1: G(d || k_byte). k_byte = P::K.
