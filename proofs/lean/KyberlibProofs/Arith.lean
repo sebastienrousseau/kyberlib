@@ -44,7 +44,7 @@ def specDecompress (d y : Nat) : Nat := (y * q + 2 ^ (d - 1)) / 2 ^ d
 
 def d5Ok (n : Nat) : Bool :=
   match kyberlib.reference.compress.decompress_d5 (u8 n) with
-  | ok y => y.val == ((specDecompress 5 (n % 32) : Nat) : Int)
+  | .ok y => y.val == ((specDecompress 5 (n % 32) : Nat) : Int)
   | _ => false
 
 /-- `decompress_d5` never panics, and returns `Decompress_5` of the low
@@ -59,7 +59,7 @@ def decompressOk (d : Nat) (n : Nat) : Bool :=
     | 10 => kyberlib.reference.compress.decompress_coeff (u16 n) 10#u32 0x3ff#u16
     | _ => kyberlib.reference.compress.decompress_coeff (u16 n) 11#u32 0x7ff#u16
   match r with
-  | ok y => y.val == ((specDecompress d (n % 2 ^ d) : Nat) : Int)
+  | .ok y => y.val == ((specDecompress d (n % 2 ^ d) : Nat) : Int)
   | _ => false
 
 /-- `decompress_coeff` with `d = 10` is `Decompress_10` of the low ten
@@ -88,13 +88,13 @@ def compressRun (d : Nat) (c : Int) : Result Std.U16 :=
 def compressOk (d : Nat) (n : Nat) : Bool :=
   let c : Int := (n : Int) - q
   match compressRun d c with
-  | ok y => y.val == specCompress d (c % (q : Int)).toNat
+  | .ok y => y.val == specCompress d (c % (q : Int)).toNat
   | _ => false
 
 /-- No input of type i16 makes `compress_coeff` panic. -/
 def compressTotal (d : Nat) (n : Nat) : Bool :=
   match compressRun d ((n : Int) - 32768) with
-  | ok _ => true
+  | .ok _ => true
   | _ => false
 
 /-- `compress_coeff` with `d = 10` is `Compress_10` of `c mod q` for
@@ -120,7 +120,7 @@ theorem compress_coeff_total :
 def barrettOk (n : Nat) : Bool :=
   let a : Int := (n : Int) - 32768
   match kyberlib.reference.reduce.barrett_reduce (i16 a) with
-  | ok r => (r.val - a) % (q : Int) == 0 && -1664 ≤ r.val && r.val ≤ 1664
+  | .ok r => (r.val - a) % (q : Int) == 0 && -1664 ≤ r.val && r.val ≤ 1664
   | _ => false
 
 /-- For every i16 input `a`, `barrett_reduce` returns `r` with
