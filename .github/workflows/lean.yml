@@ -49,6 +49,16 @@ jobs:
           set -o pipefail
           lake build Kyberlib KyberlibProofs 2>&1 | tee -a extract.log
 
+      - name: Print the axioms of every theorem
+        working-directory: proofs/lean
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean KyberlibProofs/PrintAxioms.lean | tee theorem-axioms.out
+          if [ -f theorem-axioms.txt ]; then
+            diff -u theorem-axioms.txt theorem-axioms.out
+          fi
+
       - name: Upload the model and the log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -57,3 +67,4 @@ jobs:
           path: |
             proofs/lean/Kyberlib
             proofs/lean/extract.log
+            proofs/lean/theorem-axioms.out
