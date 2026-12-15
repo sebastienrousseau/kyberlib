@@ -1,0 +1,132 @@
+/-
+SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+SPDX-License-Identifier: Apache-2.0 OR MIT
+
+P3.3, first step: the coefficient arithmetic of the extracted model meets
+FIPS 203 on every input of its domain.
+
+Each theorem runs the extracted Lean function (from Aeneas, in
+`Kyberlib/Funs.lean`) on every input and compares the result with the
+FIPS 203 formula. The check is discharged by `native_decide`, so these
+theorems trust the Lean compiler as well as the kernel (the
+`Lean.ofReduceBool` axiom). Replacing them with kernel-checked proofs
+(`bv_decide` or Aeneas's `progress`) is later P3.3 work.
+-/
+import Kyberlib.Funs
+
+open Aeneas Aeneas.Std Result
+
+namespace KyberlibProofs.Arith
+
+/-- The ML-KEM modulus. -/
+def q : Nat := 3329
+
+/-- `p n` holds for every `n < bound`, checked by evaluation. -/
+def allBelow (bound : Nat) (p : Nat → Bool) : Bool :=
+  (List.range bound).all p
+
+theorem allBelow_spec {bound : Nat} {p : Nat → Bool}
+    (h : allBelow bound p = true) : ∀ n, n < bound → p n = true := by
+  intro n hn
+  simp only [allBelow, List.all_eq_true, List.mem_range] at h
+  exact h n hn
+
+/-- The unsigned scalar with value `n` (taken mod 2^w). -/
+def u8 (n : Nat) : Std.U8 := { bv := BitVec.ofNat _ n }
+def u16 (n : Nat) : Std.U16 := { bv := BitVec.ofNat _ n }
+/-- The signed 16-bit scalar with value `c` (taken mod 2^16). -/
+def i16 (c : Int) : Std.I16 := { bv := BitVec.ofInt _ c }
+
+/-! ## Decompress_5 (FIPS 203 §4.2.1, d_v = 5) -/
+
+/-- `Decompress_d(y) = round(q * y / 2^d)`, for `y < 2^d`. -/
+def specDecompress (d y : Nat) : Nat := (y * q + 2 ^ (d - 1)) / 2 ^ d
+
+def d5Ok (n : Nat) : Bool :=
+  match kyberlib.reference.compress.decompress_d5 (u8 n) with
+  | ok y => y.val == ((specDecompress 5 (n % 32) : Nat) : Int)
+  | _ => false
+
+/-- `decompress_d5` never panics, and returns `Decompress_5` of the low
+five bits, for all 256 inputs. -/
+theorem decompress_d5_correct : ∀ n, n < 256 → d5Ok n = true :=
+  allBelow_spec (by native_decide : allBelow 256 d5Ok = true)
+
+/-! ## Decompress_10 and Decompress_11 (d_u) -/
+
+def decompressOk (d : Nat) (n : Nat) : Bool :=
+  let r := match d with
+    | 10 => kyberlib.reference.compress.decompress_coeff (u16 n) 10#u32 0x3ff#u16
+    | _ => kyberlib.reference.compress.decompress_coeff (u16 n) 11#u32 0x7ff#u16
+  match r with
+  | ok y => y.val == ((specDecompress d (n % 2 ^ d) : Nat) : Int)
+  | _ => false
+
+/-- `decompress_coeff` with `d = 10` is `Decompress_10` of the low ten
+bits, for all 65536 inputs. -/
+theorem decompress_coeff_d10_correct :
+    ∀ n, n < 65536 → decompressOk 10 n = true :=
+  allBelow_spec (by native_decide : allBelow 65536 (decompressOk 10) = true)
+
+/-- As above, `d = 11`. -/
+theorem decompress_coeff_d11_correct :
+    ∀ n, n < 65536 → decompressOk 11 n = true :=
+  allBelow_spec (by native_decide : allBelow 65536 (decompressOk 11) = true)
+
+/-! ## Compress_10 and Compress_11 -/
+
+/-- `Compress_d(x) = round(2^d * x / q) mod 2^d`, for `0 ≤ x < q`,
+rounding half up. -/
+def specCompress (d x : Nat) : Nat := ((x * 2 ^ d) * 2 + q) / (2 * q) % 2 ^ d
+
+def compressRun (d : Nat) (c : Int) : Result Std.U16 :=
+  match d with
+  | 10 => kyberlib.reference.compress.compress_coeff (i16 c) 10#u32 0x3ff#u16
+  | _ => kyberlib.reference.compress.compress_coeff (i16 c) 11#u32 0x7ff#u16
+
+/-- Inputs indexed from `-q`: `n < 2q` stands for `c = n - q`. -/
+def compressOk (d : Nat) (n : Nat) : Bool :=
+  let c : Int := (n : Int) - q
+  match compressRun d c with
+  | ok y => y.val == specCompress d (c % (q : Int)).toNat
+  | _ => false
+
+/-- No input of type i16 makes `compress_coeff` panic. -/
+def compressTotal (d : Nat) (n : Nat) : Bool :=
+  match compressRun d ((n : Int) - 32768) with
+  | ok _ => true
+  | _ => false
+
+/-- `compress_coeff` with `d = 10` is `Compress_10` of `c mod q` for
+every `c` in `[-q, q)`, the range of a reduced coefficient. -/
+theorem compress_coeff_d10_correct :
+    ∀ n, n < 2 * q → compressOk 10 n = true :=
+  allBelow_spec (by native_decide : allBelow (2 * q) (compressOk 10) = true)
+
+/-- As above, `d = 11`. -/
+theorem compress_coeff_d11_correct :
+    ∀ n, n < 2 * q → compressOk 11 n = true :=
+  allBelow_spec (by native_decide : allBelow (2 * q) (compressOk 11) = true)
+
+/-- `compress_coeff` cannot panic on any i16 input, for `d = 10` and `11`. -/
+theorem compress_coeff_total :
+    (∀ n, n < 65536 → compressTotal 10 n = true) ∧
+    (∀ n, n < 65536 → compressTotal 11 n = true) :=
+  ⟨allBelow_spec (by native_decide : allBelow 65536 (compressTotal 10) = true),
+   allBelow_spec (by native_decide : allBelow 65536 (compressTotal 11) = true)⟩
+
+/-! ## Barrett reduction -/
+
+def barrettOk (n : Nat) : Bool :=
+  let a : Int := (n : Int) - 32768
+  match kyberlib.reference.reduce.barrett_reduce (i16 a) with
+  | ok r => (r.val - a) % (q : Int) == 0 && -1664 ≤ r.val && r.val ≤ 1664
+  | _ => false
+
+/-- For every i16 input `a`, `barrett_reduce` returns `r` with
+`r ≡ a (mod q)` and `|r| ≤ (q - 1) / 2`: the centred representative. -/
+theorem barrett_reduce_correct :
+    ∀ n, n < 65536 → barrettOk n = true :=
+  allBelow_spec (by native_decide : allBelow 65536 barrettOk = true)
+
+end KyberlibProofs.Arith
