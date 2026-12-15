@@ -1,5 +1,6 @@
 pub(crate) mod aes256ctr;
 pub(crate) mod cbd;
+pub(crate) mod compress;
 pub(crate) mod fips202;
 pub(crate) mod ntt;
 pub(crate) mod poly;

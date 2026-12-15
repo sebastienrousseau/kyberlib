@@ -41,5 +41,4 @@ jobs:
           name: lean-extraction
           path: |
             proofs/lean/Kyberlib
-            proofs/lean/Kyberlib.lean
             proofs/lean/extract.log
