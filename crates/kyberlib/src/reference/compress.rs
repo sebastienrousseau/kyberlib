@@ -157,6 +157,84 @@ fn write11(r: &mut [u8], idx: usize, b: [u8; 11]) {
     r[idx + 10] = b[10];
 }
 
+/// FIPS 203 `Decompress_d` of one `d`-bit value: `round(q * y / 2^d)`.
+#[inline]
+pub(crate) fn decompress_coeff(y: u16, d: u32, mask: u16) -> i16 {
+    ((((y & mask) as u32) * KYBER_Q as u32 + (1 << (d - 1))) >> d)
+        as i16
+}
+
+/// Unpacks five bytes at `a[idx..]` into four 10-bit values.
+pub(crate) fn unpack4_d10(a: &[u8], idx: usize) -> [u16; 4] {
+    let b = |k: usize| a[idx + k] as u16;
+    [
+        b(0) | b(1) << 8,
+        b(1) >> 2 | b(2) << 6,
+        b(2) >> 4 | b(3) << 4,
+        b(3) >> 6 | b(4) << 2,
+    ]
+}
+
+/// Unpacks eleven bytes at `a[idx..]` into eight 11-bit values.
+pub(crate) fn unpack8_d11(a: &[u8], idx: usize) -> [u16; 8] {
+    let b = |k: usize| a[idx + k] as u16;
+    [
+        b(0) | b(1) << 8,
+        b(1) >> 3 | b(2) << 5,
+        b(2) >> 6 | b(3) << 2 | b(4) << 10,
+        b(4) >> 1 | b(5) << 7,
+        b(5) >> 4 | b(6) << 4,
+        b(6) >> 7 | b(7) << 1 | b(8) << 9,
+        b(8) >> 2 | b(9) << 6,
+        b(9) >> 5 | b(10) << 3,
+    ]
+}
+
+/// Unpacks and decompresses one `d = 10` polynomial from `a[idx..idx +
+/// 320]` into `coeffs`; returns the index after it.
+pub(crate) fn unpack_poly_d10(
+    coeffs: &mut [i16; KYBER_N],
+    a: &[u8],
+    mut idx: usize,
+) -> usize {
+    for j in 0..KYBER_N / 4 {
+        let t = unpack4_d10(a, idx);
+        coeffs[4 * j] = decompress_coeff(t[0], 10, 0x3ff);
+        coeffs[4 * j + 1] = decompress_coeff(t[1], 10, 0x3ff);
+        coeffs[4 * j + 2] = decompress_coeff(t[2], 10, 0x3ff);
+        coeffs[4 * j + 3] = decompress_coeff(t[3], 10, 0x3ff);
+        idx += 5;
+    }
+    idx
+}
+
+/// Unpacks and decompresses one `d = 11` polynomial from `a[idx..idx +
+/// 352]` into `coeffs`; returns the index after it.
+pub(crate) fn unpack_poly_d11(
+    coeffs: &mut [i16; KYBER_N],
+    a: &[u8],
+    mut idx: usize,
+) -> usize {
+    for j in 0..KYBER_N / 8 {
+        write8_d11(coeffs, 8 * j, unpack8_d11(a, idx));
+        idx += 11;
+    }
+    idx
+}
+
+/// Writes `Decompress_11` of the eight values in `t` to
+/// `coeffs[base..base + 8]`.
+fn write8_d11(coeffs: &mut [i16; KYBER_N], base: usize, t: [u16; 8]) {
+    coeffs[base] = decompress_coeff(t[0], 11, 0x7ff);
+    coeffs[base + 1] = decompress_coeff(t[1], 11, 0x7ff);
+    coeffs[base + 2] = decompress_coeff(t[2], 11, 0x7ff);
+    coeffs[base + 3] = decompress_coeff(t[3], 11, 0x7ff);
+    coeffs[base + 4] = decompress_coeff(t[4], 11, 0x7ff);
+    coeffs[base + 5] = decompress_coeff(t[5], 11, 0x7ff);
+    coeffs[base + 6] = decompress_coeff(t[6], 11, 0x7ff);
+    coeffs[base + 7] = decompress_coeff(t[7], 11, 0x7ff);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,6 +306,77 @@ mod tests {
             assert_eq!(
                 eight[k],
                 compress_coeff(coeffs[8 + k], 11, 0x7ff)
+            );
+        }
+    }
+
+    #[test]
+    fn decompress_coeff_matches_fips203_on_every_input() {
+        for d in [10u32, 11] {
+            let mask = (1u16 << d) - 1;
+            for y in 0..=mask {
+                assert_eq!(
+                    decompress_coeff(y, d, mask),
+                    spec_decompress(y, d)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn unpack_inverts_pack_for_every_block_value() {
+        for v in 0u16..2048 {
+            let t10 = [
+                v & 0x3ff,
+                (v * 7) & 0x3ff,
+                (v * 13) & 0x3ff,
+                0x3ff - (v & 0x3ff),
+            ];
+            // Unpacking leaves high bits set; decompress_coeff masks them.
+            assert_eq!(
+                unpack4_d10(&pack4_d10(t10), 0).map(|x| x & 0x3ff),
+                t10
+            );
+            let t11: [u16; 8] = core::array::from_fn(|k| {
+                (v * (2 * k as u16 + 1) + k as u16) & 0x7ff
+            });
+            assert_eq!(
+                unpack8_d11(&pack8_d11(t11), 0).map(|x| x & 0x7ff),
+                t11
+            );
+        }
+    }
+
+    #[test]
+    fn unpack_poly_round_trips_through_pack_poly() {
+        let mut coeffs = [0i16; KYBER_N];
+        for (i, c) in coeffs.iter_mut().enumerate() {
+            *c = ((i as i32 * 977) % 3329) as i16;
+        }
+        let mut buf = [0u8; 352];
+        assert_eq!(pack_poly_d10(&mut buf, 0, &coeffs), 320);
+        let mut out = [0i16; KYBER_N];
+        assert_eq!(unpack_poly_d10(&mut out, &buf, 0), 320);
+        for (c, o) in coeffs.iter().zip(out.iter()) {
+            assert_eq!(
+                *o,
+                decompress_coeff(
+                    compress_coeff(*c, 10, 0x3ff),
+                    10,
+                    0x3ff
+                )
+            );
+        }
+        assert_eq!(pack_poly_d11(&mut buf, 0, &coeffs), 352);
+        assert_eq!(unpack_poly_d11(&mut out, &buf, 0), 352);
+        for (c, o) in coeffs.iter().zip(out.iter()) {
+            assert_eq!(
+                *o,
+                decompress_coeff(
+                    compress_coeff(*c, 11, 0x7ff),
+                    11,
+                    0x7ff
+                )
             );
         }
     }

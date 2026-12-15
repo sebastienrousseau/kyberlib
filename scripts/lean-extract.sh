@@ -36,6 +36,8 @@ opaque=()
 for module in api symmetric ml_kem ml_kem::sized; do
   opaque+=(--opaque "kyberlib::$module::{impl core::fmt::Debug for _}")
 done
+# The Kyber-90s AES-CTR is outside FIPS 203 and the proof scope.
+opaque+=(--opaque "kyberlib::reference::aes256ctr")
 
 cd "$root/crates/kyberlib"
 rm -f ./*.llbc

@@ -33,10 +33,6 @@
     "poly_decompress [halstead]": 45.2,
     "poly_decompress_generic [halstead]": 49.8
   },
-  "crates/kyberlib/src/reference/polyvec.rs": {
-    "polyvec_decompress_generic [cognitive]": 19.0,
-    "polyvec_decompress_generic [halstead]": 62.7
-  },
   "crates/kyberlib/tests/test_acvp.rs": {
     "acvp_ml_kem_decap [cyclomatic]": 13.0,
     "acvp_ml_kem_encap [cognitive]": 18.0,
