@@ -153,7 +153,7 @@ examples: ## Run all examples once each.
 bench: ## Run criterion benchmarks (sequential).
 	$(CARGO) bench --workspace
 
-BENCH_BASELINE ?= v0.0.18
+BENCH_BASELINE ?= v0.0.25
 bench-compare: ## Compare criterion api benches with a saved baseline (BENCH_BASELINE); fail on a >5% slowdown.
 	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline $(BENCH_BASELINE) --noplot
 	python3 scripts/bench_regression.py
