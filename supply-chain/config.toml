@@ -32,8 +32,3 @@ criteria = "safe-to-deploy"
 [policy.kyberlib-wasm]
 audit-as-crates-io = true
 criteria = "safe-to-deploy"
-
-[[exemptions.criterion]]
-version = "0.8.2"
-criteria = "safe-to-run"
-suggest = false

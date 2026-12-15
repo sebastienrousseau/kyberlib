@@ -548,6 +548,12 @@ user-id = 267 # Tony Arcieri (tarcieri)
 start = "2021-04-26"
 end = "2027-10-14"
 
+[[trusted.criterion]]
+criteria = "safe-to-deploy"
+user-id = 8785 # Brook Heisler (bheisler)
+start = "2019-04-09"
+end = "2027-12-15"
+
 [[trusted.crossbeam-utils]]
 criteria = "safe-to-run"
 user-id = 33035
