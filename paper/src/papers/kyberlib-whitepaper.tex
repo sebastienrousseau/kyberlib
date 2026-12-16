@@ -52,10 +52,15 @@
 \title{kyberlib: A Pure-Rust Implementation of FIPS~203 ML-KEM with
 Machine-Checked Coefficient Arithmetic}
 \author{Sebastien Rousseau}
-\date{kyberlib \klVersion}
+\date{December 2026}
 
 \begin{document}
 \maketitle
+
+\begin{center}
+\small ORCID: \url{https://orcid.org/0009-0005-1434-284X}\\
+December 2026, kyberlib \klVersion
+\end{center}
 
 \begin{abstract}
 kyberlib is a pure-Rust implementation of ML-KEM, the module-lattice
@@ -384,7 +389,7 @@ either bit. The generator recomputes these intervals.
 
 \paragraph{The model.} \texttt{scripts/failure\_probability.py} computes,
 by exact convolution, the distribution of $T$ for one coefficient,
-following the method of the Kyber submission \cite{kyberspec}: each of
+following the method of the Kyber submission \cite{kyberspec,kyber2018}: each of
 the $kn$ terms of each inner product gets fresh $\CBD$ draws, and the
 $d$-bit rounding error is drawn as $\Decompress_d(\Compress_d(U)) - U$,
 centred, for a uniform $U$. Every draw, rounding errors included, is
@@ -426,8 +431,9 @@ that produced them. Continuous integration requires the conservative
 tail to round to the stated rate. These numbers validate the arithmetic
 of an estimate under the model above. They are not a property of the
 Rust code and not a proven bound on the failure rate of K-PKE; Stehl\'e
-\cite{stehle26} proves a bound, for any message chosen independently of
-the key pair, within one bit of these heuristic values.
+\cite{stehle26} proves, in the (quantum) random oracle model, a bound
+for any message chosen independently of the key pair, within one bit
+of these heuristic values.
 
 \section{Security}
 
@@ -521,8 +527,9 @@ kyberlib's secret-dependent code is written without secret-dependent
 branches, memory indices or variable-time instructions. Source-level
 discipline is necessary but not sufficient, since the compiler may
 reintroduce a branch: Clangover \cite{clangover} recovered ML-KEM-512
-keys from the C reference implementation because Clang~15--18 turned the
-mask in \texttt{poly\_frommsg} into a branch (CVE-2024-37880). Three
+keys from the C reference implementation because Clang~15--18, at some
+optimisation levels on x86, turned the mask in \texttt{poly\_frommsg}
+into a branch (CVE-2024-37880). Three
 mechanisms apply.
 \begin{itemize}
   \item \emph{No division by $q$ on secret data.} Reduction uses
@@ -615,9 +622,10 @@ integration and fails on the old version.
 
 \subsection{Pipeline}
 
-Charon \cite{charon} lowers the Rust crate, after type checking and
-borrow checking, to LLBC, a structured form of the compiler's mid-level
-representation. Aeneas \cite{aeneas} translates LLBC into pure Lean~4
+Charon \cite{charon} lowers the Rust crate from the compiler's mid-level
+representation (MIR) to LLBC, an abstract syntax tree with structured
+control flow. Aeneas \cite{aeneas} translates LLBC into a pure
+functional program; its Lean~4 backend \cite{aeneasrepo} produces
 functions in a monad of results that records panics and divergence:
 a Rust function \texttt{f} becomes a Lean term
 $\mathtt{f} : \alpha \to \mathtt{Result}\ \beta$, with
@@ -853,8 +861,9 @@ Rust with portable, AVX2 and NEON back ends. Its field arithmetic, NTT,
 serialisation and generic high-level code are verified for panic freedom
 and functional correctness with hax and F* \cite{hax}, for the portable
 and most of the AVX2 code; its status table lists some modules as partial
-and the NEON code as not yet verified. It enforces secret independence
-through Rust types. hax now also targets Lean through Charon and Aeneas,
+and the NEON code as not yet verified. Optionally (feature
+\texttt{check-secret-independence}), its portable code checks secret
+independence at compile time through Rust types. hax now also targets Lean through Charon and Aeneas,
 the pipeline kyberlib uses. libcrux's guarantees are far stronger than
 kyberlib's: kyberlib extracts its whole crate but has proved only
 coefficient-level arithmetic.
@@ -874,11 +883,12 @@ while an existing library is refactored.
 implementations written in Jasmin with EasyCrypt: implementation
 correctness of Kyber \cite{formosa4}, then machine-checked IND-CCA
 security and correctness of ML-KEM with reference and AVX2
-implementations that are provably constant-time and equivalent to the
+ML-KEM-768 implementations that are provably constant-time and equivalent to the
 specification \cite{formosa5}, and more recently verified
 implementations with performance close to the fastest unverified ones
-\cite{formosa6}. mlkem-native \cite{mlkemnative} separates two kinds of
-evidence: its C code is proved memory-safe and free of integer overflow
+on x86-64 \cite{formosa6}. mlkem-native \cite{mlkemnative} separates two kinds of
+evidence: its C code, apart from the backends for other platforms and
+the debug code, is proved memory-safe and free of integer overflow
 with CBMC, and its AArch64 and x86\_64 assembly is proved functionally
 correct and constant-time at the object-code level with HOL Light.
 
@@ -923,8 +933,8 @@ relevant commits in the repository are marked with an
 \texttt{Assisted-by} trailer. ChatGPT (OpenAI) was used to generate
 critical feedback on earlier drafts, which informed subsequent
 revisions to the exposition and scope. The author independently
-verified all arguments, code and results against the implementation
-and primary sources, and takes full responsibility for the content of
+verified all arguments, code, results and citations against the
+implementation and primary sources, and takes full responsibility for the content of
 this paper.
 
 \section*{Reproducing this paper}
@@ -940,7 +950,7 @@ writes a source bundle, with the facts already generated, that compiles
 with pdfLaTeX and the \texttt{pub-arxiv} class alone. All but the timings
 and the arXiv bundle run in continuous integration.
 
-\begin{thebibliography}{40}
+\begin{thebibliography}{41}
 \bibitem{fips203} National Institute of Standards and Technology.
 \newblock \emph{Module-Lattice-Based Key-Encapsulation Mechanism Standard}.
 \newblock FIPS 203, August 2024. doi:10.6028/NIST.FIPS.203.
@@ -955,6 +965,7 @@ pp.~353--367, 2018. doi:10.1109/EuroSP.2018.00032.
 \newblock CRYSTALS-Kyber: Algorithm specifications and supporting
 documentation (version 3.02).
 \newblock NIST Post-Quantum Cryptography submission, 4 August 2021.
+\newblock \url{https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf}
 
 \bibitem{langloisstehle} A.~Langlois and D.~Stehl\'e.
 \newblock Worst-case to average-case reductions for module lattices.
@@ -996,6 +1007,10 @@ pp.~1697--1702, 2017. doi:10.23919/DATE.2017.7927267.
 \newblock Aeneas: Rust verification by functional translation.
 \newblock \emph{Proceedings of the ACM on Programming Languages}, 6(ICFP),
 pp.~711--741, 2022. doi:10.1145/3547647.
+
+\bibitem{aeneasrepo} AeneasVerif. Aeneas, Lean backend, release
+\texttt{\klAeneasRelease}.
+\newblock \url{https://github.com/AeneasVerif/aeneas}
 
 \bibitem{charon} S.~Ho, G.~Boisseau, L.~Franceschino, Y.~Prak,
 A.~Fromherz and J.~Protzenko.
@@ -1103,7 +1118,7 @@ Rust, and Lean.
 
 \bibitem{leanaxioms} Lean FRO. The Lean language reference: axioms and
 the \texttt{native\_decide} tactic.
-\newblock \url{https://lean-lang.org/doc/reference/latest/Axioms/}
+\newblock \url{https://lean-lang.org/doc/reference/4.36.0/Axioms/}
 
 \bibitem{nistfaq} National Institute of Standards and Technology. CSRC
 frequently asked questions, CAVP, question~2.
