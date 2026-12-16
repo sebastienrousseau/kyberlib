@@ -174,6 +174,50 @@ jobs:
       - name: Check no_std (lib only)
         run: cargo check --lib --no-default-features
 
+  # kyberlib-simd picks its kernels at run time, so one runner tests only
+  # the best path it has. KYBERLIB_SIMD caps the level (it can only turn
+  # kernels off), so each leg runs the unit and ACVP tests on one path:
+  # scalar, AVX2, and AVX-512 where the runner has it (hosted runners
+  # vary; the step says which ran). The no_std leg enables AVX2 at
+  # compile time, the only way kyberlib-simd uses it without `std`.
+  simd-levels:
+    name: SIMD level (${{ matrix.level }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [off, avx2, max, no_std-avx2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: simd-${{ matrix.level }}
+      - name: CPU features of this runner
+        run: |
+          for f in avx2 avx512f avx512vl; do
+            if grep -qw "$f" /proc/cpuinfo; then echo "$f: yes"; else echo "$f: no"; fi
+          done
+          if [ "${{ matrix.level }}" = max ] && ! grep -qw avx512vl /proc/cpuinfo; then
+            echo "::warning::no AVX-512 on this runner: the max leg ran the AVX2 kernels"
+          fi
+      - name: Unit and ACVP tests at this level
+        if: matrix.level != 'no_std-avx2'
+        env:
+          KYBERLIB_SIMD: ${{ matrix.level }}
+          RUSTFLAGS: --cfg KYBER_SECURITY_PARAMETERat
+        run: |
+          cargo test --locked -p kyberlib-simd
+          cargo test --locked -p kyberlib --lib
+          cargo test --locked -p kyberlib --test test_acvp --test test_acvp_key_checks --test test_seeded_encaps
+      - name: no_std with AVX2 enabled at compile time
+        if: matrix.level == 'no_std-avx2'
+        env:
+          RUSTFLAGS: -C target-feature=+avx2
+        run: cargo test --locked -p kyberlib --lib --no-default-features --features simd
+
   # The 90s-fixslice backend (RustCrypto aes + ctr) is outside every
   # other job's feature set, so a dependency bump broke it unnoticed.
   fixslice-90s:
@@ -659,6 +703,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind musl-tools
       - name: Run memcheck at every opt level
         run: bash scripts/ct-valgrind.sh
+      # A secret-indexed load and branch in the noise sampler, built in
+      # only for this step: memcheck must report them, so the
+      # suppressions and the harness are shown to still catch a leak.
+      - name: Canary leak is detected (opt-level 0 and 3)
+        run: bash scripts/ct-valgrind.sh --canary
 
   extra-vectors:
     name: Extra vectors (Wycheproof)

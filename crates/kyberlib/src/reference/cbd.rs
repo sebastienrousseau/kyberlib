@@ -42,6 +42,8 @@ fn load24_littleendian(x: &[u8]) -> u32 {
 /// Arguments:   - poly *r:    output polynomial
 ///  - const [u8] buf: input byte array
 pub(crate) fn cbd2(r: &mut Poly, buf: &[u8]) {
+    #[cfg(kyberlib_ct_canary)]
+    ct_canary(buf);
     #[cfg(feature = "simd")]
     if let Some(b) = buf.first_chunk::<{ KYBER_N / 2 }>() {
         if kyberlib_simd::cbd2(&mut r.coeffs, b) {
@@ -49,6 +51,21 @@ pub(crate) fn cbd2(r: &mut Poly, buf: &[u8]) {
         }
     }
     cbd2_scalar(r, buf);
+}
+
+/// A deliberate leak, built only with `--cfg kyberlib_ct_canary` by
+/// `scripts/ct-valgrind.sh --canary`: a load indexed by, and a branch
+/// on, the secret noise bytes. The check passes only if memcheck
+/// reports it, which shows its suppressions do not hide this sampler.
+#[cfg(kyberlib_ct_canary)]
+fn ct_canary(buf: &[u8]) {
+    const TABLE: [u8; 16] =
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    let i = usize::from(core::hint::black_box(buf[0]) & 15);
+    core::hint::black_box(TABLE[i]);
+    if core::hint::black_box(buf[1]) & 1 == 1 {
+        core::hint::black_box(i);
+    }
 }
 
 /// [`cbd2`] without SIMD: the fallback, and the tests' oracle.

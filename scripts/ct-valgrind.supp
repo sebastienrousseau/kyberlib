@@ -5,34 +5,53 @@
 # from the secret keygen seed d, so the sampler is reported: the count
 # of kept values, which picks the next store address, and with the
 # `simd` feature the shuffle table indexed by the keep mask. FIPS 203
-# allows this: it depends on public data only. `fill_entry` (sample.rs)
-# samples one matrix entry, and is called only from the gen_matrix
-# functions; `...` matches any frames below it (rej_append, keep, and
-# kyberlib-simd's kernel). rej_uniform is the sampler of the legacy
-# gen_matrix, which indcpa_keypair and indcpa_enc use, and the name of
-# kyberlib-simd's kernel: at opt-level 0, where nothing is inlined, the
-# kernel's frames push fill_entry past --num-callers.
+# allows this: it depends on public data only.
+#
+# Each entry names one function by its full path (the trailing `*`
+# covers the symbol hash). `...` matches the frames between the report
+# and that function: inlined helpers differ by opt-level.
+# - kyberlib::reference::sample::fill_entry samples one matrix entry,
+#   and is called only from the gen_matrix functions.
+# - kyberlib::reference::indcpa::rej_uniform is the sampler of the
+#   legacy gen_matrix, which indcpa_keypair and indcpa_enc use.
+# - kyberlib_simd::x86_64::rej::rej_uniform is the AVX2 kernel; at
+#   opt-level 0, where nothing is inlined, its frames push fill_entry
+#   past --num-callers.
+# Nothing else is suppressed. `ct-valgrind.sh --canary` checks that a
+# deliberate leak in the noise sampler, next to these, is still found.
 {
    matrix-sampling-cond
    Memcheck:Cond
    ...
-   fun:*fill_entry*
+   fun:kyberlib::reference::sample::fill_entry*
 }
 {
    matrix-sampling-value8
    Memcheck:Value8
    ...
-   fun:*fill_entry*
+   fun:kyberlib::reference::sample::fill_entry*
 }
 {
-   rej_uniform-cond
+   legacy-rej_uniform-cond
    Memcheck:Cond
    ...
-   fun:*rej_uniform*
+   fun:kyberlib::reference::indcpa::rej_uniform*
 }
 {
-   rej_uniform-value8
+   legacy-rej_uniform-value8
    Memcheck:Value8
    ...
-   fun:*rej_uniform*
+   fun:kyberlib::reference::indcpa::rej_uniform*
+}
+{
+   simd-rej_uniform-cond
+   Memcheck:Cond
+   ...
+   fun:kyberlib_simd::x86_64::rej::rej_uniform*
+}
+{
+   simd-rej_uniform-value8
+   Memcheck:Value8
+   ...
+   fun:kyberlib_simd::x86_64::rej::rej_uniform*
 }
