@@ -143,6 +143,13 @@ versioning and support policy.
 
 ### Changed
 
+- The third-party audit is tracked in the status checklist of
+  `docs/audits/README.md` instead of issue #280, which is closed: the
+  audit gates `v1.0.0`, not each `0.0.x` release, and an open tracker
+  kept the repository from ever reaching zero open issues before a tag.
+  `SECURITY.md`, the roadmap, the assurance case, the v1.0 checklist,
+  the RFP, the audit materials and the two unpublished crates' READMEs
+  link the checklist.
 - Faster, still safe Rust: the NTT and inverse NTT run 8 lanes at a
   time (16-bit multiply-high lanes on SSE2 and NEON), and basemul
   accumulates all k products in 32 bits with one reduction per

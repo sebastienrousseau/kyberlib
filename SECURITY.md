@@ -12,7 +12,7 @@ upstream consumers should track the latest patch number.
 | `< 0.0.25`|     ❌    |
 
 A `v1.0.0` will not be tagged until the
-[third-party security audit](https://github.com/sebastienrousseau/kyberlib/issues/280)
+[third-party security audit](docs/audits/README.md#status)
 is complete and all findings have been resolved + re-verified.
 The audit RFP, materials package, and readiness checklist live at
 [`docs/audits/`](docs/audits/README.md).

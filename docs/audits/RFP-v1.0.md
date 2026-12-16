@@ -267,4 +267,4 @@ written agreement; budget impact agreed in advance.
 **Maintainer point-of-contact:** Sebastien Rousseau
 &lt;contact@kyberlib.com&gt;
 **Date prepared:** _(see git log of this commit)_
-**Tracking issue:** [#280](https://github.com/sebastienrousseau/kyberlib/issues/280)
+**Status:** [`docs/audits/README.md`](README.md#status)

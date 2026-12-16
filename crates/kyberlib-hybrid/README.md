@@ -36,5 +36,5 @@ Wire layouts are in [`docs/kyberlib-hybrid/spec.md`](../../docs/kyberlib-hybrid/
 ## Status
 
 `publish = false` until the third-party audit
-([#280](https://github.com/sebastienrousseau/kyberlib/issues/280))
+([status](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/audits/README.md#status))
 closes. Use it as a git or path dependency until then.

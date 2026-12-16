@@ -18,7 +18,7 @@ each item.
 | --- | --- | --- |
 | Next release (`0.0.26`) | SIMD kernels for x86_64 (AVX2, AVX-512) and aarch64 (NEON, FEAT_SHA3) in `kyberlib-simd`, the only crate with `unsafe` code ([ADR 0011](adr/0011-kyberlib-simd.md)); the Lean 4 extraction of the scalar code | Tagged and published, with the usual signed evidence ([`VERIFYING.md`](VERIFYING.md)) |
 | January 2027 | Four weeks of nightly fuzzing with no failure | Item 4 of the [v1.0 checklist](RELEASE-1.0-CHECKLIST.md) is met (from 2027-01-02) |
-| 2027 | A third-party security audit ([#280](https://github.com/sebastienrousseau/kyberlib/issues/280), [RFP](audits/RFP-v1.0.md)) | The report is published under `docs/audits/` and every finding is fixed and re-verified |
+| 2027 | A third-party security audit ([status](audits/README.md#status), [RFP](audits/RFP-v1.0.md)) | The report is published under `docs/audits/` and every finding is fixed and re-verified |
 | After the audit | Publish `kyberlib-hybrid` (X25519MLKEM768 and the other TLS groups, X-Wing) and `kyberlib-pkcs8` to crates.io | Both crates are on crates.io |
 | After the audit | A rustls `CryptoProvider` exposing X25519MLKEM768 from kyberlib | It works in a rustls client and server test |
 | 2027-03-01 | Recheck the `libcrux-ml-kem` verified backend once the eprint 2026/192 fixes land ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) | A decision recorded in the plan |
@@ -44,7 +44,7 @@ carries the evidence in [`VERIFYING.md`](VERIFYING.md).
 
 ## How to influence it
 
-Open an issue to propose a change to this roadmap, or comment on
-[#280](https://github.com/sebastienrousseau/kyberlib/issues/280) about
-the audit. Security reports go through
+Open an issue to propose a change to this roadmap or to ask about
+the audit, whose status is kept in
+[`docs/audits/README.md`](audits/README.md#status). Security reports go through
 [`SECURITY.md`](../SECURITY.md), never an issue.

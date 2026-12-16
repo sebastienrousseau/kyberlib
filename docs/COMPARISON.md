@@ -49,7 +49,7 @@ Nothing below changes that; it describes what each crate offers.
 | **Pure Rust** | ✅ | ✅ | ✅ | ❌ C through FFI | ❌ C through FFI | ❌ C through FFI |
 | **No `unsafe` in the core** | ✅ `#![forbid(unsafe_code)]` in every build; SIMD kernels in `kyberlib-simd` (ADR 0011) | ✅ | verified backends | n/a | n/a | n/a |
 | **Formal verification** | ❌ (libcrux backend deferred, recheck 2027-03-01) | ❌ | ✅ F\* and hax | partial (SAW for some primitives) | ❌ | ❌ |
-| **Third-party audit** | ❌ (gates v1.0; RFP ready, #280) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
+| **Third-party audit** | ❌ (gates v1.0; RFP ready) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
 | **`no_std` (+ `alloc`)** | ✅ | ✅ | ✅ | ❌ | ❌ | partial |
 | **WebAssembly** | ✅ (`kyberlib-wasm`, ML-KEM-768) | ✅ | ✅ | ❌ | partial | ❌ |
 | **SIMD (AVX2 / NEON)** | AVX2 and AVX-512 on x86_64, NEON and FEAT_SHA3 on aarch64 (`kyberlib-simd`) | ✅ | ✅ | ✅ | C assembly | C assembly |

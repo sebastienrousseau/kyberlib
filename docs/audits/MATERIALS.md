@@ -176,4 +176,4 @@ Final on the contract exhibit. For reference:
 
 * **Maintainer:** see `RFP-v1.0.md` §1.
 * **Security-disclosure email:** see `SECURITY.md`.
-* **Tracking issue:** [#280](https://github.com/sebastienrousseau/kyberlib/issues/280).
+* **Status:** the checklist in [`README.md`](README.md#status).

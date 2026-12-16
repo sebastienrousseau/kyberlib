@@ -11,7 +11,7 @@ evidence: the threat model and the per-function constant-time claims
 are in [`SECURITY.md`](../SECURITY.md), the release evidence in
 [`VERIFYING.md`](VERIFYING.md), and the design decisions in
 [`docs/adr/`](adr/). No independent audit has reviewed kyberlib yet
-([#280](https://github.com/sebastienrousseau/kyberlib/issues/280));
+([status](audits/README.md#status));
 until one has, this case is the maintainer's argument, not a third
 party's.
 
