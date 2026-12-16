@@ -9,55 +9,85 @@ release regression check, and how to reproduce them.
 
 Release numbers come from one laptop, pinned to one core, so that each
 release compares like with like. They are not a peak-performance claim:
-core 4 is one of the HX 370's compact Zen 5c cores (3.29 GHz maximum),
-and a Zen 5 core of the same chip runs at up to 5.16 GHz.
+cores 4 (to 0.0.25) and 6 (from 0.0.26, the core the dudect runs use)
+are compact Zen 5c cores (3.29 GHz maximum), and a Zen 5 core of the
+same chip runs at up to 5.16 GHz. Each regression check measures the
+baseline and the candidate on the same core in one session.
 
 | Property | Value |
 |---|---|
-| CPU | AMD Ryzen AI 9 HX 370 w/ Radeon 890M, core 4 (Zen 5c) via `taskset -c 4` |
+| CPU | AMD Ryzen AI 9 HX 370 w/ Radeon 890M, core 6 (Zen 5c) via `taskset -c 6`; core 4 to 0.0.25 |
 | Memory | 16 GiB |
 | OS | Linux 7.3.8-1-cachyos, `performance` governor, boost on |
 | Toolchain | `rustc 1.100.1 (20ddd0171 2026-11-25)` |
-| Backend | pure Rust (default features plus `benchmarking`) |
+| Backend | default features plus `benchmarking`: from 0.0.26 the `kyberlib-simd` kernels (AVX2, AVX-512 on this CPU) |
 | Window | full criterion windows (100 samples), `--noplot` |
 
-## ML-KEM-768, `0.0.25` (2026-12-12)
+## ML-KEM-768, `0.0.26` (2026-12-16)
 
 Criterion mean in microseconds per operation (centre of the 95%
-confidence interval). Lower is better.
+confidence interval), measured on core 6 (also a Zen 5c core, 3.29 GHz
+maximum) at `11fdf9d`, with the default features: the `kyberlib-simd`
+AVX2 and AVX-512 kernels and the typed keys' cache. Lower is better.
 
 | Operation | Legacy free functions | Typed `KemCore` |
 |---|---:|---:|
-| Key generation | 34.32 µs | 35.69 µs |
-| Encapsulation | 33.39 µs | 35.77 µs |
-| Decapsulation, valid ciphertext | 39.21 µs | 39.41 µs |
-| Decapsulation, tampered ciphertext | 39.19 µs | — |
-| Full handshake (generate, encapsulate, decapsulate) | — | 116.92 µs (18.53 MiB/s, about 8,550 per second) |
+| Key generation | 24.90 µs | 10.59 µs |
+| Encapsulation | 16.86 µs | 3.10 µs |
+| Decapsulation, valid ciphertext | 18.19 µs | 7.29 µs |
+| Decapsulation, tampered ciphertext | 18.11 µs | — |
+| Full handshake (generate, encapsulate, decapsulate) | — | 21.07 µs (102.84 MiB/s, about 47,460 per second) |
 
-Valid and tampered decapsulation differ by 0.02 µs (0.05%), as FIPS 203
-§6.3 implicit rejection requires; dudect measures this properly (see
+The typed keys keep the expanded matrix and `H(ek)` (`key-cache`), so
+encapsulation and decapsulation skip the work the legacy functions
+redo on every call. Legacy key generation has a wide interval (23.68
+to 26.68 µs); every other interval is within 0.3% of its mean.
+
+Valid and tampered decapsulation differ by 0.09 µs (0.5%) here, with
+intervals that do not overlap. Criterion times the two in separate
+runs, so this is not a timing-leak test: dudect, which interleaves the
+two classes, finds no difference (see
 [Constant-time analysis](#constant-time-analysis)).
 
-## Release regression check, `v0.0.24` to `0.0.25`
+The same run times each parameter set through the typed API
+(`kem/<set>/<operation>`):
 
-`v0.0.24` (tag) was benchmarked and saved as a baseline, then
-`feat/v0.0.25` was compared with it on the same core:
-`taskset -c 4 make bench-compare BENCH_BASELINE=v0.0.24`.
-`scripts/bench_regression.py`: **OK, 8 benchmarks within 5.0%.**
+| Set | Key generation | Encapsulation | Decapsulation |
+|---|---:|---:|---:|
+| ML-KEM-512 | 6.64 µs | 3.05 µs | 5.96 µs |
+| ML-KEM-768 | 10.46 µs | 3.08 µs | 7.47 µs |
+| ML-KEM-1024 | 14.24 µs | 3.94 µs | 9.72 µs |
 
-| Operation | Change vs `v0.0.24` |
-|---|---:|
-| `legacy/keypair` | -0.61% |
-| `legacy/encapsulate` | +0.70% |
-| `legacy/decapsulate/valid` | -0.18% |
-| `legacy/decapsulate/invalid` | -0.07% |
-| `typed/MlKem768::generate` | -0.57% |
-| `typed/EncapKey::encapsulate` | -1.48% |
-| `typed/DecapKey::decapsulate` | +0.14% |
-| `handshake/MlKem768/full` | -1.16% |
+ML-KEM-768 decapsulation has a wide interval here (7.29 to 7.74 µs);
+the `typed/DecapKey::decapsulate` row above measures the same call.
 
-0.0.25 adds the strict `try_decapsulate` path, which these benchmarks
-do not call; the ordinary paths are unchanged within noise.
+## Release regression check, `v0.0.25` to `0.0.26`
+
+`v0.0.25` (tag) was benchmarked and saved as a baseline, then
+`feat/v0.0.26-lean-proofs` at `11fdf9d` was compared with it on the
+same core, with the 1-minute load below 1:
+`taskset -c 6 cargo bench --locked -p kyberlib --features benchmarking
+--bench api -- --baseline-lenient v0.0.25 --noplot`, then
+`scripts/bench_regression.py`: **OK, 8 benchmarks within 5.0%** (all
+faster), and 9 new benchmarks (`kem/*`) with no `v0.0.25` baseline.
+
+| Operation | `0.0.26` | Change vs `v0.0.25` |
+|---|---:|---:|
+| `legacy/keypair` | 24.90 µs | -28.67% |
+| `legacy/encapsulate` | 16.86 µs | -49.99% |
+| `legacy/decapsulate/valid` | 18.19 µs | -53.79% |
+| `legacy/decapsulate/invalid` | 18.11 µs | -54.03% |
+| `typed/MlKem768::generate` | 10.59 µs | -70.16% |
+| `typed/EncapKey::encapsulate` | 3.10 µs | -91.35% |
+| `typed/DecapKey::decapsulate` | 7.29 µs | -81.38% |
+| `handshake/MlKem768/full` | 21.07 µs | -82.00% |
+
+The change is criterion's estimate of the change in mean. On the
+same core, `v0.0.25` took 39.15 µs for `typed/DecapKey::decapsulate`
+and 117.31 µs for the handshake. The first attempt, `make bench-compare` with `--baseline`, stopped at the first
+`kem/*` benchmark, which has no baseline; `bench-compare` now passes
+`--baseline-lenient`, and the gate lists benchmarks it could not
+compare.
 
 ## Against `ml-kem` 0.3.8 on Apple M1 Pro (aarch64 kernels)
 
@@ -124,8 +154,8 @@ dudect-bencher runs Welch's t-test on two timing distributions
 (Reparaz, Balasch and Verbauwhede, eprint 2016/1123). The release gate
 fails when `max |t|` reaches 4.5. Each release's full run (200k samples
 per class) is committed under [`docs/audits/dudect/`](audits/dudect/);
-the latest, [`0.0.25.md`](audits/dudect/0.0.25.md), passed with
-`max |t|` 2.70 on a pinned laptop core with boost on. A rerun on an
+the latest, [`0.0.26.md`](audits/dudect/0.0.26.md), passed with
+`max |t|` 2.59 on a pinned laptop core with boost on. A rerun on an
 isolated core with boost off is still owed before `v1.0.0`.
 
 Quick check (5k samples per class):

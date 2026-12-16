@@ -68,7 +68,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 ```toml
 [dependencies]
-kyberlib = "0.0.25"
+kyberlib = "0.0.26"
 ```
 
 Or `cargo add kyberlib`.
@@ -79,7 +79,7 @@ allocator is needed: the core crate never allocates.
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.25", default-features = false }
+kyberlib = { version = "0.0.26", default-features = false }
 ```
 
 **WebAssembly.** The core crate builds for `wasm32-unknown-unknown`; for
@@ -148,7 +148,7 @@ The 32-byte shared secret is a key for a symmetric cipher such as an AEAD.
 ## The kyberlib ecosystem
 
 kyberlib is one library and the tools built around it, all at version
-0.0.25. `kyberlib` and `kyberlib-wasm` are on crates.io.
+0.0.26. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
 `kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
 unpublished until the third-party audit. The CLI, the C library and the
 two SDKs are experimental previews: built from source, not published,
@@ -214,14 +214,15 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete mat
 Mean time per operation for ML-KEM-768 with the typed API, from full
 Criterion windows on the release reference host, pinned to one compact
 core. Each release is checked against the previous one and fails on a
-slowdown above 5%; 0.0.25 is within 1.5% of 0.0.24 on every operation.
+slowdown above 5%; 0.0.26, with the `kyberlib-simd` kernels and cached
+keys, is 29% to 91% faster than 0.0.25 on every operation.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Key generation | 35.69 µs | AMD Ryzen AI 9 HX 370, Zen 5c core, Linux, rustc 1.100.1, kyberlib 0.0.25, pure Rust |
-| Encapsulation | 35.77 µs | same |
-| Decapsulation | 39.41 µs | same |
-| Full handshake (generate, encapsulate, decapsulate) | 116.92 µs | same |
+| Key generation | 10.59 µs | AMD Ryzen AI 9 HX 370, Zen 5c core, Linux, rustc 1.100.1, kyberlib 0.0.26, AVX-512 kernels |
+| Encapsulation | 3.10 µs | same |
+| Decapsulation | 7.29 µs | same |
+| Full handshake (generate, encapsulate, decapsulate) | 21.07 µs | same |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
@@ -286,7 +287,7 @@ default.
 ```toml
 # Run ML-KEM inside the AWS-LC FIPS module.
 [dependencies]
-kyberlib = { version = "0.0.25", features = ["fips"] }
+kyberlib = { version = "0.0.26", features = ["fips"] }
 ```
 
 ---
@@ -365,13 +366,13 @@ commit; `Cargo.lock` is committed and CI builds `--locked`; commits on
 **Verifying a release.**
 
 ```bash
-gh release download v0.0.25 -R sebastienrousseau/kyberlib \
-  --pattern 'kyberlib-0.0.25.crate*' --pattern SHA256SUMS
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.25.crate
+gh release download v0.0.26 -R sebastienrousseau/kyberlib \
+  --pattern 'kyberlib-0.0.26.crate*' --pattern SHA256SUMS
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.26.crate
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --bundle kyberlib-0.0.25.crate.sigstore.json kyberlib-0.0.25.crate
+  --bundle kyberlib-0.0.26.crate.sigstore.json kyberlib-0.0.26.crate
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 

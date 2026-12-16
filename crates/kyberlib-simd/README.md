@@ -26,7 +26,7 @@ kyberlib uses this crate through its `simd` feature, on by default. For
 a build with no `unsafe` code in kyberlib's own crates, turn it off:
 
 ```toml
-kyberlib = { version = "0.0.25", default-features = false, features = ["std"] }
+kyberlib = { version = "0.0.26", default-features = false, features = ["std"] }
 ```
 
 With `std`, the CPU's features are detected at run time. Without it, a

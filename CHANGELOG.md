@@ -10,6 +10,8 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.26] - 2026-12-16
+
 ### Added
 
 - `kyberlib-simd`, a new workspace crate that holds all of kyberlib's
@@ -183,6 +185,9 @@ versioning and support policy.
   every benchmark it could not compare, so a renamed benchmark cannot
   leave the gate unnoticed; `scripts/test_bench_regression.py`
   (`make check-bench-gate`, run in CI) tests the gate.
+- `kyberlib-wasm`'s README linked the root README's "Release
+  artefacts" section, which the README rewrite removed; it links
+  `docs/VERIFYING.md` now.
 - The audit RFP targeted `v0.0.22` and told vendors kyberlib had no
   `unsafe` code; it now proposes `v0.0.26` and puts `kyberlib-simd` in
   scope. `docs/COMPARISON.md` and `docs/kyberlib/safety.md` say where
