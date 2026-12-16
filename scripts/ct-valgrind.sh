@@ -67,7 +67,10 @@ if [[ ${CANARY} -eq 1 ]]; then
     if run "${dir}"; then
       echo "   NOT detected: memcheck reported nothing"
       failed+=("${level}")
-    elif grep -A8 -E 'Conditional jump|Use of uninitialised value' "${dir}/valgrind.log" | grep -q 'ct_canary\|cbd2'; then
+    # grep -c, not -q: -q exits at the first match, the first grep
+    # then dies of SIGPIPE, and pipefail fails the whole test.
+    elif grep -A8 -E 'Conditional jump|Use of uninitialised value' "${dir}/valgrind.log" \
+        | grep -c 'ct_canary\|cbd2' >/dev/null; then
       echo "   detected in the noise sampler"
     else
       echo "   memcheck failed, but not at the canary:"
