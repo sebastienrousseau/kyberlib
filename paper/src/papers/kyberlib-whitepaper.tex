@@ -849,11 +849,14 @@ kyberlib is several times slower. The comparison is not like for like:
 on \texttt{x86\_64}, \texttt{ml-kem} can select AVX2 code at run time,
 and kyberlib has only portable scalar code. We have not measured
 \texttt{ml-kem} with its SIMD paths disabled, nor on another
-architecture, so we do not know how much of the gap they account for. The figures come from a laptop
-processor with frequency scaling: between two runs on the same day the
-kyberlib ML-KEM-512 key generation median moved from 13.2 to
-20.3\,µs, and across two comparison runs the per-operation ratios ranged
-from 2.6 to 5.2 (2.8 to 4.2 in the run shown). Both absolute values and
+architecture, so we do not know how much of the gap they account for.
+In the run shown, kyberlib takes \klBenchRatioMin{} to \klBenchRatioMax{}
+times as long as \texttt{ml-kem}. The figures come from a laptop whose
+processor mixes fast and compact cores. Before the benchmark was pinned
+to one core, two runs of the same code differed by up to 1.47 times on
+whole blocks of rows, as the scheduler moved it between core types.
+Pinned, two consecutive runs agreed within 2\% on 14 of 18 medians
+and within 8.2\% on all of them. Both absolute values and
 ratios should be read as indicative. \texttt{ml-kem} states that it has
 not been independently audited; nor has kyberlib.
 

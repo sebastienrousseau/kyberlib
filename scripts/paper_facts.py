@@ -354,7 +354,14 @@ def bench_facts() -> dict:
             for m in ops.values()
         )
     )
+    ratios = [
+        data["us"][s]["kyberlib"][op]["median"] / data["us"][s]["ml-kem"][op]["median"]
+        for s in data["us"]
+        for op in ops
+    ]
     return {
+        "ratio_min": f"{min(ratios):.1f}",
+        "ratio_max": f"{max(ratios):.1f}",
         "src_same": same,
         "ci_pct": str(ci_pct),
         "pinned": tex_escape(data.get("pinned_cpu", "not pinned")),
@@ -511,6 +518,8 @@ def render() -> str:
         macro("BenchCommit", bench["commit"]),
         macro("BenchSrcSame", bench["src_same"]),
         macro("BenchCiPct", bench["ci_pct"]),
+        macro("BenchRatioMin", bench["ratio_min"]),
+        macro("BenchRatioMax", bench["ratio_max"]),
         macro("BenchPinned", bench["pinned"]),
         macro("BenchSimd", bench["simd"]),
         macro("BenchMlKem", bench["ml_kem"]),
