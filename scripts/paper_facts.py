@@ -21,6 +21,7 @@ Usage:
 
 import glob
 import json
+import math
 import re
 import subprocess
 import sys
@@ -343,8 +344,20 @@ def bench_facts() -> dict:
         else "The core crate's source changed after that commit, so these"
         " timings may not reflect the code this PDF describes."
     )
+    ci_pct = math.ceil(
+        max(
+            max(m["median"] - m["ci95"][0], m["ci95"][1] - m["median"])
+            / m["median"]
+            * 100
+            for impls in data["us"].values()
+            for ops in impls.values()
+            for m in ops.values()
+        )
+    )
     return {
         "src_same": same,
+        "ci_pct": str(ci_pct),
+        "pinned": tex_escape(data.get("pinned_cpu", "not pinned")),
         "rows": "\n".join(lines).removesuffix(" \\addlinespace"),
         "simd": simd,
         **data,
@@ -497,6 +510,8 @@ def render() -> str:
         macro("BenchDate", bench["date"]),
         macro("BenchCommit", bench["commit"]),
         macro("BenchSrcSame", bench["src_same"]),
+        macro("BenchCiPct", bench["ci_pct"]),
+        macro("BenchPinned", bench["pinned"]),
         macro("BenchSimd", bench["simd"]),
         macro("BenchMlKem", bench["ml_kem"]),
     ]

@@ -11,9 +11,16 @@ paper's benchmark table. Timings depend on the machine, so this is run
 by hand (`make paper-bench`) and the result committed; CI does not
 rerun it. Pass extra arguments through to criterion, e.g.
 `--measurement-time 10`.
+
+On a hybrid CPU (here, Zen 5 cores at 5.2 GHz beside Zen 5c cores at
+3.3 GHz) the scheduler moves the benchmark between core types and
+blocks of rows come out about 1.5 times slower. So the benchmark is
+built on all cores, then measured pinned to one of the fastest cores
+(Linux only), and bench.json records which.
 """
 
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -63,6 +70,43 @@ def lock_version(name: str) -> str:
     raise SystemExit(f"paper-bench: {name} not in Cargo.lock")
 
 
+def fastest_cpu() -> int | None:
+    """One of the allowed CPUs with the highest maximum frequency."""
+    if not hasattr(os, "sched_getaffinity"):
+        return None
+    sysfs = Path("/sys/devices/system/cpu")
+    freqs = {}
+    for cpu in sorted(os.sched_getaffinity(0)):
+        f = sysfs / f"cpu{cpu}/cpufreq/cpuinfo_max_freq"
+        if f.exists():
+            freqs[cpu] = int(f.read_text(encoding="utf-8"))
+    if not freqs:
+        return None
+    top = max(freqs.values())
+    return max(c for c, v in freqs.items() if v == top)  # avoid cpu0 (IRQs)
+
+
+def pinned_label(cpu: int | None) -> str:
+    if cpu is None:
+        return "not pinned"
+    f = Path(f"/sys/devices/system/cpu/cpu{cpu}/cpufreq/cpuinfo_max_freq")
+    return f"cpu{cpu} ({int(f.read_text(encoding='utf-8')) / 1e6:.2f} GHz max)"
+
+
+def is_dirty() -> bool:
+    """Tracked changes other than this script's own output."""
+    out = run(
+        "git",
+        "status",
+        "--porcelain",
+        "--untracked-files=no",
+        "--",
+        ".",
+        ":(exclude)paper/data/bench.json",
+    )
+    return bool(out)
+
+
 def median_us(set_name: str, impl: str, op: str) -> dict:
     path = ROOT / f"target/criterion/compare_{set_name}_{impl}/{op}/new/estimates.json"
     med = json.loads(path.read_text(encoding="utf-8"))["median"]
@@ -77,29 +121,21 @@ def median_us(set_name: str, impl: str, op: str) -> dict:
 
 
 def main(extra: list[str]) -> int:
-    subprocess.run(
-        [
-            "cargo",
-            "bench",
-            "--locked",
-            "-p",
-            "kyberlib",
-            "--bench",
-            "compare",
-            "--",
-            "compare/",
-            *extra,
-        ],
-        cwd=ROOT,
-        check=True,
-    )
+    dirty = is_dirty()
+    bench = ["cargo", "bench", "--locked", "-p", "kyberlib", "--bench", "compare"]
+    subprocess.run([*bench, "--no-run"], cwd=ROOT, check=True)
+    cpu = fastest_cpu()
+    if cpu is not None:
+        os.sched_setaffinity(0, {cpu})
+    subprocess.run([*bench, "--", "compare/", *extra], cwd=ROOT, check=True)
     result = {
         "date": date.today().isoformat(),
         "commit": run("git", "rev-parse", "--short=12", "HEAD"),
         "src_tree": run("git", "rev-parse", "HEAD:crates/kyberlib/src"),
-        "dirty": bool(run("git", "status", "--porcelain", "--untracked-files=no")),
+        "dirty": dirty,
         "cpu": cpu_model(),
         "cpu_simd": cpu_flags(),
+        "pinned_cpu": pinned_label(cpu),
         "arch": platform.machine(),
         "os": f"{platform.system()} {platform.release()}",
         "rustc": run("rustc", "--version"),

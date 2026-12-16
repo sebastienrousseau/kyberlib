@@ -829,8 +829,11 @@ its hash check are excluded. The benches use the release profile
 \centering
 \caption{Median time in microseconds and the ratio kyberlib/\texttt{ml-kem},
 at commit \texttt{\klBenchCommit}, on an \klBenchCpu{} (\klBenchOs,
-\klBenchRustc), measured \klBenchDate. Single thread. The CPU supports
-\klBenchSimd. Each median's 95\% interval is within 2\% of it; the
+\klBenchRustc), measured \klBenchDate. Single thread, pinned to
+\klBenchPinned: the CPU mixes fast and compact cores, and an unpinned
+run was up to 1.5 times slower on some rows. The CPU supports
+\klBenchSimd. Each median's 95\% interval is within \klBenchCiPct\%
+of it; the
 intervals are in \texttt{paper/data/bench.json}.}\label{tab:perf}
 \small
 \begin{tabular}{llrrr}
