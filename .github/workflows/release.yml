@@ -343,10 +343,22 @@ jobs:
           # Publish in dependency order. Each cargo-publish call honours
           # crates.io rate limits and waits for indexing where needed.
           # kyberlib-simd first, unless this version was published by
-          # hand (its first release; see above).
-          if curl -fsS https://index.crates.io/ky/be/kyberlib-simd 2>/dev/null \
-              | grep -q "\"vers\":\"${VERSION}\""; then
-            echo "kyberlib-simd ${VERSION} is already on crates.io"
+          # hand (its first release; see above). A version already on
+          # crates.io must be the crate this run packaged and attested:
+          # its index checksum must equal the sha256 of
+          # dist/kyberlib-simd-<version>.crate, or nothing is published.
+          # (Publish it by hand from the tagged commit with the same
+          # cargo, so the package is byte-identical.)
+          entry=$(curl -fsS https://index.crates.io/ky/be/kyberlib-simd 2>/dev/null \
+            | jq -c --arg v "${VERSION}" 'select(.vers == $v)' || true)
+          if [ -n "${entry}" ]; then
+            want=$(jq -r .cksum <<<"${entry}")
+            have=$(sha256sum "dist/kyberlib-simd-${VERSION}.crate" | cut -d' ' -f1)
+            if [ "${want}" != "${have}" ]; then
+              echo "::error::kyberlib-simd ${VERSION} on crates.io (${want}) is not the packaged crate (${have})"
+              exit 1
+            fi
+            echo "kyberlib-simd ${VERSION} is already on crates.io, checksum ${want} matches"
           else
             cargo publish -p kyberlib-simd --locked
           fi

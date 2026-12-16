@@ -87,6 +87,21 @@ def version_errors() -> list[str]:
                 ver = m.group(1) or m.group(2)
                 if ver != expected:
                     errors.append(f"{rel}:{lineno}: snippet pins kyberlib {ver}, expected {expected}")
+    return errors + path_dep_errors(expected)
+
+
+def path_dep_errors(expected: str) -> list[str]:
+    """Each workspace crate's path dependency on another (kyberlib on
+    kyberlib-simd, kyberlib-wasm on kyberlib, ...) must name the release
+    version: a stale one publishes a crate that resolves the previous
+    release from crates.io."""
+    dep_re = re.compile(r'(?m)^(kyberlib[\w-]*)\s*=\s*\{\s*path\s*=\s*"[^"]+",\s*version\s*=\s*"([^"]+)"')
+    errors = []
+    for toml in sorted((ROOT / "crates").glob("*/Cargo.toml")):
+        for m in dep_re.finditer(toml.read_text(encoding="utf-8")):
+            if m.group(2) != expected:
+                rel = toml.relative_to(ROOT)
+                errors.append(f"{rel}: {m.group(1)} = {m.group(2)}, expected {expected}")
     return errors
 
 
