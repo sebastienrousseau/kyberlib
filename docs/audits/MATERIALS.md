@@ -19,7 +19,8 @@
 | 3 | `CHANGELOG.md` | Release history (audit baseline `v0.0.22`; delta through `v0.0.25`) |
 | 4 | `docs/COMPARISON.md` | How kyberlib stacks against `ml-kem`, `libcrux-ml-kem`, `oqs`, `aws-lc-rs` |
 | 5 | `docs/adr/0001-fips203-migration.md` | Why and how kyberlib migrated from Kyber R3 to FIPS 203 |
-| 6 | `docs/adr/0009-remove-avx2-backend.md` | Why there is no SIMD or `unsafe` code (supersedes ADR 0002) |
+| 6 | `docs/adr/0009-remove-avx2-backend.md` | Why the AVX2 C and assembly backend was removed (supersedes ADR 0002) |
+| 6a | `docs/adr/0011-kyberlib-simd.md` | Why the SIMD kernels, and all of kyberlib's `unsafe` code, live in `kyberlib-simd` |
 | 7 | `docs/adr/0003-kyberslash-audit.md` | The KyberSlash audit + regression-guard scheme |
 | 8 | `docs/patches/phase-2b-evidence.md` | Per-patch ACVP evidence for the FIPS 203 migration |
 
@@ -116,6 +117,7 @@ Does not run by default.
 |-----------|----------------|
 | `decapsulate` never panics, never branches on validity | `crates/kyberlib/src/kem.rs::decrypt_message`; FIPS 203 §6.3 implicit rejection |
 | Zero `unsafe` in kyberlib | `#![forbid(unsafe_code)]` at the `crates/kyberlib/src/lib.rs` root, in every build |
+| SIMD kernels give the scalar code's exact output | `crates/kyberlib-simd` (safe API, declines without the CPU features); differential tests in `crates/kyberlib/src/reference/{ntt_tests,cbd,sample,permute}.rs`; CT Valgrind runs the AVX2 kernels |
 | Secret keys are `!Copy + ZeroizeOnDrop` | `MlKem768DecapKey` in `crates/kyberlib/src/ml_kem.rs`; legacy `Keypair` likewise |
 | No secret-dependent `/` or `%` against `KYBER_Q` | `scripts/kyberslash-guard.sh` CI gate + 5 audited `// kyberslash-guard: safe` annotations |
 | Length validation surfaces `Err(InvalidInput / InvalidLength)`, never panics | `try_from_slice` constructors on the typed wrappers; `fuzz/fuzz_targets/fuzz_decap.rs` exercises this |

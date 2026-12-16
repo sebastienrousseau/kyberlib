@@ -354,7 +354,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 
 ### P3: Machine-Checked Correctness in Lean 4 (parallel track, after 0.0.25)
 
-Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no SIMD since ADR 0009, one reference path. Charon lowers the crate's MIR to LLBC; Aeneas turns that into pure Lean 4 functions; the proofs compare them with a Lean specification of FIPS 203. The proofs cover values and panic-freedom for every input within stated bounds, not timing (dudect, the assembly check and Valgrind stay), not code generation below MIR, and not the `fips` backend, `kyberlib-hybrid`, `kyberlib-pkcs8`, the wasm bindings or the randomness source. Scope and gate status follow D13. Nothing here has been run.
+Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no SIMD since ADR 0009, one reference path. (Since ADR 0011 the SIMD kernels live in `kyberlib-simd`, and the extraction builds kyberlib without its `simd` feature.) Charon lowers the crate's MIR to LLBC; Aeneas turns that into pure Lean 4 functions; the proofs compare them with a Lean specification of FIPS 203. The proofs cover values and panic-freedom for every input within stated bounds, not timing (dudect, the assembly check and Valgrind stay), not code generation below MIR, and not the `fips` backend, `kyberlib-hybrid`, `kyberlib-pkcs8`, the wasm bindings or the randomness source. Scope and gate status follow D13. Nothing here has been run.
 
 | Item | Mark | State | Done When |
 | --- | --- | --- | --- |

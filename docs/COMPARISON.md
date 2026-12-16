@@ -52,7 +52,7 @@ Nothing below changes that; it describes what each crate offers.
 | **Third-party audit** | ❌ (gates v1.0; RFP ready, #280) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
 | **`no_std` (+ `alloc`)** | ✅ | ✅ | ✅ | ❌ | ❌ | partial |
 | **WebAssembly** | ✅ (`kyberlib-wasm`, ML-KEM-768) | ✅ | ✅ | ❌ | partial | ❌ |
-| **SIMD (AVX2 / NEON)** | ❌ (via the libcrux backend once adopted) | partial | ✅ | ✅ | C assembly | C assembly |
+| **SIMD (AVX2 / NEON)** | AVX2 and AVX-512 on x86_64 (`kyberlib-simd`); no NEON yet | partial | ✅ | ✅ | C assembly | C assembly |
 | **Constant-time evidence** | full dudect report per release, assembly check (x86_64, aarch64), Valgrind check at every opt level, KyberSlash guard | post-CVE-2026-22705 review | hax `secret_independence` | NIST-validated module | ❌ | n/a |
 | **Zeroize and `!Copy` secrets** | ✅ unconditional | ✅ feature-gated | ✅ | ✅ | partial | ❌ |
 | **RustCrypto `kem` traits** | ✅ (`kem-traits` feature) | ✅ | partial | partial | ❌ | ❌ |
@@ -87,8 +87,11 @@ it.
 
 ### "I need SIMD speed today"
 
-Use **`libcrux-ml-kem`** or **`aws-lc-rs`**. kyberlib is portable Rust
-only until its libcrux backend lands.
+On x86_64, kyberlib's default `simd` feature uses AVX2 and AVX-512
+kernels; on one pinned Zen 5 core it was faster than `ml-kem` 0.3.8 at
+every operation (the white paper's performance section has the
+figures). On AArch64 it runs portable code: use **`libcrux-ml-kem`** or
+**`aws-lc-rs`** there.
 
 ### "I need an audited library today"
 

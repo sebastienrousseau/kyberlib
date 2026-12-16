@@ -849,13 +849,18 @@ Set & Library & KeyGen & Encaps & Decaps\\
 \end{tabular}
 \end{table}
 
-kyberlib is several times slower. The comparison is not like for like:
-on \texttt{x86\_64}, \texttt{ml-kem} can select AVX2 code at run time,
-and kyberlib has only portable scalar code. We have not measured
-\texttt{ml-kem} with its SIMD paths disabled, nor on another
-architecture, so we do not know how much of the gap they account for.
-In the run shown, kyberlib takes \klBenchRatioMin{} to \klBenchRatioMax{}
-times as long as \texttt{ml-kem}. The figures come from a laptop whose
+kyberlib is faster on every row: in the run shown it takes
+\klBenchRatioMin{} to \klBenchRatioMax{} times as long as \texttt{ml-kem}.
+Both select SIMD code at run time on \texttt{x86\_64}: \texttt{ml-kem}
+through its \texttt{keccak} dependency (AVX2 and AVX-512) and its AVX2
+field arithmetic, kyberlib through \texttt{kyberlib-simd}. Two further
+pinned runs on the same machine, not in the table, separate the parts.
+With \texttt{ml-kem}'s Keccak forced to portable code
+(\texttt{--cfg keccak\_backend="soft"}; no configuration turns off its
+AVX2 field arithmetic), it took 1.7 to 2.8 times as long as kyberlib.
+kyberlib built without \texttt{simd} took 1.2 to 1.4 times as long as
+that \texttt{ml-kem}. We have not measured either library on another
+architecture; on AArch64 kyberlib runs its scalar code. The figures come from a laptop whose
 processor mixes fast and compact cores. Before the benchmark was pinned
 to one core, two runs of the same code differed by up to 1.47 times on
 whole blocks of rows, as the scheduler moved it between core types.
@@ -927,8 +932,9 @@ a caller normalises its input and packs a full block of coefficients,
 byte order and bounds included. We have not yet measured what the
 refactoring for extraction cost (functions extracted, proof edits, time
 and memory) across the parent and refactored commits. Internal secrets are not
-zeroized (Section~\ref{sec:zeroize}). kyberlib has no SIMD code and is
-several times slower than \texttt{ml-kem} on \texttt{x86\_64}
+zeroized (Section~\ref{sec:zeroize}). kyberlib's SIMD kernels are for
+\texttt{x86\_64} only, and that they match the scalar code is tested,
+not proved; without them kyberlib is slower than \texttt{ml-kem}
 (Section~\ref{sec:perf}). The branch checks cover two targets and the
 division check five, each with one compiler version at a time; neither
 measures timing, and statistical timing tests do not run on every
