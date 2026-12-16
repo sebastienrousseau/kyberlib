@@ -105,22 +105,57 @@ pub(super) fn fill_entry(
 /// branch predictor.
 fn rej_append(
     out: &mut [i16; KYBER_N + 2],
-    mut ctr: usize,
+    ctr: usize,
     buf: &[u8],
     buflen: usize,
 ) -> (usize, usize) {
+    let (ctr, pos) = simd_prefix(out, ctr, &buf[..buflen]);
+    let (mut ctr, used) = scalar_append(out, ctr, &buf[pos..buflen]);
+    // A value kept after the 256th lands in a spare slot; drop it.
+    if ctr > KYBER_N {
+        ctr = KYBER_N;
+    }
+    (ctr, pos + used)
+}
+
+/// [`rej_append`]'s scalar loop, over all of `buf`; the count it
+/// returns may be one over [`KYBER_N`].
+fn scalar_append(
+    out: &mut [i16; KYBER_N + 2],
+    mut ctr: usize,
+    buf: &[u8],
+) -> (usize, usize) {
     let mut pos = 0;
-    while ctr < KYBER_N && pos + 3 <= buflen {
+    while ctr < KYBER_N && pos + 3 <= buf.len() {
         let (v0, v1) = decode12(buf[pos], buf[pos + 1], buf[pos + 2]);
         ctr = keep(out, ctr, v0);
         ctr = keep(out, ctr, v1);
         pos += 3;
     }
-    // A value kept after the 256th lands in a spare slot; drop it.
-    if ctr > KYBER_N {
-        ctr = KYBER_N;
-    }
     (ctr, pos)
+}
+
+/// The part of [`rej_append`] that kyberlib-simd's kernel does, where
+/// the CPU has one: whole 24-byte steps while 16 more values fit.
+#[cfg(feature = "simd")]
+fn simd_prefix(
+    out: &mut [i16; KYBER_N + 2],
+    ctr: usize,
+    buf: &[u8],
+) -> (usize, usize) {
+    out.first_chunk_mut::<KYBER_N>()
+        .and_then(|o| kyberlib_simd::rej_uniform(o, ctr, buf))
+        .unwrap_or((ctr, 0))
+}
+
+/// Without the `simd` feature, no prefix: the scalar loop does it all.
+#[cfg(not(feature = "simd"))]
+const fn simd_prefix(
+    _out: &mut [i16; KYBER_N + 2],
+    ctr: usize,
+    _buf: &[u8],
+) -> (usize, usize) {
+    (ctr, 0)
 }
 
 /// The two 12-bit values packed in three bytes, low first.

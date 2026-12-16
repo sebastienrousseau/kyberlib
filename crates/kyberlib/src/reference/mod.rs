@@ -5,6 +5,7 @@ pub(crate) mod cbd;
 pub(crate) mod compress;
 pub(crate) mod fips202;
 pub(crate) mod ntt;
+pub(crate) mod permute;
 pub(crate) mod poly;
 pub(crate) mod polyvec;
 pub(crate) mod reduce;

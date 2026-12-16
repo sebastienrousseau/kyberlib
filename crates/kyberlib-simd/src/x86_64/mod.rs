@@ -5,10 +5,12 @@
 
 pub(crate) mod arith;
 pub(crate) mod basemul;
+pub(crate) mod cbd;
 pub(crate) mod detect;
 pub(crate) mod keccak;
 pub(crate) mod keccak512;
 pub(crate) mod ntt;
+pub(crate) mod rej;
 
 #[cfg(test)]
 mod tests {

@@ -20,7 +20,7 @@ fn rol(a: u64, offset: u64) -> u64 {
 ///
 /// Returns the loaded 64-bit unsigned integer
 pub(crate) fn load64(x: &[u8]) -> u64 {
-    let mut r = 0u64;
+    let (x, mut r) = (&x[..8], 0u64); // one bounds check, one load
     for i in 0..8 {
         r |= (x[i] as u64) << (8 * i);
     }
@@ -338,7 +338,7 @@ pub(crate) fn keccak_squeezeblocks(
 ) {
     let mut idx = 0usize;
     while nblocks > 0 {
-        keccakf1600_statepermute(s);
+        super::permute::keccakf1600(s);
         for i in 0..r / 8 {
             store64(&mut h[idx + 8 * i..], s[i])
         }
@@ -399,7 +399,7 @@ pub(crate) fn shake256(
 pub(crate) fn sha3_256(h: &mut [u8], input: &[u8], inlen: usize) {
     let mut s = [0u64; 25];
     keccak_absorb_once(&mut s, SHA3_256_RATE, input, inlen, 0x06);
-    keccakf1600_statepermute(&mut s);
+    super::permute::keccakf1600(&mut s);
     for i in 0..4 {
         store64(&mut h[8 * i..], s[i]);
     }
@@ -415,7 +415,7 @@ pub(crate) fn sha3_256(h: &mut [u8], input: &[u8], inlen: usize) {
 pub(crate) fn sha3_512(h: &mut [u8], input: &[u8], inlen: usize) {
     let mut s = [0u64; 25];
     keccak_absorb_once(&mut s, SHA3_512_RATE, input, inlen, 0x06);
-    keccakf1600_statepermute(&mut s);
+    super::permute::keccakf1600(&mut s);
     for i in 0..8 {
         store64(&mut h[8 * i..], s[i]);
     }
@@ -461,7 +461,7 @@ pub(crate) fn keccak_absorb_once(
         }
         idx += r;
         inlen -= r;
-        keccakf1600_statepermute(s);
+        super::permute::keccakf1600(s);
     }
 
     for i in 0..inlen {
@@ -497,7 +497,7 @@ pub(crate) fn keccak_squeeze(
     let mut idx = 0;
     while outlen > 0 {
         if pos == r {
-            keccakf1600_statepermute(s);
+            super::permute::keccakf1600(s);
             pos = 0
         }
         let mut i = pos;

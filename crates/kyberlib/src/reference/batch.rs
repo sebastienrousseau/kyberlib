@@ -59,15 +59,20 @@ fn state(l: &Lanes, j: usize) -> [u64; 25] {
 }
 
 /// Absorb four messages shorter than `rate` and pad them for SHAKE
-/// (domain bits `1111`, FIPS 202 §6.2).
+/// (domain bits `1111`, FIPS 202 §6.2), a 64-bit word at a time.
 fn absorb4<const N: usize>(msgs: &[[u8; N]; 4], rate: usize) -> Lanes {
     debug_assert!(N < rate);
     let mut l = [[0u64; 4]; 25];
     for (j, m) in msgs.iter().enumerate() {
-        for (i, &b) in m.iter().enumerate() {
-            l[i / 8][j] ^= u64::from(b) << (8 * (i % 8));
+        let (words, tail) = m.as_chunks::<8>();
+        for (lane, w) in l.iter_mut().zip(words) {
+            lane[j] = u64::from_le_bytes(*w);
         }
-        l[N / 8][j] ^= 0x1F << (8 * (N % 8));
+        // The last partial word, then the padding's first byte.
+        let mut last = [0u8; 8];
+        last[..tail.len()].copy_from_slice(tail);
+        last[tail.len()] = 0x1F;
+        l[words.len()][j] = u64::from_le_bytes(last);
         l[(rate - 1) / 8][j] ^= 1 << 63;
     }
     l

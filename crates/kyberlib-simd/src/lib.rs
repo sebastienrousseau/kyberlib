@@ -119,3 +119,68 @@ where
     let _ = (r, terms);
     false
 }
+
+/// Keccak-f\[1600\] on one state, where a SIMD kernel beats scalar
+/// code: with AVX-512VL, the state runs in one lane of the four-state
+/// kernel. Returns `false`, leaving `state` as it was, otherwise (the
+/// AVX2 four-state kernel is slower than scalar code for one state).
+pub fn keccak_f1600(state: &mut [u64; 25]) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if x86_64::detect::avx512() {
+            let mut lanes = [[0u64; 4]; 25];
+            for (lane, &v) in lanes.iter_mut().zip(state.iter()) {
+                lane[0] = v;
+            }
+            // SAFETY: `avx512()` returned true.
+            unsafe { x86_64::keccak512::f1600_x4(&mut lanes) };
+            for (v, lane) in state.iter_mut().zip(&lanes) {
+                *v = lane[0];
+            }
+            return true;
+        }
+    }
+    let _ = state;
+    false
+}
+
+/// Rejection sampling for the public matrix (FIPS 203 Algorithm 7):
+/// append to `out[ctr..]` the 12-bit values of `buf` below q, in order,
+/// for as many whole 24-byte steps as fit while 16 more values fit in
+/// `out`. Returns the new count and the bytes used, for the caller's
+/// scalar code to finish from; `None` when no SIMD kernel can run.
+#[must_use]
+pub fn rej_uniform(
+    out: &mut [i16; 256],
+    ctr: usize,
+    buf: &[u8],
+) -> Option<(usize, usize)> {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if x86_64::detect::avx2() {
+            // SAFETY: `avx2()` returned true.
+            return Some(unsafe {
+                x86_64::rej::rej_uniform(out, ctr, buf)
+            });
+        }
+    }
+    let _ = (out, ctr, buf);
+    None
+}
+
+/// The centred binomial distribution with eta = 2 (FIPS 203
+/// Algorithm 8): `r[i]` from nibble `i` of `buf`, low nibble first.
+/// Constant time: the input is secret noise. Returns `false`, leaving
+/// `r` as it was, when no SIMD kernel can run.
+pub fn cbd2(r: &mut [i16; 256], buf: &[u8; 128]) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if x86_64::detect::avx2() {
+            // SAFETY: `avx2()` returned true.
+            unsafe { x86_64::cbd::cbd2(r, buf) };
+            return true;
+        }
+    }
+    let _ = (r, buf);
+    false
+}

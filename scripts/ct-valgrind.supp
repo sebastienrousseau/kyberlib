@@ -1,9 +1,27 @@
 # Valgrind suppressions for scripts/ct-valgrind.sh.
 #
-# rej_uniform samples the matrix A from the seed rho. rho is public (it
-# is part of the encapsulation key) but memcheck sees it as derived from
-# the secret keygen seed d, so its rejection loop is reported. FIPS 203
-# allows this branch: it depends on public data only.
+# Rejection sampling of the matrix A from the seed rho. rho is public
+# (it is part of the encapsulation key) but memcheck sees it as derived
+# from the secret keygen seed d, so the sampler is reported: the count
+# of kept values, which picks the next store address, and with the
+# `simd` feature the shuffle table indexed by the keep mask. FIPS 203
+# allows this: it depends on public data only. `fill_entry` (sample.rs)
+# samples one matrix entry, and is called only from the gen_matrix
+# functions; `...` matches any frames below it (rej_append, keep, and
+# kyberlib-simd's kernel). rej_uniform is the sampler of the legacy
+# gen_matrix, which indcpa_keypair and indcpa_enc use.
+{
+   matrix-sampling-cond
+   Memcheck:Cond
+   ...
+   fun:*fill_entry*
+}
+{
+   matrix-sampling-value8
+   Memcheck:Value8
+   ...
+   fun:*fill_entry*
+}
 {
    rej_uniform-cond
    Memcheck:Cond

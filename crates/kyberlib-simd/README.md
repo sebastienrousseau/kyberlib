@@ -16,6 +16,9 @@ kyberlib's tests check that both give the same bytes.
 | Keccak-f[1600], four states           | AVX-512VL, else AVX2   | declines  |
 | NTT and inverse NTT                   | AVX2                   | declines  |
 | Basemul, summed over the module rank  | AVX2                   | declines  |
+| Keccak-f[1600], one state             | AVX-512VL              | declines  |
+| Matrix rejection sampling             | AVX2                   | declines  |
+| CBD with eta = 2 (secret noise)       | AVX2                   | declines  |
 
 kyberlib uses this crate through its `simd` feature, on by default. For
 a build with no `unsafe` code in kyberlib's own crates, turn it off:

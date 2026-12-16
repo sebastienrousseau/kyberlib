@@ -22,6 +22,11 @@ versioning and support policy.
   kernel with the scalar code on random and extreme inputs, for every
   parameter set. Turn `simd` off for a build with no `unsafe` code in
   kyberlib's own crates; the Lean extraction is built that way.
+- More kyberlib-simd kernels: one-state Keccak-f[1600] (AVX-512VL,
+  as one lane of the four-state kernel), matrix rejection sampling
+  (AVX2) and the eta = 2 binomial sampler (AVX2, constant time). With
+  them kyberlib is faster than ml-kem 0.3.8 at every operation of every
+  parameter set on an AVX-512 machine.
 - Matrix rejection sampling no longer branches on the candidate values
   (about one in five is rejected, too often for a branch predictor),
   and carries leftover bytes without dividing.
