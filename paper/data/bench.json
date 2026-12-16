@@ -1,7 +1,15 @@
 {
   "date": "2026-12-16",
-  "commit": "7c1cafc906a0",
-  "src_tree": "32ef38d8e69a7365313818c5e44b5432b80ee4be",
+  "commit": "8f6306cb92ae",
+  "sources": {
+    "crates/kyberlib/src": "fea416895522f19f3cb7c76e2338621aaa3382cb",
+    "crates/kyberlib-simd/src": "74dab9247de7f99a8ba7bcd94d16682c72757dfd",
+    "crates/kyberlib/Cargo.toml": "e122a81537c5323afe11956c7b9a9e2f9aeda88d",
+    "crates/kyberlib-simd/Cargo.toml": "93b1f02dfb12b4b98411ed09c3ab0b5ac96f2527",
+    "crates/kyberlib/benches/compare.rs": "9e7cdb53eef058f4522e61fcd8d22e40793a97a4",
+    "Cargo.toml": "2207bbc414a20f8170e03dfad3cdc943d2e16ab5",
+    "Cargo.lock": "8281e612e1282976232639cb6c7f3d834f911f34"
+  },
   "dirty": false,
   "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
   "cpu_simd": [
@@ -15,52 +23,52 @@
   "profile": "bench (release, criterion median, 95% interval)",
   "kyberlib": "0.0.25",
   "ml_kem": "0.3.8",
-  "ml_kem_features": "no default features (no matrix cache)",
+  "ml_kem_features": "default (alloc: the key caches the matrix)",
   "us": {
     "ML-KEM-512": {
       "kyberlib": {
         "keygen": {
-          "median": 4.24,
+          "median": 4.27,
           "ci95": [
-            4.22,
-            4.29
+            4.27,
+            4.27
           ]
         },
         "encaps": {
-          "median": 3.17,
+          "median": 2.11,
           "ci95": [
-            3.16,
-            3.19
+            2.11,
+            2.11
           ]
         },
         "decaps": {
-          "median": 5.14,
+          "median": 3.99,
           "ci95": [
-            5.13,
-            5.17
+            3.98,
+            3.99
           ]
         }
       },
       "ml-kem": {
         "keygen": {
-          "median": 4.92,
+          "median": 4.91,
           "ci95": [
             4.9,
-            5.03
+            4.92
           ]
         },
         "encaps": {
-          "median": 4.37,
+          "median": 2.77,
           "ci95": [
-            4.35,
-            4.43
+            2.77,
+            2.78
           ]
         },
         "decaps": {
-          "median": 6.28,
+          "median": 4.67,
           "ci95": [
-            6.27,
-            6.29
+            4.66,
+            4.67
           ]
         }
       }
@@ -68,47 +76,47 @@
     "ML-KEM-768": {
       "kyberlib": {
         "keygen": {
-          "median": 6.58,
+          "median": 6.71,
           "ci95": [
-            6.53,
-            6.66
+            6.71,
+            6.71
           ]
         },
         "encaps": {
-          "median": 5.11,
+          "median": 2.23,
           "ci95": [
-            5.04,
-            5.16
+            2.23,
+            2.23
           ]
         },
         "decaps": {
-          "median": 7.5,
+          "median": 4.93,
           "ci95": [
-            7.49,
-            7.53
+            4.92,
+            4.93
           ]
         }
       },
       "ml-kem": {
         "keygen": {
-          "median": 7.26,
+          "median": 7.45,
           "ci95": [
-            7.22,
-            7.33
+            7.44,
+            7.46
           ]
         },
         "encaps": {
-          "median": 6.65,
+          "median": 3.1,
           "ci95": [
-            6.58,
-            6.7
+            3.09,
+            3.1
           ]
         },
         "decaps": {
-          "median": 9.28,
+          "median": 5.84,
           "ci95": [
-            9.26,
-            9.29
+            5.83,
+            5.85
           ]
         }
       }
@@ -116,47 +124,47 @@
     "ML-KEM-1024": {
       "kyberlib": {
         "keygen": {
-          "median": 8.41,
+          "median": 9.17,
           "ci95": [
-            8.41,
-            8.42
+            9.17,
+            9.18
           ]
         },
         "encaps": {
-          "median": 7.0,
+          "median": 2.75,
           "ci95": [
-            6.42,
-            7.06
+            2.75,
+            2.75
           ]
         },
         "decaps": {
-          "median": 11.3,
+          "median": 6.3,
           "ci95": [
-            11.25,
-            11.48
+            6.3,
+            6.31
           ]
         }
       },
       "ml-kem": {
         "keygen": {
-          "median": 11.16,
+          "median": 10.73,
           "ci95": [
-            11.12,
-            11.18
+            10.72,
+            10.75
           ]
         },
         "encaps": {
-          "median": 8.83,
+          "median": 3.41,
           "ci95": [
-            8.82,
-            8.84
+            3.4,
+            3.41
           ]
         },
         "decaps": {
-          "median": 12.27,
+          "median": 6.94,
           "ci95": [
-            12.25,
-            12.27
+            6.91,
+            6.95
           ]
         }
       }

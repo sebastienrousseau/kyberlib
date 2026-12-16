@@ -38,7 +38,6 @@ Q, N = 3329, 256
 CATEGORY = {"ML-KEM-512": 1, "ML-KEM-768": 3, "ML-KEM-1024": 5}
 
 
-
 def sources_unchanged(recorded: dict[str, str]) -> bool:
     """Whether every path paper_bench.py recorded has the same git
     object id at HEAD."""
@@ -53,6 +52,7 @@ def sources_unchanged(recorded: dict[str, str]) -> bool:
         if now != oid:
             return False
     return True
+
 
 def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")

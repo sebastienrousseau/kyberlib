@@ -858,18 +858,22 @@ kyberlib is faster on every row: in the run shown it takes
 Both select SIMD code at run time on \texttt{x86\_64}: \texttt{ml-kem}
 through its \texttt{keccak} dependency (AVX2 and AVX-512) and its AVX2
 field arithmetic, kyberlib through \texttt{kyberlib-simd}. Two further
-pinned runs on the same machine, not in the table, separate the parts.
-With \texttt{ml-kem}'s Keccak forced to portable code
-(\texttt{--cfg keccak\_backend="soft"}; no configuration turns off its
-AVX2 field arithmetic), it took 1.7 to 2.8 times as long as kyberlib.
-kyberlib built without \texttt{simd} took 1.2 to 1.4 times as long as
-that \texttt{ml-kem}. We have not measured either library on another
+pinned runs on the same machine, not in the table, separate the parts,
+both with the default features otherwise. With \texttt{ml-kem}'s Keccak
+forced to portable code (\texttt{--cfg keccak\_backend="soft"}; no
+configuration turns off its AVX2 field arithmetic), it took 1.35 to 2.18
+times as long as kyberlib. kyberlib built without \texttt{simd} took
+1.24 to 1.94 times as long as that \texttt{ml-kem}: its portable code is
+slower than \texttt{ml-kem}'s, most of all in encapsulation. The table
+excludes key import, where both libraries expand the matrix; a
+caller that imports a key for one encapsulation pays that cost in
+either. We have not measured either library on another
 architecture; on AArch64 kyberlib runs its scalar code. The figures come from a laptop whose
 processor mixes fast and compact cores. Before the benchmark was pinned
 to one core, two runs of the same code differed by up to 1.47 times on
 whole blocks of rows, as the scheduler moved it between core types.
-Pinned, two consecutive runs agreed within 2\% on 14 of 18 medians
-and within 8.2\% on all of them. Both absolute values and
+Pinned, two runs of the same code about ten minutes apart agreed
+within 2\% on 10 of 18 medians and within 5.8\% on all of them. Both absolute values and
 ratios should be read as indicative. \texttt{ml-kem} states that it has
 not been independently audited; nor has kyberlib.
 
