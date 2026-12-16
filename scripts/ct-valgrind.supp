@@ -9,7 +9,9 @@
 # samples one matrix entry, and is called only from the gen_matrix
 # functions; `...` matches any frames below it (rej_append, keep, and
 # kyberlib-simd's kernel). rej_uniform is the sampler of the legacy
-# gen_matrix, which indcpa_keypair and indcpa_enc use.
+# gen_matrix, which indcpa_keypair and indcpa_enc use, and the name of
+# kyberlib-simd's kernel: at opt-level 0, where nothing is inlined, the
+# kernel's frames push fill_entry past --num-callers.
 {
    matrix-sampling-cond
    Memcheck:Cond
@@ -25,10 +27,12 @@
 {
    rej_uniform-cond
    Memcheck:Cond
+   ...
    fun:*rej_uniform*
 }
 {
    rej_uniform-value8
    Memcheck:Value8
+   ...
    fun:*rej_uniform*
 }
