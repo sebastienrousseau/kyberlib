@@ -30,6 +30,7 @@ path = [
     ".github/**",
     "Makefile",
     "proofs/lean/lean-toolchain",
+    "proofs/lean/theorem-axioms.txt",
     "Cargo.toml",
     "Cargo.lock",
     "deny.toml",

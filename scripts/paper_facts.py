@@ -253,6 +253,32 @@ def axiom_group(name: str) -> str:
     return "RNG error path: `NonZero`, `rand_core::Error`"
 
 
+STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+
+
+def theorem_axioms(theorems: list) -> int:
+    """Check proofs/lean/theorem-axioms.txt (CI's #print axioms output).
+
+    Every theorem must be listed and depend only on Lean's standard axioms
+    and its own native_decide axioms, never on an axiom of the model.
+    Returns the number of native_decide axioms.
+    """
+    text = read("proofs/lean/theorem-axioms.txt")
+    blocks = re.findall(
+        r"'KyberlibProofs\.\w+\.(\w+)' depends on axioms: \[([^\]]*)\]", text
+    )
+    if sorted(name for name, _ in blocks) != sorted(theorems):
+        fail("theorem-axioms.txt does not list exactly the theorems of KyberlibProofs")
+    native = 0
+    for name, deps in blocks:
+        for axiom in (d.strip() for d in deps.split(",")):
+            if f".{name}._native.native_decide.ax_" in axiom:
+                native += 1
+            elif axiom not in STANDARD_AXIOMS:
+                fail(f"{name} depends on {axiom}, outside the allowed axioms")
+    return native
+
+
 def lean_facts() -> dict:
     theorems = []
     for f in sorted(glob.glob(str(ROOT / "proofs/lean/KyberlibProofs/*.lean"))):
@@ -275,7 +301,9 @@ def lean_facts() -> dict:
     toolchain = dict(
         re.findall(r"^([A-Z_]+)=(.+)$", read("proofs/lean/toolchain.env"), re.MULTILINE)
     )
+    native = theorem_axioms([t for t in theorems if not t.endswith("_spec")])
     return {
+        "native": native,
         "theorems": [t for t in theorems if not t.endswith("_spec")],
         "axioms": len(axioms),
         "groups": groups,
@@ -459,6 +487,7 @@ def render() -> str:
             ", ".join(f"\\texttt{{{tex_escape(t)}}}" for t in lean["theorems"]),
         ),
         macro("LeanAxioms", lean["axioms"]),
+        macro("LeanNativeAxioms", lean["native"]),
         macro("AeneasRelease", tex_escape(lean["aeneas"])),
         macro("LeanVersion", lean["lean"]),
         macro("BenchRows", bench["rows"]),

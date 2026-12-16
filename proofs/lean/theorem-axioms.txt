@@ -1,0 +1,49 @@
+'KyberlibProofs.Arith.decompress_d5_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.decompress_d5_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.decompress_coeff_d10_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.decompress_coeff_d10_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.decompress_coeff_d4_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.decompress_coeff_d4_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.decompress_coeff_d11_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.decompress_coeff_d11_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.compress_coeff_d10_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.compress_coeff_d10_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.compress_coeff_d11_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.compress_coeff_d11_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.compress_coeff_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.compress_coeff_total._native.native_decide.ax_1_1,
+ KyberlibProofs.Arith.compress_coeff_total._native.native_decide.ax_1_2]
+'KyberlibProofs.Arith.compress_d4_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.compress_d4_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.compress_d5_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.compress_d5_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.barrett_reduce_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.barrett_reduce_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.compress_d1_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.compress_d1_correct._native.native_decide.ax_1_1]
+'KyberlibProofs.Arith.barrett_then_compress_d1_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ KyberlibProofs.Arith.barrett_then_compress_d1_correct._native.native_decide.ax_1_1]

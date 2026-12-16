@@ -721,9 +721,14 @@ the soundness of Charon and Aeneas, which we take on trust. The model
 also contains \klLeanAxioms{} axioms of its own: library items Aeneas
 does not translate, listed one per line in
 \texttt{proofs/lean/axioms.txt}. These are assumptions of the model, not
-of each theorem; continuous integration prints, with
-\texttt{\#print axioms}, the axioms each theorem actually depends on.
-None of the \klLeanAxioms{} is on the arithmetic path. They cover formatting (\texttt{Debug}), memory clearing
+of each theorem. Continuous integration prints, with
+\texttt{\#print axioms}, the axioms each theorem actually depends on, and
+compares the output with \texttt{proofs/lean/theorem-axioms.txt}: every
+theorem depends only on Lean's three standard axioms
+(\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) and
+on its own \texttt{native\_decide} axioms, \klLeanNativeAxioms{} in all;
+none depends on any of the \klLeanAxioms{} axioms of the model. The
+generator of this paper checks that. They cover formatting (\texttt{Debug}), memory clearing
 (\texttt{zeroize}), the error path of the random-number wrapper, and slice
 equality; \texttt{black\_box} and \texttt{wrapping\_neg} are given their
 Rust semantics. The theorems say nothing about timing, which
