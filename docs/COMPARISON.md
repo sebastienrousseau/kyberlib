@@ -89,8 +89,9 @@ it.
 
 On x86_64, kyberlib's default `simd` feature uses AVX2 and AVX-512
 kernels; on one pinned Zen 5 core it was faster than `ml-kem` 0.3.8 at
-every operation (the white paper's performance section has the
-figures). On AArch64 it runs portable code: use **`libcrux-ml-kem`** or
+every operation, with and without `ml-kem`'s matrix cache (`alloc`),
+which kyberlib's `key-cache` matches (the white paper's performance
+section has the figures). On AArch64 it runs portable code: use **`libcrux-ml-kem`** or
 **`aws-lc-rs`** there.
 
 ### "I need an audited library today"

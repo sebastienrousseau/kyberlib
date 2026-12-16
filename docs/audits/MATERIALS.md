@@ -117,7 +117,7 @@ Does not run by default.
 |-----------|----------------|
 | `decapsulate` never panics, never branches on validity | `crates/kyberlib/src/kem.rs::decrypt_message`; FIPS 203 §6.3 implicit rejection |
 | Zero `unsafe` in kyberlib | `#![forbid(unsafe_code)]` at the `crates/kyberlib/src/lib.rs` root, in every build |
-| SIMD kernels give the scalar code's exact output | `crates/kyberlib-simd` (safe API, declines without the CPU features); differential tests in `crates/kyberlib/src/reference/{ntt_tests,cbd,sample,permute}.rs`; CT Valgrind runs the AVX2 kernels |
+| SIMD kernels give the scalar code's exact output | `crates/kyberlib-simd` (safe API, declines without the CPU features); differential tests in `crates/kyberlib/src/reference/{ntt_tests,cbd,sample,permute,compress_tests}.rs`; CI runs the tests at each level (`KYBERLIB_SIMD`, job `simd-levels`); CT Valgrind runs the AVX2 kernels, and its `--canary` build shows a planted leak is still reported |
 | Secret keys are `!Copy + ZeroizeOnDrop` | `MlKem768DecapKey` in `crates/kyberlib/src/ml_kem.rs`; legacy `Keypair` likewise |
 | No secret-dependent `/` or `%` against `KYBER_Q` | `scripts/kyberslash-guard.sh` CI gate + 5 audited `// kyberslash-guard: safe` annotations |
 | Length validation surfaces `Err(InvalidInput / InvalidLength)`, never panics | `try_from_slice` constructors on the typed wrappers; `fuzz/fuzz_targets/fuzz_decap.rs` exercises this |

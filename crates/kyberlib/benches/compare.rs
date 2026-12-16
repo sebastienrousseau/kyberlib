@@ -6,9 +6,10 @@
 //!
 //! Both libraries draw randomness from the same `rand` 0.8 `ThreadRng`:
 //! `ml-kem` (rand_core 0.10) reaches it through [`SharedRng`], so the
-//! RNG costs the same on both sides. `ml-kem` is built without default
-//! features, so it does not cache the expanded matrix; on x86_64 it still
-//! selects its AVX2 code at run time, which kyberlib has no equivalent of.
+//! RNG costs the same on both sides. Both use their default features, so
+//! both keep the expanded matrix in the key (`ml-kem`'s `alloc`,
+//! kyberlib's `key-cache`), and on x86_64 both select SIMD code at run
+//! time. Keys are made outside the timed calls.
 //!
 //! ```sh
 //! cargo bench -p kyberlib --bench compare
