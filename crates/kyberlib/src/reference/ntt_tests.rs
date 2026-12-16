@@ -117,6 +117,16 @@ fn basemul_acc_ref(
     }
 }
 
+/// Under Miri, which interprets every instruction, run a thinned
+/// sample (as tests/test_cctv.rs does); natively, the full set.
+const fn scaled(native: usize, miri: usize) -> usize {
+    if cfg!(miri) {
+        miri
+    } else {
+        native
+    }
+}
+
 fn next(s: &mut u64) -> u64 {
     *s ^= *s << 13;
     *s ^= *s >> 7;
@@ -126,12 +136,12 @@ fn next(s: &mut u64) -> u64 {
 
 #[test]
 fn fqmul_matches_montgomery_reduce() {
-    for a in (i16::MIN..=i16::MAX).step_by(7) {
-        for b in (i16::MIN..=i16::MAX).step_by(13) {
+    for a in (i16::MIN..=i16::MAX).step_by(scaled(7, 4099)) {
+        for b in (i16::MIN..=i16::MAX).step_by(scaled(13, 4111)) {
             assert_eq!(fqmul(a, b), fqmul_ref(a, b), "a={a} b={b}");
         }
     }
-    for a in i16::MIN..=i16::MAX {
+    for a in (i16::MIN..=i16::MAX).step_by(scaled(1, 997)) {
         for &z in ZETAS.iter().chain(PAIR_ZETAS.iter()) {
             assert_eq!(fqmul(z, a), fqmul_ref(z, a));
             assert_eq!(fqmul(a, z), fqmul_ref(a, z));
@@ -151,7 +161,7 @@ fn pair_zetas_follow_zetas() {
 #[test]
 fn ntt_and_invntt_match_the_reference() {
     let mut s = 0x9e37_79b9_7f4a_7c15u64;
-    for trial in 0..5000 {
+    for trial in 0..scaled(5000, 4) {
         let mut a = [0i16; 256];
         let lim = if trial % 2 == 0 { 3329 } else { 4096 };
         for x in a.iter_mut() {
@@ -168,10 +178,13 @@ fn ntt_and_invntt_match_the_reference() {
     }
 }
 
+/// Up to four factor pairs; only the first `k` are used.
+type Factors = ([[i16; 256]; 4], [[i16; 256]; 4]);
+
 /// The extreme case: every `a` at +-4095, every `b` at +-1664.
-fn extreme_inputs(k: usize) -> (Vec<[i16; 256]>, Vec<[i16; 256]>) {
-    let mut a = vec![[4095i16; 256]; k];
-    let mut b = vec![[1664i16; 256]; k];
+fn extreme_inputs(k: usize) -> Factors {
+    let mut a = [[4095i16; 256]; 4];
+    let mut b = [[1664i16; 256]; 4];
     for p in 0..k {
         for j in (0..256).step_by(3) {
             a[p][j] = -4095;
@@ -186,17 +199,13 @@ fn extreme_inputs(k: usize) -> (Vec<[i16; 256]>, Vec<[i16; 256]>) {
 /// `k` factor pairs: `a` as decoded (below q, or 12-bit up to 4095
 /// on odd trials), `b` as a reduced NTT output; every third trial is
 /// the extreme case.
-fn basemul_inputs(
-    k: usize,
-    trial: usize,
-    s: &mut u64,
-) -> (Vec<[i16; 256]>, Vec<[i16; 256]>) {
+fn basemul_inputs(k: usize, trial: usize, s: &mut u64) -> Factors {
     if trial.is_multiple_of(3) {
         return extreme_inputs(k);
     }
     let lim = if trial.is_multiple_of(2) { 3329 } else { 4096 };
-    let mut a = vec![[0i16; 256]; k];
-    let mut b = vec![[0i16; 256]; k];
+    let mut a = [[0i16; 256]; 4];
+    let mut b = [[0i16; 256]; 4];
     for p in 0..k {
         for j in 0..256 {
             a[p][j] = (next(s) % lim) as i16;
@@ -220,7 +229,7 @@ fn basemul_acc_new(a: &[[i16; 256]], b: &[[i16; 256]]) -> [i16; 256] {
 fn basemul_acc_matches_the_reference() {
     let mut s = 0x1234_5678_9abc_def1u64;
     for k in 1..=4usize {
-        for trial in 0..3000 {
+        for trial in 0..scaled(3000, 3) {
             let (a, b) = basemul_inputs(k, trial, &mut s);
             let mut x = [0i16; 256];
             basemul_acc_ref(&mut x, &a, &b);
