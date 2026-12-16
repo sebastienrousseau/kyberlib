@@ -207,10 +207,12 @@ jobs:
           cargo install cargo-cyclonedx --locked
           sudo apt-get update && sudo apt-get install -y jq
 
-      - name: cargo package (kyberlib core)
+      - name: cargo package (kyberlib core and kyberlib-simd)
         run: |
           mkdir -p dist
-          # Package only the core crate in this step. `kyberlib-wasm`
+          # Package the core crate with kyberlib-simd, which it depends
+          # on: packaged together, cargo resolves the new kyberlib-simd
+          # from a local overlay instead of crates.io. `kyberlib-wasm`
           # has a path-dependency on `kyberlib = "<this version>"`
           # that `cargo package` resolves against crates.io. In a
           # dry-run, the new version isn't on the registry yet, so
@@ -219,8 +221,8 @@ jobs:
           # The publish job below handles the kyberlib-wasm packaging
           # AFTER `cargo publish -p kyberlib` lands the core on
           # crates.io. The SLSA + cosign attestation runs over the
-          # one .crate file we can produce here.
-          cargo package --no-verify -p kyberlib --target-dir target/
+          # two .crate files we can produce here.
+          cargo package --no-verify -p kyberlib-simd -p kyberlib --target-dir target/
           cp target/package/kyberlib-*.crate dist/
           ls -la dist/
 
@@ -262,7 +264,8 @@ jobs:
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
-          crate=$(basename dist/*.crate)
+          # One bundle covers both crates; name it after the core.
+          crate=$(cd dist && ls kyberlib-[0-9]*.crate)
           cp "${BUNDLE}" "dist/${crate}.intoto.jsonl"
 
       - name: Install cosign
@@ -324,9 +327,10 @@ jobs:
 
       # Trusted publishing: swaps this job's GitHub OIDC identity for a
       # temporary crates.io token, revoked by the action's post step when
-      # the job ends. Needs a trusted publisher on crates.io for BOTH
-      # kyberlib and kyberlib-wasm -- the config is per crate, and this
-      # step publishes two.
+      # the job ends. Needs a trusted publisher on crates.io for each of
+      # kyberlib-simd, kyberlib and kyberlib-wasm -- the config is per
+      # crate. A trusted publisher can only be added to a crate that
+      # exists, so kyberlib-simd's first version is published by hand.
       - name: Authenticate with crates.io
         id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
@@ -334,9 +338,18 @@ jobs:
       - name: Publish to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
         run: |
           # Publish in dependency order. Each cargo-publish call honours
           # crates.io rate limits and waits for indexing where needed.
+          # kyberlib-simd first, unless this version was published by
+          # hand (its first release; see above).
+          if curl -fsS https://index.crates.io/ky/be/kyberlib-simd 2>/dev/null \
+              | grep -q "\"vers\":\"${VERSION}\""; then
+            echo "kyberlib-simd ${VERSION} is already on crates.io"
+          else
+            cargo publish -p kyberlib-simd --locked
+          fi
           cargo publish -p kyberlib --locked
           # kyberlib-wasm depends on kyberlib by path during dev — publish
           # requires the dep to resolve via the registry, so this needs
