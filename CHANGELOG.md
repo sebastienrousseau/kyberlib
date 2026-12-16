@@ -145,6 +145,9 @@ versioning and support policy.
   the functions after them (78, 74 and 29 branches counted where 4, 4
   and 1 are allowed). A body now also ends at the next global label;
   a planted branch is still caught. Introduced in 8aa9dba.
+- `Poly::new` is now an inline `const fn`: `[Poly::new(); N]`
+  workspaces were filled by calling it once and copying the result
+  into each slot.
 - dudect-bencher 0.7.0 writes class 0 for both classes in its raw log;
   `scripts/dudect.sh` relabels it by position (Left, Right pairs).
 - The white paper's abstract still gave the earlier ratio against

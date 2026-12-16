@@ -13,16 +13,19 @@ impl Copy for Poly {}
 
 impl Default for Poly {
     fn default() -> Self {
-        Poly {
-            coeffs: [0i16; KYBER_N],
-        }
+        Self::new()
     }
 }
 
 // new() is nicer
 impl Poly {
-    pub(crate) fn new() -> Self {
-        Self::default()
+    /// The zero polynomial. A `const fn`, so `[Poly::new(); N]`
+    /// workspaces are zero-filled in place, not copied slot by slot.
+    #[inline]
+    pub(crate) const fn new() -> Self {
+        Poly {
+            coeffs: [0i16; KYBER_N],
+        }
     }
 }
 
