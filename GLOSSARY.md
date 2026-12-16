@@ -90,8 +90,10 @@ input.
 ## Security properties
 
 **IND-CCA security** — Indistinguishability under Chosen-Ciphertext
-Attack. The standard correctness bar for a KEM. ML-KEM achieves
-IND-CCA via the FO transform on top of its IND-CPA primitive.
+Attack. The standard security notion for a KEM. ML-KEM achieves
+IND-CCA via the FO transform on top of its IND-CPA primitive; the
+sources are listed in
+[`docs/ASSURANCE-CASE.md`](docs/ASSURANCE-CASE.md) section 6.
 
 **IND-CPA security** — Indistinguishability under Chosen-Plaintext
 Attack. The underlying lattice-based scheme that ML-KEM applies the

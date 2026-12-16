@@ -76,11 +76,33 @@ All 180 NIST ACVP vectors and 60 key checks pass for the three
 parameter sets in CI (`make acvp`), with Wycheproof and C2SP CCTV
 vectors beside them. The SIMD kernels are tested against the scalar
 code at every `KYBERLIB_SIMD` level on x86_64 and aarch64. A Lean 4
-extraction of the scalar code builds in CI; the proofs that would
-make correctness machine-checked are planned, not done
+extraction of the scalar code builds in CI, with theorems for every
+compression the crate performs; the proofs that would make the whole
+of correctness machine-checked are planned, not done
 ([`ROADMAP.md`](ROADMAP.md)).
 
-## 6. What would weaken this case
+## 6. What the scheme's security rests on
+
+kyberlib claims to implement ML-KEM, not to make it secure: the
+security of the scheme is the published analysis below, under its
+stated idealisations. None of it is a security proof of this
+implementation; sections 2 to 5 are what connect the code to the
+scheme.
+
+| Claim in the docs | Source |
+| --- | --- |
+| K-PKE, the inner encryption scheme, is IND-CPA secure if decisional Module-LWE is hard | The Kyber specification, version 3.02 (Avanzi et al., NIST PQC submission, 2021); Module-LWE hardness: Langlois and Stehlé, *Worst-case to average-case reductions for module lattices*, Designs, Codes and Cryptography 75(3), 2015, doi:10.1007/s10623-014-9938-4 |
+| ML-KEM is IND-CCA secure, through the Fujisaki-Okamoto transform with implicit rejection | Hofheinz, Hövelmanns and Kiltz, *A modular analysis of the Fujisaki-Okamoto transformation*, TCC 2017, doi:10.1007/978-3-319-70500-2_12; the CRYPTREC ML-KEM evaluation report (CRYPTREC-EX-3502-2025, §4.1) maps ML-KEM onto it, with bounds in the classical and quantum random-oracle models |
+| That IND-CCA proof is machine-checked | Almeida et al., *Formally verifying Kyber, Episode V: Machine-checked IND-CCA security and correctness of ML-KEM in EasyCrypt*, CRYPTO 2024, doi:10.1007/978-3-031-68379-4_12 (a proof about the scheme, not about kyberlib's code) |
+| ML-KEM-512, -768 and -1024 target NIST security categories 1, 3 and 5 (as hard to break as key search on AES-128, AES-192 and AES-256) | FIPS 203, August 2024, doi:10.6028/NIST.FIPS.203 |
+| Decryption failure rates of 2^-138.8, 2^-164.8 and 2^-174.8 | FIPS 203, Table 1; recomputed from `paramsets.rs` by `scripts/failure_probability.py` in every CI run (`make check-failure-rate`), which gets slightly smaller values with an exact decoder |
+
+The IND-CCA bounds assume the failure rates above (the "δ-correct"
+condition), which is why the script that recomputes them runs in CI.
+The white paper (`paper/`) gives the same sources with full
+references.
+
+## 7. What would weaken this case
 
 - A constant-time check that a compiler change makes blind: the
   assembly and Valgrind checks run in CI so that a change shows up as

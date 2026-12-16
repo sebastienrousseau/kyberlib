@@ -14,6 +14,12 @@ versioning and support policy.
 
 ### Added
 
+- `docs/ASSURANCE-CASE.md` section 6 names the source of each security
+  claim the docs make: IND-CPA from Module-LWE, IND-CCA through the
+  Fujisaki-Okamoto transform with implicit rejection, its EasyCrypt
+  proof, the NIST categories and the failure rates (recomputed in CI).
+  These are proofs about the scheme, not about this code. The glossary
+  called IND-CCA a "correctness bar"; it is a security notion.
 - `kyberlib-simd`, a new workspace crate that holds all of kyberlib's
   `unsafe` code, behind a safe API that declines (returns `false`) when
   the CPU lacks the features: a four-state Keccak-f[1600] (AVX-512VL,
