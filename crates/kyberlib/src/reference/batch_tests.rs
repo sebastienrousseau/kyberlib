@@ -42,11 +42,9 @@ fn permute4_matches_four_scalar_permutations() {
         permute4_scalar(&mut expected);
         permute4(&mut l, live);
         for j in 0..4 {
-            let got: Vec<u64> = l.iter().map(|lane| lane[j]).collect();
-            let want: Vec<u64> =
-                expected.iter().map(|lane| lane[j]).collect();
-            let kept: Vec<u64> =
-                before.iter().map(|lane| lane[j]).collect();
+            let state = |a: &[[u64; 4]; 25]| a.map(|lane| lane[j]);
+            let (got, want, kept) =
+                (state(&l), state(&expected), state(&before));
             assert!(
                 got == want || (j >= live && got == kept),
                 "trial {trial}, live {live}, state {j}"
