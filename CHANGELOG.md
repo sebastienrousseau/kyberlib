@@ -131,6 +131,11 @@ versioning and support policy.
 - `kyberlib_simd::keccak_f1600_x4_live` permutes only the states a
   batch uses (on aarch64, one pass of two states for a batch of one
   or two), and `kyberlib_simd::cbd3` adds the eta = 3 sampler.
+- A CI job on a Linux aarch64 runner (`SIMD level aarch64 Linux`) runs
+  the kyberlib-simd and kyberlib tests and the ACVP vectors at
+  `KYBERLIB_SIMD` off, avx2 and max, and the no_std build with
+  FEAT_SHA3 enabled at compile time. On Linux the SHA-3 Keccak is
+  chosen by run-time detection, which the macOS job never exercises.
 
 ### Changed
 

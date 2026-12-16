@@ -218,6 +218,62 @@ jobs:
           RUSTFLAGS: -C target-feature=+avx2
         run: cargo test --locked -p kyberlib --lib --no-default-features --features simd
 
+  # The aarch64 kernels on Linux: there `sha3()` asks the CPU at run
+  # time (HWCAP), which macOS never does (Apple targets build with it).
+  simd-aarch64:
+    name: SIMD level aarch64 Linux (${{ matrix.level }})
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [off, avx2, max, no_std-sha3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: simd-aarch64-${{ matrix.level }}
+      - name: CPU features of this runner
+        id: cpu
+        env:
+          LEVEL: ${{ matrix.level }}
+        run: |
+          features=" $(sed -n 's/^Features[[:space:]]*:\(.*\)$/\1/p' /proc/cpuinfo | head -n 1) "
+          for f in asimd sha3; do
+            case "$features" in
+              *" $f "*) have=yes ;;
+              *) have=no ;;
+            esac
+            echo "$f: $have"
+            echo "$f=$have" >> "$GITHUB_OUTPUT"
+          done
+          case "$features" in
+            *" sha3 "*) ;;
+            *) if [ "$LEVEL" = max ]; then
+                 echo "::warning::no FEAT_SHA3 on this runner: the max leg ran the NEON kernels with the scalar Keccak"
+               fi ;;
+          esac
+      - name: Unit and ACVP tests at this level
+        if: matrix.level != 'no_std-sha3'
+        env:
+          KYBERLIB_SIMD: ${{ matrix.level }}
+        run: |
+          cargo test --locked -p kyberlib-simd
+          cargo test --locked -p kyberlib --lib
+          cargo test --locked -p kyberlib --test test_acvp --test test_acvp_key_checks --test test_seeded_encaps
+      - name: no_std with FEAT_SHA3 enabled at compile time
+        if: matrix.level == 'no_std-sha3' && steps.cpu.outputs.sha3 == 'yes'
+        env:
+          RUSTFLAGS: -C target-feature=+sha3
+        run: cargo test --locked -p kyberlib --lib --no-default-features --features simd
+      - name: no_std without FEAT_SHA3
+        if: matrix.level == 'no_std-sha3' && steps.cpu.outputs.sha3 != 'yes'
+        run: |
+          echo "::warning::no FEAT_SHA3 on this runner: no_std ran the NEON kernels only"
+          cargo test --locked -p kyberlib --lib --no-default-features --features simd
+
   # The 90s-fixslice backend (RustCrypto aes + ctr) is outside every
   # other job's feature set, so a dependency bump broke it unnoticed.
   fixslice-90s:
