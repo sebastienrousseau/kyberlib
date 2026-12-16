@@ -683,6 +683,8 @@ jobs:
         run: python3 scripts/paper_facts.py --check
       - name: Run CBOM validator regression tests
         run: python3 scripts/test_check_cbom.py
+      - name: Test the release benchmark gate
+        run: python3 scripts/test_bench_regression.py
       - name: Check Cargo.lock dependency baseline
         run: python3 scripts/check_lock.py
       - name: Check function and file complexity baseline

@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-commits check-failure-rate check-paper paper-facts paper paper-arxiv paper-bench ct-asm-check ct-valgrind kyberslash-asm \
+        check-docs check-lock check-complexity check-commits check-bench-gate check-failure-rate check-paper paper-facts paper paper-arxiv paper-bench ct-asm-check ct-valgrind kyberslash-asm \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -129,6 +129,9 @@ check-docs: ## Verify README structure, PR template sync, and version carriers.
 check-commits: ## Check commit messages on this branch against AGENTS.md section 4 (subject <= 50 chars).
 	python3 scripts/check_commits.py "$$(git merge-base origin/main HEAD)..HEAD"
 
+check-bench-gate: ## Test the release benchmark gate (scripts/bench_regression.py) on fake criterion output.
+	python3 scripts/test_bench_regression.py
+
 check-failure-rate: ## Recompute the decryption failure rate from paramsets.rs and check it against FIPS 203.
 	python3 scripts/failure_probability.py --check
 
@@ -184,7 +187,7 @@ bench: ## Run criterion benchmarks (sequential).
 
 BENCH_BASELINE ?= v0.0.25
 bench-compare: ## Compare criterion api benches with a saved baseline (BENCH_BASELINE); fail on a >5% slowdown.
-	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline $(BENCH_BASELINE) --noplot
+	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline-lenient $(BENCH_BASELINE) --noplot
 	python3 scripts/bench_regression.py
 
 # --------------------------------------------------------------- SBOM / CBOM (phase 4)
@@ -203,4 +206,4 @@ clean: ## cargo clean.
 	$(CARGO) clean
 
 # --------------------------------------------------------------- CI parity
-ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-commits check-failure-rate check-paper ct-asm-check ## Run the local CI superset.
+ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-commits check-bench-gate check-failure-rate check-paper ct-asm-check ## Run the local CI superset.

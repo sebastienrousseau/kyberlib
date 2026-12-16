@@ -176,6 +176,13 @@ versioning and support policy.
 
 ### Fixed
 
+- `make bench-compare` stopped at the first benchmark added since the
+  baseline release (criterion has nothing to compare it with), so the
+  release regression check could not run against `v0.0.25`. It passes
+  `--baseline-lenient` now, and `scripts/bench_regression.py` lists
+  every benchmark it could not compare, so a renamed benchmark cannot
+  leave the gate unnoticed; `scripts/test_bench_regression.py`
+  (`make check-bench-gate`, run in CI) tests the gate.
 - The audit RFP targeted `v0.0.22` and told vendors kyberlib had no
   `unsafe` code; it now proposes `v0.0.26` and puts `kyberlib-simd` in
   scope. `docs/COMPARISON.md` and `docs/kyberlib/safety.md` say where
