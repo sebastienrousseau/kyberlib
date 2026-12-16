@@ -15,7 +15,7 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.10 (history in section 14) |
+| Plan version | 3.11 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,10 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-16, late (plan 3.11)
+
+The four 3.10 commits are on `#297` (head `8f11a99`, all signed). Its CI failed one job, `Docs & compliance lint`: the 3.10 history row had an unescaped `|t|` that split the table (F57, fixed here). Added for 0.0.26 since 3.10: a full dudect run of the aarch64 kernels on the M1 (`docs/audits/dudect/0.0.26-aarch64.md`, `max |t|` 2.52, not pinned), so the release report's "only x86_64 is measured" caveat now points at it; `scripts/dudect.sh` printed empty CPU lines on macOS (F58, fixed with `sysctl`); P3.10 is Done: `docs/ASSURANCE-CASE.md` section 6 names the source of each security claim (Module-LWE, the Fujisaki-Okamoto transform with implicit rejection, the EasyCrypt IND-CCA proof, FIPS 203 for categories and failure rates). The OpenSSF silver answers (P4.1) go in after `#297` merges, when the new documents are on `main`.
 
 ### Status on 2026-12-16, night (plan 3.10)
 
@@ -344,6 +348,8 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F54 | Medium | Governance | The audit tracker `#280` could stay open for months and blocked every `0.0.x` tag under the zero-open-issues rule | `AGENTS.md` §0 and §3; issue `#280` | Verified | Plan 3.10 (tracker in `docs/audits/README.md`) |
 | F55 | Low | Documentation | `kyberlib-wasm`'s README linked `README.md#release-artefacts`, a heading removed in `4dd9f10` | lychee `--include-fragments`, 2026-12-16 | Verified | Plan 3.10 |
 | F56 | Low | Documentation | The 0.0.25 dudect report called `n` the largest cropped test; dudect-bencher prints the size of the test with `max t` | `dudect-bencher` 0.7.0 `stats.rs` | Verified | Plan 3.10 |
+| F57 | Low | Quality Gates in CI | The plan 3.10 history row had an unescaped `\|t\|`, which split the table and failed `markdownlint` on `#297` at `8f11a99` | CI run `49870519837`, `Docs & compliance lint` | Verified | Plan 3.11 |
+| F58 | Low | Verification and Reliability | `scripts/dudect.sh` read `/proc/cpuinfo` for the CPU lines, so on macOS it printed none and an aarch64 report could not record its features | M1 run, 2026-12-16 | Verified | Plan 3.11 (`sysctl` on macOS) |
 | F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
@@ -403,7 +409,7 @@ Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no
 | P3.7 Claims catalogue | Added | Open | Every public claim has an entry in `docs/claims.yaml`; docs check green |
 | P3.8 The algebra under the specification, proved with Mathlib | Added | Open | NTT ring isomorphism and reduction identities accepted by Comparator |
 | P3.9 Correctness when the noise is small | Added | Open | Theorem accepted for all three parameter sets |
-| P3.10 Failure probability and security, sourced and recomputed | Added | Done for the failure rate (`make check-failure-rate`); citing the IND-CCA proofs is left | Every number in the docs traces to a theorem, a paper or the script |
+| P3.10 Failure probability and security, sourced and recomputed | Added | Done: the failure rate is recomputed in CI (`make check-failure-rate`) and `docs/ASSURANCE-CASE.md` section 6 cites the source of each security claim | Every number in the docs traces to a theorem, a paper or the script |
 
 ### P4: Ecosystem to 10/10 and Competitive Position
 
@@ -593,4 +599,5 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.7 | 2026-12-15 | `#294`, site `#11`, cloudcdn.pro `#289` merged; PQCTools `#40` merged, `#41` open; D13 made (A); P3.10 done (failure rate recomputed in CI); P3.1 toolchain pinned with extraction script and manual workflow; P4 ecosystem and competitive-position items |
 | 3.8 | 2026-12-16 | `#297` verified on an Apple M1 Pro; F48 (aarch64 ran scalar code) and F49 (`ct-asm-check` on Mach-O); P1.4 aarch64 kernels added on `#297`: 0.81 to 1.00 of ml-kem's time on the M1 |
 | 3.9 | 2026-12-16 | `#297` green at `e96f796`; P4.1 and P4.2 prepared (silver answers, roadmap, assurance case, satellite branches); D15 opened; F50 and P1.5 (Linux aarch64 CI job); F51 (RFP and docs said no `unsafe`; RFP target proposed as `v0.0.26`); F52 (plan drift: P0.5 Done, release map, P4 item names); RustSec draft, RFP send and PQCTools text prepared for the owner |
-| 3.10 | 2026-12-16 | Release evidence from the reference host (dudect `max |t|` 2.59 on three benches; all 8 shared benchmarks faster than `v0.0.25`); version 0.0.26 on `#297`; F53 to F56; audit tracker moved from `#280` to `docs/audits/README.md`; P1.5 Done; D15 made (A); release order for `kyberlib-simd` |
+| 3.10 | 2026-12-16 | Release evidence from the reference host (dudect `max \|t\|` 2.59 on three benches; all 8 shared benchmarks faster than `v0.0.25`); version 0.0.26 on `#297`; F53 to F56; audit tracker moved from `#280` to `docs/audits/README.md`; P1.5 Done; D15 made (A); release order for `kyberlib-simd` |
+| 3.11 | 2026-12-16 | 3.10 commits on `#297` (`8f11a99`); F57 (markdownlint on the 3.10 row) and F58 (`dudect.sh` on macOS) fixed; aarch64 dudect report on the M1 (`max \|t\|` 2.52); P3.10 Done (security sources in the assurance case) |
