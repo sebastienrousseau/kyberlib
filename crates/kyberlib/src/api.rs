@@ -177,6 +177,11 @@ where
 /// * `ct` - The ciphertext as a slice of bytes.
 /// * `sk` - The secret key as a slice of bytes.
 ///
+/// Only the lengths are checked. The FIPS 203 §7.3 decapsulation
+/// key check (the stored `H(ek)` against the embedded encapsulation
+/// key) is **not** run. For a key from an untrusted source, use
+/// `MlKem768DecapKey::try_from_slice`, which runs it.
+///
 /// # Errors
 ///
 /// Returns a `KyberLibError` if the input sizes are incorrect or if decapsulation fails.

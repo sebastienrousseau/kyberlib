@@ -105,6 +105,12 @@ versioning and support policy.
   subtracts in `i32`. No caller reaches those inputs; the Lean model
   found it, and a new test covers every `i16`.
 
+- The docs of `MlKem512DecapKey::from_bytes`,
+  `MlKem1024DecapKey::from_bytes` and the deprecated
+  `api::decapsulate` now say that they skip the FIPS 203 §7.3 hash
+  check, and point to `try_from_slice` for untrusted bytes. A test
+  pins that behaviour.
+
 ## [0.0.25] - 2026-12-12
 
 ### Added

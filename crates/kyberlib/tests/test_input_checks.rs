@@ -94,6 +94,25 @@ fn decap_key_import_checks_embedded_hash() {
     );
 }
 
+/// `from_bytes` is documented as unchecked: it must keep a key whose
+/// stored hash is wrong, which `try_from_slice` rejects.
+#[test]
+fn decap_key_from_bytes_skips_the_hash_check() {
+    let (dk, _) = MlKem512::generate(&mut OsRng).unwrap();
+    let mut bad = *dk.as_bytes();
+    let h = bad.len() - 64;
+    bad[h] ^= 1;
+    assert!(MlKem512DecapKey::try_from_slice(&bad).is_err());
+    assert_eq!(MlKem512DecapKey::from_bytes(bad).as_bytes(), &bad);
+
+    let (dk, _) = MlKem1024::generate(&mut OsRng).unwrap();
+    let mut bad = *dk.as_bytes();
+    let h = bad.len() - 64;
+    bad[h] ^= 1;
+    assert!(MlKem1024DecapKey::try_from_slice(&bad).is_err());
+    assert_eq!(MlKem1024DecapKey::from_bytes(bad).as_bytes(), &bad);
+}
+
 #[test]
 fn encap_key_validate_runs_the_modulus_check() {
     let (_, ek) = MlKem512::generate(&mut OsRng).unwrap();

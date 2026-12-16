@@ -64,7 +64,14 @@ macro_rules! sized_wrapper_types {
         zeroize_fields!($dk { 0 });
 
         impl $dk {
-            /// Construct from raw bytes.
+            /// Construct from raw bytes, without any check.
+            ///
+            /// This does **not** run the FIPS 203 §7.3 decapsulation
+            /// key check: the stored `H(ek)` is not compared with the
+            /// embedded encapsulation key. Use it only for keys from
+            /// trusted storage, such as keys this library generated.
+            /// For bytes from an untrusted source, use
+            /// [`Self::try_from_slice`], which runs the check.
             pub fn from_bytes(bytes: [u8; $sk_bytes]) -> Self {
                 Self(bytes)
             }
