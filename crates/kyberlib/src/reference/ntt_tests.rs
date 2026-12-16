@@ -169,10 +169,33 @@ fn ntt_and_invntt_match_the_reference() {
         }
         let (mut x, mut y) = (a, a);
         ntt_ref(&mut x);
-        ntt(&mut y);
+        ntt_scalar(&mut y);
         assert_eq!(x, y, "ntt, trial {trial}");
         let (mut x, mut y) = (a, a);
         invntt_ref(&mut x);
+        invntt_scalar(&mut y);
+        assert_eq!(x, y, "invntt, trial {trial}");
+    }
+}
+
+/// The dispatching `ntt` and `invntt` (the SIMD kernels, where the CPU
+/// has them) give the scalar code's values, including on inputs at the
+/// edge of the scalar code's range.
+#[test]
+fn ntt_and_invntt_match_the_scalar_code() {
+    let mut s = 0x2545_f491_4f6c_dd1du64;
+    for trial in 0..scaled(5000, 4) {
+        let mut a = [0i16; 256];
+        let lim = [3329, 4096, 6658][trial % 3];
+        for x in a.iter_mut() {
+            *x = (next(&mut s) % lim) as i16 - (lim / 2) as i16;
+        }
+        let (mut x, mut y) = (a, a);
+        ntt_scalar(&mut x);
+        ntt(&mut y);
+        assert_eq!(x, y, "ntt, trial {trial}");
+        let (mut x, mut y) = (a, a);
+        invntt_scalar(&mut x);
         invntt(&mut y);
         assert_eq!(x, y, "invntt, trial {trial}");
     }
@@ -238,6 +261,34 @@ fn basemul_acc_matches_the_reference() {
                 basemul_acc_new(&a, &b),
                 "k={k} trial={trial}"
             );
+        }
+    }
+}
+
+/// The dispatching `poly_basemul_acc` (the SIMD kernel, where the CPU
+/// has it) gives the scalar code's values for every rank, on random
+/// and extreme factors.
+#[test]
+fn poly_basemul_acc_matches_the_scalar_code() {
+    use crate::reference::poly::Poly;
+    let mut s = 0x1234_5678_9abc_def0u64;
+    for k in 1..=4 {
+        for trial in 0..scaled(500, 2) {
+            let (fa, fb) = if trial == 0 {
+                extreme_inputs(k)
+            } else {
+                basemul_inputs(k, trial, &mut s)
+            };
+            let mut a = [Poly::new(); 4];
+            let mut b = [Poly::new(); 4];
+            for i in 0..k {
+                a[i].coeffs = fa[i];
+                b[i].coeffs = fb[i];
+            }
+            let (mut x, mut y) = (Poly::new(), Poly::new());
+            poly_basemul_acc_scalar(&mut x, &a[..k], &b[..k]);
+            poly_basemul_acc(&mut y, &a[..k], &b[..k]);
+            assert_eq!(x.coeffs, y.coeffs, "k={k} trial={trial}");
         }
     }
 }

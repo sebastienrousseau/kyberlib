@@ -88,8 +88,8 @@ fn the_four_states_are_independent() {
 }
 
 #[test]
-fn avx2_detection_runs() {
+fn detection_runs() {
     // On the x86_64 machines CI and development use, AVX2 is present;
     // elsewhere this only checks the call does not fault.
-    let _ = kyberlib_simd::avx2();
+    let _ = kyberlib_simd::has_keccak_x4();
 }

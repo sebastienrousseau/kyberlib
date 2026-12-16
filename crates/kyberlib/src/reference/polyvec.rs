@@ -2,7 +2,7 @@
 use crate::reference::compress::{
     pack_poly_d10, pack_poly_d11, unpack_poly_d10, unpack_poly_d11,
 };
-use crate::{params::*, poly::*};
+use crate::{ntt::*, params::*, poly::*};
 
 #[derive(Clone)]
 pub(crate) struct Polyvec {

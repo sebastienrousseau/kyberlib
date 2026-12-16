@@ -1,7 +1,7 @@
 use super::sample::{gen_matrix_generic, noise_vec};
 use crate::rng::randombytes;
 use crate::{
-    params::*, poly::*, polyvec::*, symmetric::*, CryptoRng,
+    ntt::*, params::*, poly::*, polyvec::*, symmetric::*, CryptoRng,
     KyberLibError, RngCore,
 };
 

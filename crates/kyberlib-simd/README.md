@@ -11,9 +11,11 @@ API: each function either does its work and returns `true`, or does
 nothing and returns `false`, and the caller runs its own scalar code.
 kyberlib's tests check that both give the same bytes.
 
-| Kernel                          | x86_64 with AVX2 | Elsewhere |
-|---------------------------------|------------------|-----------|
-| Keccak-f[1600], four states     | yes              | declines  |
+| Kernel                                | x86_64                 | Elsewhere |
+|---------------------------------------|------------------------|-----------|
+| Keccak-f[1600], four states           | AVX-512VL, else AVX2   | declines  |
+| NTT and inverse NTT                   | AVX2                   | declines  |
+| Basemul, summed over the module rank  | AVX2                   | declines  |
 
 kyberlib uses this crate through its `simd` feature, on by default. For
 a build with no `unsafe` code in kyberlib's own crates, turn it off:
@@ -22,13 +24,14 @@ a build with no `unsafe` code in kyberlib's own crates, turn it off:
 kyberlib = { version = "0.0.25", default-features = false, features = ["std"] }
 ```
 
-With `std`, AVX2 is detected at run time. Without it, AVX2 is used only
-when the build targets it (`-C target-feature=+avx2`).
+With `std`, the CPU's features are detected at run time. Without it, a
+kernel runs only when the build targets its features (for example
+`-C target-feature=+avx2`).
 
-The rules for the `unsafe` code are in `src/lib.rs`: an AVX2 function
-runs only after detection says the CPU and OS support it, memory is
-touched only through references to fixed-size arrays, and no branch or
-memory index depends on the data.
+The rules for the `unsafe` code are in `src/lib.rs`: a vector function
+runs only after detection says the CPU and OS support every feature it
+uses, memory is touched only through references to fixed-size arrays,
+and no branch or memory index depends on the data.
 
 ## Licence
 

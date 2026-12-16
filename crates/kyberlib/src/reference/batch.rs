@@ -5,9 +5,10 @@
 //! entries and noise polynomials are independent, so four of them share
 //! each Keccak permutation through `kyberlib_simd::keccak_f1600_x4`.
 //!
-//! Only used when AVX2 is present; otherwise the scalar code in
-//! `indcpa` runs, and it is what builds without `simd` (and the Lean
-//! extraction) see. The tests compare the two byte for byte.
+//! Only used when kyberlib-simd has a kernel (AVX2 or AVX-512);
+//! otherwise the scalar code in `sample` runs, and it is what builds
+//! without `simd` (and the Lean extraction) see. The tests compare the
+//! two byte for byte.
 //!
 //! Secret data (the noise seed) only flows through the permutation,
 //! byte copies and the CBD samplers: no branch or index depends on it.
@@ -93,6 +94,20 @@ fn squeeze4<const M: usize>(
     }
 }
 
+/// The XOF indices `(x, y)` of each matrix entry, row-major, found
+/// without dividing.
+fn coordinates<P: MlKemParams>(transposed: bool) -> [(u8, u8); 16] {
+    let mut xy = [(0u8, 0u8); 16];
+    let mut e = 0;
+    for row in 0..P::K as u8 {
+        for col in 0..P::K as u8 {
+            xy[e] = if transposed { (row, col) } else { (col, row) };
+            e += 1;
+        }
+    }
+    xy
+}
+
 /// [`super::sample::gen_matrix_generic`], four entries at a time.
 pub(crate) fn gen_matrix<P: MlKemParams>(
     a: &mut [Poly],
@@ -100,17 +115,15 @@ pub(crate) fn gen_matrix<P: MlKemParams>(
     transposed: bool,
 ) {
     let n = P::K * P::K;
+    let xy = coordinates::<P>(transposed);
     for first in (0..n).step_by(4) {
         let mut msgs = [[0u8; KYBER_SYM_BYTES + 2]; 4];
         for (j, m) in msgs.iter_mut().enumerate() {
             // Past the end, repeat the last entry; its output is unused.
-            let e = (first + j).min(n - 1);
-            let (row, col) = (e / P::K, e % P::K);
-            let (x, y) =
-                if transposed { (row, col) } else { (col, row) };
+            let (x, y) = xy[(first + j).min(n - 1)];
             m[..KYBER_SYM_BYTES].copy_from_slice(seed);
-            m[KYBER_SYM_BYTES] = x as u8;
-            m[KYBER_SYM_BYTES + 1] = y as u8;
+            m[KYBER_SYM_BYTES] = x;
+            m[KYBER_SYM_BYTES + 1] = y;
         }
         let mut l = absorb4(&msgs, SHAKE128_RATE);
         let mut bufs = [[0u8; GEN_MATRIX_BUF]; 4];
@@ -134,7 +147,8 @@ pub(crate) fn getnoise<P: MlKemParams>(
 ) {
     let eta = if eta1 { P::ETA1 } else { P::ETA2 };
     let len = eta * 64;
-    let nblocks = len.div_ceil(SHAKE256_RATE);
+    // η ≤ 3, so one or two blocks; no division on the secret path.
+    let nblocks = if len > SHAKE256_RATE { 2 } else { 1 };
     for (g, polys) in out.chunks_mut(4).enumerate() {
         let mut msgs = [[0u8; KYBER_SYM_BYTES + 1]; 4];
         for (j, m) in msgs.iter_mut().enumerate() {
@@ -144,7 +158,10 @@ pub(crate) fn getnoise<P: MlKemParams>(
         let mut l = absorb4(&msgs, SHAKE256_RATE);
         let mut bufs = [[0u8; NOISE_NBLOCKS_MAX * SHAKE256_RATE]; 4];
         squeeze4(&mut l, &mut bufs, nblocks, SHAKE256_RATE);
-        for (p, buf) in polys.iter_mut().zip(&bufs) {
+        // By index: zipping with the 272-byte buffers would divide a
+        // pointer difference by 272, which the KyberSlash check flags.
+        for (j, p) in polys.iter_mut().enumerate() {
+            let buf = &bufs[j];
             if eta1 {
                 poly_cbd_eta1_generic::<P>(p, &buf[..len]);
             } else {

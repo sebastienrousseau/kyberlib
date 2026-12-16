@@ -13,7 +13,7 @@ use core::arch::x86_64::{
 };
 
 /// Round constants (FIPS 202 §3.2.5).
-const RC: [u64; 24] = [
+pub(super) const RC: [u64; 24] = [
     0x0000_0000_0000_0001,
     0x0000_0000_0000_8082,
     0x8000_0000_0000_808a,

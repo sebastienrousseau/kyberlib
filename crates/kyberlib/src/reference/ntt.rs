@@ -1,7 +1,8 @@
 #![allow(clippy::needless_range_loop)]
 
-use crate::params::KYBER_Q;
+use crate::params::{KYBER_N, KYBER_Q};
 use crate::reduce::*;
+use crate::reference::poly::{poly_reduce, Poly};
 
 // Code to generate zetas used in the number-theoretic transform:
 //
@@ -156,6 +157,16 @@ fn ntt_layer(r: &mut [i16; 256], len: usize, k0: usize) {
 ///
 /// Arguments:   - i16 r[256]: input/output vector of elements of Zq
 pub(crate) fn ntt(r: &mut [i16; 256]) {
+    #[cfg(feature = "simd")]
+    if kyberlib_simd::ntt(r) {
+        return;
+    }
+    ntt_scalar(r);
+}
+
+/// [`ntt`] without SIMD: the fallback, and the oracle for the SIMD
+/// kernel's tests.
+pub(crate) fn ntt_scalar(r: &mut [i16; 256]) {
     ntt_layer(r, 128, 1);
     ntt_layer(r, 64, 2);
     ntt_layer(r, 32, 4);
@@ -254,6 +265,16 @@ fn invntt_layer(r: &mut [i16; 256], len: usize, k0: usize) {
 ///
 /// Arguments:   - i16 r[256]: input/output vector of elements of Zq
 pub(crate) fn invntt(r: &mut [i16; 256]) {
+    #[cfg(feature = "simd")]
+    if kyberlib_simd::invntt(r) {
+        return;
+    }
+    invntt_scalar(r);
+}
+
+/// [`invntt`] without SIMD: the fallback, and the oracle for the SIMD
+/// kernel's tests.
+pub(crate) fn invntt_scalar(r: &mut [i16; 256]) {
     const F: i16 = 1441; // mont^2/128
     invntt_layer(r, 2, 127);
     invntt_layer(r, 4, 63);
@@ -321,6 +342,65 @@ pub(crate) fn basemul_acc_finish(r: &mut [i16; 256], acc: &[i32; 256]) {
     for j in 0..256 {
         r[j] = barrett_reduce(montgomery_reduce(acc[j]));
     }
+}
+
+/// Name:  poly_ntt
+///
+/// Description: Computes negacyclic number-theoretic transform (NTT) of
+///  a polynomial in place;
+///  inputs assumed to be in normal order, output in bitreversed order
+///
+/// Arguments:   - Poly r: in/output polynomial
+pub(crate) fn poly_ntt(r: &mut Poly) {
+    ntt(&mut r.coeffs);
+    poly_reduce(r);
+}
+
+/// Name:  poly_invntt
+///
+/// Description: Computes inverse of negacyclic number-theoretic transform (NTT) of
+///  a polynomial in place;
+///  inputs assumed to be in bitreversed order, output in normal order
+///
+/// Arguments:   - Poly a: in/output polynomial
+pub(crate) fn poly_invntt_tomont(r: &mut Poly) {
+    invntt(&mut r.coeffs);
+}
+
+/// Name:  poly_basemul_acc
+///
+/// Description: `r = sum_i a[i] * b[i]` in the NTT domain over the
+///  first `min(a.len(), b.len())` terms, reduced to the centred
+///  representative (see [`basemul_acc_term`]).
+///
+/// Arguments:   - poly *r:   output polynomial
+///  - const poly *a: first factors
+///  - const poly *b: second factors
+pub(crate) fn poly_basemul_acc(r: &mut Poly, a: &[Poly], b: &[Poly]) {
+    #[cfg(feature = "simd")]
+    if kyberlib_simd::basemul_acc(
+        &mut r.coeffs,
+        a.iter().zip(b).map(|(x, y)| (&x.coeffs, &y.coeffs)),
+    ) {
+        return;
+    }
+    poly_basemul_acc_scalar(r, a, b);
+}
+
+/// [`poly_basemul_acc`] without SIMD: the fallback, and the oracle for
+/// the SIMD kernel's tests.
+pub(crate) fn poly_basemul_acc_scalar(
+    r: &mut Poly,
+    a: &[Poly],
+    b: &[Poly],
+) {
+    let mut acc = [0i32; KYBER_N];
+    let mut i = 0;
+    while i < a.len() && i < b.len() {
+        basemul_acc_term(&mut acc, &a[i].coeffs, &b[i].coeffs);
+        i += 1;
+    }
+    basemul_acc_finish(&mut r.coeffs, &acc);
 }
 
 #[cfg(test)]

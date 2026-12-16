@@ -25,7 +25,7 @@
     "indcpa_keypair_generic": 74
   },
   "crates/kyberlib/src/reference/poly.rs": {
-    "__file__": 557
+    "__file__": 515
   },
   "crates/kyberlib/src/reference/polyvec.rs": {
     "__file__": 719

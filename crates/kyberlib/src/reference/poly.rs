@@ -2,7 +2,7 @@ use crate::reference::compress::{
     compress_d1, compress_d4, compress_d5, decompress8_d5,
     decompress_coeff,
 };
-use crate::{cbd::*, ntt::*, params::*, reduce::*, symmetric::*};
+use crate::{cbd::*, params::*, reduce::*, symmetric::*};
 
 #[derive(Clone)]
 pub(crate) struct Poly {
@@ -193,48 +193,6 @@ pub(crate) fn poly_getnoise_eta2(r: &mut Poly, seed: &[u8], nonce: u8) {
     let mut buf = [0u8; LENGTH];
     prf(&mut buf, LENGTH, seed, nonce);
     poly_cbd_eta2(r, &buf);
-}
-
-/// Name:  poly_ntt
-///
-/// Description: Computes negacyclic number-theoretic transform (NTT) of
-///  a polynomial in place;
-///  inputs assumed to be in normal order, output in bitreversed order
-///
-/// Arguments:   - Poly r: in/output polynomial
-pub(crate) fn poly_ntt(r: &mut Poly) {
-    ntt(&mut r.coeffs);
-    poly_reduce(r);
-}
-
-/// Name:  poly_invntt
-///
-/// Description: Computes inverse of negacyclic number-theoretic transform (NTT) of
-///  a polynomial in place;
-///  inputs assumed to be in bitreversed order, output in normal order
-///
-/// Arguments:   - Poly a: in/output polynomial
-pub(crate) fn poly_invntt_tomont(r: &mut Poly) {
-    invntt(&mut r.coeffs);
-}
-
-/// Name:  poly_basemul_acc
-///
-/// Description: `r = sum_i a[i] * b[i]` in the NTT domain over the
-///  first `min(a.len(), b.len())` terms, reduced to the centred
-///  representative (see [`basemul_acc_term`]).
-///
-/// Arguments:   - poly *r:   output polynomial
-///  - const poly *a: first factors
-///  - const poly *b: second factors
-pub(crate) fn poly_basemul_acc(r: &mut Poly, a: &[Poly], b: &[Poly]) {
-    let mut acc = [0i32; KYBER_N];
-    let mut i = 0;
-    while i < a.len() && i < b.len() {
-        basemul_acc_term(&mut acc, &a[i].coeffs, &b[i].coeffs);
-        i += 1;
-    }
-    basemul_acc_finish(&mut r.coeffs, &acc);
 }
 
 /// Name:  poly_tomont

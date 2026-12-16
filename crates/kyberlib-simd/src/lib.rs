@@ -11,8 +11,8 @@
 //! both give the same bytes.
 //!
 //! Rules for the `unsafe` here:
-//! - a `#[target_feature(enable = "avx2")]` function is only called
-//!   after [`avx2`] returned `true`;
+//! - a `#[target_feature]` function is only called after detection
+//!   returned `true` for every feature it enables;
 //! - memory is only touched through references to fixed-size arrays,
 //!   with unaligned loads and stores;
 //! - no branch or memory index depends on secret data.
@@ -27,14 +27,14 @@ extern crate std;
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
 
-/// Whether the AVX2 kernels can run on this CPU and operating system:
-/// detected at run time with the `std` feature, otherwise only when the
-/// build targets AVX2.
+/// Whether [`keccak_f1600_x4`] has a SIMD kernel here (AVX-512VL or
+/// AVX2 on x86_64): detected at run time with the `std` feature,
+/// otherwise only when the build targets it.
 #[must_use]
-pub fn avx2() -> bool {
+pub fn has_keccak_x4() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
-        x86_64::detect::avx2()
+        x86_64::detect::avx2() || x86_64::detect::avx512()
     }
     #[cfg(not(target_arch = "x86_64"))]
     {
@@ -50,6 +50,12 @@ pub fn avx2() -> bool {
 pub fn keccak_f1600_x4(lanes: &mut [[u64; 4]; 25]) -> bool {
     #[cfg(target_arch = "x86_64")]
     {
+        if x86_64::detect::avx512() {
+            // SAFETY: `avx512()` returned true, so the CPU and OS
+            // support AVX-512F and AVX-512VL (and with them AVX2).
+            unsafe { x86_64::keccak512::f1600_x4(lanes) };
+            return true;
+        }
         if x86_64::detect::avx2() {
             // SAFETY: `avx2()` returned true, so the CPU and OS
             // support the AVX2 instructions this function is compiled
@@ -59,5 +65,57 @@ pub fn keccak_f1600_x4(lanes: &mut [[u64; 4]; 25]) -> bool {
         }
     }
     let _ = lanes;
+    false
+}
+
+/// kyberlib's forward NTT (FIPS 203 Algorithm 9), in place, with the
+/// same values in the same order. Returns `false`, leaving `r` as it
+/// was, when no SIMD kernel can run.
+pub fn ntt(r: &mut [i16; 256]) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if x86_64::detect::avx2() {
+            // SAFETY: `avx2()` returned true.
+            unsafe { x86_64::ntt::ntt(r) };
+            return true;
+        }
+    }
+    let _ = r;
+    false
+}
+
+/// kyberlib's inverse NTT (FIPS 203 Algorithm 10, times the Montgomery
+/// factor `mont^2 / 128`), in place, with the same values. Returns
+/// `false`, leaving `r` as it was, when no SIMD kernel can run.
+pub fn invntt(r: &mut [i16; 256]) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if x86_64::detect::avx2() {
+            // SAFETY: `avx2()` returned true.
+            unsafe { x86_64::ntt::invntt(r) };
+            return true;
+        }
+    }
+    let _ = r;
+    false
+}
+
+/// kyberlib's `poly_basemul_acc`: `r` is the sum of the products `a * b`
+/// of the pairs in `terms`, in the NTT domain, reduced to the centred
+/// representative, with the same values as the scalar code. Returns
+/// `false`, leaving `r` as it was, when no SIMD kernel can run.
+pub fn basemul_acc<'a, I>(r: &mut [i16; 256], terms: I) -> bool
+where
+    I: Iterator<Item = (&'a [i16; 256], &'a [i16; 256])> + Clone,
+{
+    #[cfg(target_arch = "x86_64")]
+    {
+        if x86_64::detect::avx2() {
+            // SAFETY: `avx2()` returned true.
+            unsafe { x86_64::basemul::basemul_acc(r, terms) };
+            return true;
+        }
+    }
+    let _ = (r, terms);
     false
 }
