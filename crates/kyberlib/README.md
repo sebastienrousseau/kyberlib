@@ -384,7 +384,7 @@ Downstream consumers flip a feature flag; the call sites don't change.
 | `KemCore` trait (sealed, generic) | ✓ |
 | `Zeroize` / `ZeroizeOnDrop` on secrets | ✓ unconditional |
 | `no_std`, no allocator needed | ✓ |
-| SIMD acceleration | ✓ AVX2 and AVX-512 on x86_64 through `kyberlib-simd`, the default `simd` feature ([ADR 0011](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0011-kyberlib-simd.md)); the old AVX2 backend was removed in 0.0.16 ([ADR 0009](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0009-remove-avx2-backend.md)) |
+| SIMD acceleration | ✓ AVX2 and AVX-512 on x86_64 through `kyberlib-simd`, the default `simd` feature (ADR 0011, `docs/adr/0011-kyberlib-simd.md`); the old AVX2 backend was removed in 0.0.16 ([ADR 0009](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0009-remove-avx2-backend.md)) |
 | NEON / AArch64 acceleration | ✓ NEON and FEAT_SHA3 kernels in `kyberlib-simd`, same feature |
 | FIPS 140-3 delegation (`aws-lc-rs`) | ✓ `fips` feature since 0.0.12 ([`docs/FIPS.md`](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/FIPS.md)) |
 | Verified delegation (`libcrux-ml-kem`) | deferred (D3, recheck 2027-03-01, [#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) |
