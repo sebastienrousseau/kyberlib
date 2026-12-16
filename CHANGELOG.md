@@ -136,6 +136,10 @@ versioning and support policy.
   `KYBERLIB_SIMD` off, avx2 and max, and the no_std build with
   FEAT_SHA3 enabled at compile time. On Linux the SHA-3 Keccak is
   chosen by run-time detection, which the macOS job never exercises.
+- `docs/ROADMAP.md` (what is planned for 2027 and what is not) and
+  `docs/ASSURANCE-CASE.md` (trust boundaries, secure design principles
+  and common weaknesses, each with its evidence), and a Developer
+  Certificate of Origin section in `CONTRIBUTING.md`.
 
 ### Changed
 
@@ -169,6 +173,10 @@ versioning and support policy.
   `unsafe` code; it now proposes `v0.0.26` and puts `kyberlib-simd` in
   scope. `docs/COMPARISON.md` and `docs/kyberlib/safety.md` say where
   the `unsafe` code is.
+- `SECURITY.md` listed SLSA, cosign and the CBOM as planned (they ship
+  with every release from 0.0.23), and `CONTRIBUTING.md` described a
+  single-crate layout and an email channel for security reports that
+  no longer exist.
 - `scripts/ct-asm-check.sh` failed on macOS: Mach-O assembly omits
   most `.cfi_endproc` lines, so the checked functions' bodies ran into
   the functions after them (78, 74 and 29 branches counted where 4, 4

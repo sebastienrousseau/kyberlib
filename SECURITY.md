@@ -123,9 +123,9 @@ Barrett-style multiplication. The audit is documented in
 | Reproducible build | `vendor-build` CI job using `cargo vendor --offline --locked` |
 | `Cargo.lock` committed | ✅ |
 | Reusable workflows pinned to commit SHA | ✅ (pre-v0.0.7 used `@main` — fixed in [#141][i141]) |
-| SLSA L3 build provenance | Phase 4 ([#163][i163]) |
-| Keyless cosign signing | Phase 4 ([#164][i164]) |
-| CycloneDX 1.6 CBOM | Phase 4 ([#162][i162]) |
+| SLSA L3 build provenance | Every release from v0.0.23 (`release.yml`; [`docs/VERIFYING.md`](docs/VERIFYING.md)) |
+| Keyless cosign signing | Every release from v0.0.23 (`release.yml`; [`docs/VERIFYING.md`](docs/VERIFYING.md)) |
+| CycloneDX 1.6 CBOM | Every release from v0.0.23 (`scripts/cbom.sh`; validated by `scripts/check_cbom.py` from v0.0.25) |
 | Signed commits on `main` | Enforced by branch protection (require signed commits) |
 
 ## FIPS / Regulatory Path
@@ -148,9 +148,6 @@ libcrux's verified code — verification is necessary, not sufficient.
 [i150]: https://github.com/sebastienrousseau/kyberlib/issues/150
 [i159]: https://github.com/sebastienrousseau/kyberlib/issues/159
 [i161]: https://github.com/sebastienrousseau/kyberlib/issues/161
-[i162]: https://github.com/sebastienrousseau/kyberlib/issues/162
-[i163]: https://github.com/sebastienrousseau/kyberlib/issues/163
-[i164]: https://github.com/sebastienrousseau/kyberlib/issues/164
 [i165]: https://github.com/sebastienrousseau/kyberlib/issues/165
 [i170]: https://github.com/sebastienrousseau/kyberlib/issues/170
 [i171]: https://github.com/sebastienrousseau/kyberlib/issues/171

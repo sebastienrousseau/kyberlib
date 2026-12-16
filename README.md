@@ -351,7 +351,10 @@ ADR for decisions that change the API, conformance or security posture.
 on secret data, leaks of secret material, panics on malformed input.
 Out of scope: physical attacks (power, EM, fault injection), a compromised
 OS or RNG. Details and per-function constant-time claims are in
-[`SECURITY.md`](SECURITY.md).
+[`SECURITY.md`](SECURITY.md). The argument that these hold, boundary by
+boundary and weakness by weakness, is in
+[`docs/ASSURANCE-CASE.md`](docs/ASSURANCE-CASE.md); what comes next is
+in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 **Supply chain.** cargo-deny and cargo-vet gate every pull request
 (cargo-vet imports audits from Mozilla, Google, the Bytecode Alliance,
