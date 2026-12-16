@@ -165,6 +165,10 @@ versioning and support policy.
 
 ### Fixed
 
+- The audit RFP targeted `v0.0.22` and told vendors kyberlib had no
+  `unsafe` code; it now proposes `v0.0.26` and puts `kyberlib-simd` in
+  scope. `docs/COMPARISON.md` and `docs/kyberlib/safety.md` say where
+  the `unsafe` code is.
 - `scripts/ct-asm-check.sh` failed on macOS: Mach-O assembly omits
   most `.cfi_endproc` lines, so the checked functions' bodies ran into
   the functions after them (78, 74 and 29 branches counted where 4, 4

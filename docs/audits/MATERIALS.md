@@ -6,7 +6,7 @@
 ## 1. The repository
 
 * Clone: `git clone https://github.com/sebastienrousseau/kyberlib.git`
-* Audit baseline tag: `v0.0.22` (per D1 in `docs/IMPLEMENTATION-PLAN.md`); delta review covers subsequent releases through `v0.0.25` (including `kyberlib::fips::try_decapsulate`).
+* Audit target tag: `v0.0.26`, the first release with `unsafe` code (`kyberlib-simd`); D1 in `docs/IMPLEMENTATION-PLAN.md` named `v0.0.22`, and the RFP (§1) asks the maintainer to confirm the tag before sending.
 * HEAD at audit kickoff: (filled in at handover — see the maintainer's
   pin-commit reference in the contract exhibit)
 
@@ -16,7 +16,7 @@
 |---|------|---------|
 | 1 | `README.md` | What kyberlib does and how to install it |
 | 2 | `SECURITY.md` | Threat model, CT guarantees, FIPS path, disclosure SLA |
-| 3 | `CHANGELOG.md` | Release history (audit baseline `v0.0.22`; delta through `v0.0.25`) |
+| 3 | `CHANGELOG.md` | Release history (audit target `v0.0.26`) |
 | 4 | `docs/COMPARISON.md` | How kyberlib stacks against `ml-kem`, `libcrux-ml-kem`, `oqs`, `aws-lc-rs` |
 | 5 | `docs/adr/0001-fips203-migration.md` | Why and how kyberlib migrated from Kyber R3 to FIPS 203 |
 | 6 | `docs/adr/0009-remove-avx2-backend.md` | Why the AVX2 C and assembly backend was removed (supersedes ADR 0002) |
@@ -117,7 +117,7 @@ Does not run by default.
 |-----------|----------------|
 | `decapsulate` never panics, never branches on validity | `crates/kyberlib/src/kem.rs::decrypt_message`; FIPS 203 §6.3 implicit rejection |
 | Zero `unsafe` in kyberlib | `#![forbid(unsafe_code)]` at the `crates/kyberlib/src/lib.rs` root, in every build |
-| SIMD kernels give the scalar code's exact output | `crates/kyberlib-simd` (safe API, declines without the CPU features); differential tests in `crates/kyberlib/src/reference/{ntt_tests,cbd,sample,permute,compress_tests}.rs`; CI runs the tests at each level (`KYBERLIB_SIMD`, job `simd-levels`); CT Valgrind runs the AVX2 kernels, and its `--canary` build shows a planted leak is still reported |
+| SIMD kernels give the scalar code's exact output | `crates/kyberlib-simd` (safe API, declines without the CPU features); differential tests in `crates/kyberlib/src/reference/{ntt_tests,cbd,sample,permute,compress_tests}.rs`; CI runs the tests at each level on x86_64 (`KYBERLIB_SIMD`, job `simd-levels`) and on Linux aarch64 (job `simd-aarch64`), and macOS runs the aarch64 kernels on Apple silicon; CT Valgrind runs the x86_64 kernels only, and its `--canary` build shows a planted leak is still reported |
 | Secret keys are `!Copy + ZeroizeOnDrop` | `MlKem768DecapKey` in `crates/kyberlib/src/ml_kem.rs`; legacy `Keypair` likewise |
 | No secret-dependent `/` or `%` against `KYBER_Q` | `scripts/kyberslash-guard.sh` CI gate + 5 audited `// kyberslash-guard: safe` annotations |
 | Length validation surfaces `Err(InvalidInput / InvalidLength)`, never panics | `try_from_slice` constructors on the typed wrappers; `fuzz/fuzz_targets/fuzz_decap.rs` exercises this |
