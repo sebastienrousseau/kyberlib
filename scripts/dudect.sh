@@ -66,8 +66,18 @@ echo ":: harness binary: $BINARY"
 echo ":: binary sha256: $(sha256sum "$BINARY" | cut -d' ' -f1)"
 echo ":: commit: $(git rev-parse HEAD)$(git diff --quiet HEAD || echo ' (dirty tree)')"
 echo ":: rustc: $(rustc --version)"
-echo ":: cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
-echo ":: cpu features: $(grep -m1 -ow -e avx2 -e avx512f -e avx512vl /proc/cpuinfo 2>/dev/null | tr '\n' ' ' || true)"
+if [[ "$(uname -s)" == Darwin ]]; then
+  # macOS has no /proc/cpuinfo; sysctl names the chip and its features.
+  echo ":: cpu: $(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)"
+  feats=""
+  for f in neon:hw.optional.neon sha3:hw.optional.arm.FEAT_SHA3; do
+    [[ "$(sysctl -n "${f#*:}" 2>/dev/null || true)" == 1 ]] && feats+="${f%%:*} "
+  done
+  echo ":: cpu features: ${feats}"
+else
+  echo ":: cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+  echo ":: cpu features: $(grep -m1 -ow -e avx2 -e avx512f -e avx512vl /proc/cpuinfo 2>/dev/null | tr '\n' ' ' || true)"
+fi
 echo ":: KYBERLIB_SIMD=${KYBERLIB_SIMD:-unset} (unset: the best kernels the CPU has)"
 echo ":: sets: benches 1-2 the legacy API (ML-KEM-768, uncached), bench 3 typed MlKem768 keys (key-cache)"
 echo ":: mode: $MODE  (T_THRESHOLD = ±$T_THRESHOLD)"

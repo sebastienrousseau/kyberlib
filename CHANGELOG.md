@@ -14,6 +14,11 @@ versioning and support policy.
 
 ### Added
 
+- `docs/audits/dudect/0.0.26-aarch64.md`: a full dudect run of the
+  aarch64 kernels (NEON, FEAT_SHA3) on an Apple M1 Pro, `max |t|` 2.52
+  against 4.5, beside the x86_64 release report. `scripts/dudect.sh`
+  now prints the CPU and its features on macOS (from `sysctl`), where
+  it printed empty lines.
 - `docs/ASSURANCE-CASE.md` section 6 names the source of each security
   claim the docs make: IND-CPA from Module-LWE, IND-CCA through the
   Fujisaki-Okamoto transform with implicit rejection, its EasyCrypt
