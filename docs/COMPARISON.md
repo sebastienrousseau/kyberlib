@@ -47,7 +47,7 @@ Nothing below changes that; it describes what each crate offers.
 | **NIST ACVP vectors** | 180/180, a required CI check | passing | passing | passing (CMVP-listed module) | passing | n/a (Round 3) |
 | **Other vector sets** | Wycheproof, C2SP CCTV (2,595 modulus keys), Go `crypto/mlkem` 10,000 accumulated | — | — | — | — | — |
 | **Pure Rust** | ✅ | ✅ | ✅ | ❌ C through FFI | ❌ C through FFI | ❌ C through FFI |
-| **No `unsafe` in the core** | ✅ `#![forbid(unsafe_code)]` in every build | ✅ | verified backends | n/a | n/a | n/a |
+| **No `unsafe` in the core** | ✅ `#![forbid(unsafe_code)]` in every build; SIMD kernels in `kyberlib-simd` (ADR 0011) | ✅ | verified backends | n/a | n/a | n/a |
 | **Formal verification** | ❌ (libcrux backend deferred, recheck 2027-03-01) | ❌ | ✅ F\* and hax | partial (SAW for some primitives) | ❌ | ❌ |
 | **Third-party audit** | ❌ (gates v1.0; RFP ready, #280) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
 | **`no_std` (+ `alloc`)** | ✅ | ✅ | ✅ | ❌ | ❌ | partial |

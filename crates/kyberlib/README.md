@@ -319,7 +319,10 @@ The harness is checked in at
 
 **`#![forbid(unsafe_code)]` in every build.** The compiler rejects
 `unsafe` anywhere in the crate, whatever features are enabled
-([`src/lib.rs`](src/lib.rs)).
+([`src/lib.rs`](src/lib.rs)). The default `simd` feature calls
+`kyberlib-simd`, which holds the SIMD kernels' `unsafe` code behind a
+safe API; disable default features (and enable `std`) to leave it
+out.
 
 **KyberSlash-clean.** The TCHES 2025 class of timing
 side-channels (secret-dependent `/`/`%` against `KYBER_Q`) is

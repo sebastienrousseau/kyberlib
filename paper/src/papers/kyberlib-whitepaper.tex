@@ -66,7 +66,7 @@ December 2026, kyberlib \klVersion
 kyberlib is a pure-Rust implementation of ML-KEM, the module-lattice
 key-encapsulation mechanism standardised by NIST as FIPS~203, with the
 parameter sets ML-KEM-512, ML-KEM-768 and ML-KEM-1024 in one build and no
-unsafe code. We describe the mathematics it computes and the evidence
+unsafe code in its core crate. We describe the mathematics it computes and the evidence
 that it computes it correctly and without secret-dependent timing. The
 whole crate is translated to Lean~4 with Charon and Aeneas on every
 change. On that model, \klLeanTheorems{} theorems establish, by
@@ -465,7 +465,11 @@ also holds build tooling (\texttt{xtask}) and a compatibility shim
 builds as \texttt{no\_std} without an allocator (we link it into a
 Cortex-M4 binary with no global allocator), forbids unsafe code
 (\texttt{\#![forbid(unsafe\_code)]}), and builds with Rust \klMsrv{} or
-newer. Each parameter set is a type (\texttt{MlKem512}, \texttt{MlKem768},
+newer. Its default \texttt{simd} feature calls \texttt{kyberlib-simd},
+which holds the AVX2 and AVX-512 kernels (Keccak, NTT, basemul and
+sampling) behind a safe API and declines on CPUs without the features.
+Each kernel gives the scalar code's exact output; tests compare them,
+and the Lean model below is of the build without \texttt{simd}. Each parameter set is a type (\texttt{MlKem512}, \texttt{MlKem768},
 \texttt{MlKem1024}), so all three coexist in one build; the untyped API is
 ML-KEM-768. With the \texttt{kem-traits} feature the types implement the
 RustCrypto \texttt{kem} traits. The hybrid crate implements the TLS

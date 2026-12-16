@@ -249,8 +249,11 @@ the FIPS 203 §7.2 and §7.3 checks, and encapsulation always runs §7.2.
 **Implicit rejection.** `decapsulate` never panics and never branches on
 ciphertext validity; a tampered ciphertext gives `J(z‖c)`.
 
-**No `unsafe`.** The core crate is `#![forbid(unsafe_code)]` in every
-build.
+**No `unsafe` in the core.** The core crate is `#![forbid(unsafe_code)]`
+in every build. Its default `simd` feature calls `kyberlib-simd`, which
+holds the AVX2 and AVX-512 kernels behind a safe API, each tested
+against the scalar code; turn `simd` off to leave it out
+([ADR 0011](docs/adr/0011-kyberlib-simd.md)).
 
 **Constant time.** Arithmetic on secrets uses Barrett multiply-and-shift,
 never `/` or `%` against `KYBER_Q`; `scripts/kyberslash-guard.sh` fails CI

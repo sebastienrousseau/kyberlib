@@ -169,8 +169,9 @@ These overrule the general Rust style guide where they conflict.
 4. **Public types holding secrets:** `!Copy`, `ZeroizeOnDrop`, redacted
    `Debug` impl.
 5. **No `unsafe`.** The core crate is `#![forbid(unsafe_code)]` in every
-   build; SIMD comes from the libcrux backend, not hand-written
-   intrinsics ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)).
+   build. SIMD intrinsics belong in `crates/kyberlib-simd`, behind a
+   safe API, with a test against the scalar code
+   ([ADR 0011](docs/adr/0011-kyberlib-simd.md)).
 
 ## Bug reports
 
