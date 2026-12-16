@@ -3,9 +3,10 @@
 //! Every byte the RNG hands to `kyberlib` is marked *undefined*, so
 //! memcheck reports any branch or memory address that depends on it. The
 //! public outputs (encapsulation key, ciphertext, shared secrets) are
-//! marked defined again before they are compared. Run each ML-KEM
-//! parameter set through keygen, encapsulation, decapsulation and the
-//! implicit-rejection path of a tampered ciphertext.
+//! copied out and marked defined again before they are used or compared;
+//! the encapsulation key is rebuilt from its public bytes. Run each
+//! ML-KEM parameter set through keygen, encapsulation, decapsulation and
+//! the implicit-rejection path of a tampered ciphertext.
 //!
 //! Driven by `scripts/ct-valgrind.sh`, which builds this example at
 //! every optimisation level and runs it under Valgrind. Run alone,
@@ -31,10 +32,15 @@ const MAKE_MEM_DEFINED: usize = MEMCHECK_BASE + 2;
 /// `VALGRIND_DO_CLIENT_REQUEST_EXPR` in `valgrind/valgrind.h`. Outside
 /// Valgrind the four rotations sum to 128 bits and `xchg rbx, rbx`
 /// swaps a register with itself, so the sequence changes nothing.
+///
+/// `bytes` is `&mut` although the request leaves the bytes as they
+/// are: through a shared reference the compiler may assume they do not
+/// change, and read them afterwards from a copy taken before the
+/// request, whose definedness Valgrind did not change.
 #[cfg(target_arch = "x86_64")]
-fn client_request(request: usize, bytes: &[u8]) {
+fn client_request(request: usize, bytes: &mut [u8]) {
     let args: [usize; 6] =
-        [request, bytes.as_ptr() as usize, bytes.len(), 0, 0, 0];
+        [request, bytes.as_mut_ptr() as usize, bytes.len(), 0, 0, 0];
     // SAFETY: the sequence reads `args` through `rax` and writes only
     // `rdx` (declared) and the flags; `rdi` and `rbx` end unchanged.
     unsafe {
@@ -52,13 +58,13 @@ fn client_request(request: usize, bytes: &[u8]) {
 }
 
 #[cfg(not(target_arch = "x86_64"))]
-const fn client_request(_request: usize, _bytes: &[u8]) {}
+const fn client_request(_request: usize, _bytes: &mut [u8]) {}
 
-fn secret(bytes: &[u8]) {
+fn secret(bytes: &mut [u8]) {
     client_request(MAKE_MEM_UNDEFINED, bytes);
 }
 
-fn public(bytes: &[u8]) {
+fn public(bytes: &mut [u8]) {
     client_request(MAKE_MEM_DEFINED, bytes);
 }
 
@@ -96,23 +102,33 @@ impl RngCore for SecretRng {
 
 impl CryptoRng for SecretRng {}
 
+/// A public output, copied out and marked defined, as a receiver would
+/// get it off the wire.
+macro_rules! declassify {
+    ($value:expr) => {{
+        let mut bytes = *$value.as_bytes();
+        public(&mut bytes);
+        bytes
+    }};
+}
+
 macro_rules! check {
     ($kem:ty, $ct:ty) => {{
+        type Ek = <$kem as KemCore>::EncapsulationKey;
         let mut rng = SecretRng(42);
         let (dk, ek) = <$kem>::generate(&mut rng).expect("keygen");
-        public(ek.as_bytes());
+        let ek = Ek::from_bytes(declassify!(ek));
         let (ct, ss_sender) =
             ek.encapsulate(&mut rng).expect("encapsulate");
-        public(ct.as_bytes());
-        public(ss_sender.as_bytes());
-        let ss_receiver = dk.decapsulate(&ct);
-        public(ss_receiver.as_bytes());
-        assert_eq!(ss_sender.as_bytes(), ss_receiver.as_bytes());
+        let ct = <$ct>::from_bytes(declassify!(ct));
+        let ss_sender = declassify!(ss_sender);
+        let ss_receiver = declassify!(dk.decapsulate(&ct));
+        assert_eq!(ss_sender, ss_receiver);
         let mut tampered = *ct.as_bytes();
         tampered[0] ^= 1;
-        let ss_rejected = dk.decapsulate(&<$ct>::from_bytes(tampered));
-        public(ss_rejected.as_bytes());
-        assert_ne!(ss_sender.as_bytes(), ss_rejected.as_bytes());
+        let ss_rejected =
+            declassify!(dk.decapsulate(&<$ct>::from_bytes(tampered)));
+        assert_ne!(ss_sender, ss_rejected);
         println!("{} ok", <$kem>::ALGORITHM_ID);
     }};
 }
