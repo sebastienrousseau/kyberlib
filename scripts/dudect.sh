@@ -62,6 +62,14 @@ if [[ -z "$BINARY" ]]; then
 fi
 
 echo ":: harness binary: $BINARY"
+# Provenance for the report: what ran, on what, with which kernels.
+echo ":: binary sha256: $(sha256sum "$BINARY" | cut -d' ' -f1)"
+echo ":: commit: $(git rev-parse HEAD)$(git diff --quiet HEAD || echo ' (dirty tree)')"
+echo ":: rustc: $(rustc --version)"
+echo ":: cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+echo ":: cpu features: $(grep -m1 -ow -e avx2 -e avx512f -e avx512vl /proc/cpuinfo 2>/dev/null | tr '\n' ' ' || true)"
+echo ":: KYBERLIB_SIMD=${KYBERLIB_SIMD:-unset} (unset: the best kernels the CPU has)"
+echo ":: sets: benches 1-2 the legacy API (ML-KEM-768, uncached), bench 3 typed MlKem768 keys (key-cache)"
 echo ":: mode: $MODE  (T_THRESHOLD = ±$T_THRESHOLD)"
 
 # Capture run output to a temp file so we parse the same bytes we
@@ -97,8 +105,17 @@ case "$MODE" in
         ;;
 esac
 
+# dudect-bencher 0.7.0 writes each bench's samples as Left, Right
+# pairs but labels both class 0 (ctbench.rs, run_bench_with_bencher),
+# and drops the unpaired tail of the larger class. Relabel by position:
+# the first of each pair is Left (0), the second Right (1).
+if [[ -f "$LOG" ]]; then
+    awk -F, -v OFS=, 'NR == 1 { print; next } { $2 = (NR % 2 == 0) ? 0 : 1; print }' \
+        "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+fi
+
 echo
-echo ":: raw samples written to $LOG"
+echo ":: raw samples written to $LOG (class column relabelled: 0 Left, 1 Right)"
 echo
 echo ":: parsing t-statistics for threshold violations…"
 

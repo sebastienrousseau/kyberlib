@@ -56,8 +56,8 @@ use dudect_bencher::{
     BenchRng, Class, CtRunner,
 };
 use kyberlib::{
-    decapsulate, encapsulate, keypair, KYBER_CIPHERTEXT_BYTES,
-    KYBER_SECRET_KEY_BYTES,
+    decapsulate, encapsulate, keypair, KemCore, MlKem768,
+    MlKem768Ciphertext, KYBER_CIPHERTEXT_BYTES, KYBER_SECRET_KEY_BYTES,
 };
 
 /// Per-class sample count: `DUDECT_SAMPLES_PER_CLASS`, or 5k by
@@ -210,8 +210,46 @@ fn decap_real_pairs(runner: &mut CtRunner, rng: &mut BenchRng) {
     }
 }
 
+// ===================== bench 3: typed ML-KEM-768 keys, valid vs invalid
+
+/// Bench 1 on the typed API, which the other two do not reach: an
+/// `MlKem768DecapKey` with the default `key-cache` (the re-encryption
+/// uses the cached matrix) and, with `simd`, the kyberlib-simd kernels.
+fn typed_decap_valid_vs_invalid_ct(
+    runner: &mut CtRunner,
+    rng: &mut BenchRng,
+) {
+    let (dk, ek) =
+        MlKem768::generate(&mut DudectRng(rng)).expect("setup keygen");
+    let valid = *ek
+        .encapsulate(&mut DudectRng(rng))
+        .expect("setup encap")
+        .0
+        .as_bytes();
+    let mut inputs: Vec<(Class, MlKem768Ciphertext)> =
+        Vec::with_capacity(samples_per_class() * 2);
+    for _ in 0..samples_per_class() * 2 {
+        let mut ct = valid;
+        let class = if rng.random::<bool>() {
+            Class::Left
+        } else {
+            let idx = (rng.random::<u32>() as usize) % ct.len();
+            ct[idx] ^= 1u8 << (rng.random::<u32>() & 7);
+            Class::Right
+        };
+        inputs.push((class, MlKem768Ciphertext::from_bytes(ct)));
+    }
+    for (class, ct) in inputs {
+        runner.run_one(class, || dk.decapsulate(&ct));
+    }
+}
+
 // =========================================================== entry point
 
 // Reproducible seeds across CI runs. dudect-bencher's macro doesn't
 // accept a trailing comma — note the lack of one after the final entry.
-ctbench_main!(decap_valid_vs_invalid_ct, decap_real_pairs);
+ctbench_main!(
+    decap_valid_vs_invalid_ct,
+    decap_real_pairs,
+    typed_decap_valid_vs_invalid_ct
+);
