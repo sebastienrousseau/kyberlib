@@ -10,12 +10,12 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| As of | 2026-12-15 |
+| As of | 2026-12-16 |
 | Baseline | `sebastienrousseau/kyberlib` at `d8e5f2d` (`main`, 0.0.26 work merged in `#290`, not yet tagged), latest release `v0.0.25` |
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.7 (history in section 14) |
+| Plan version | 3.8 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,14 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-16 (plan 3.8)
+
+PR `#297` (`feat/v0.0.26-lean-proofs`, draft, not merged) was verified on an Apple M1 Pro, and P1.4 was added to it. On the M1 at `903fb4f`, `make ci` failed only on `scripts/ct-asm-check.sh` (F49, fixed on the branch); `make acvp` passed all 240 vectors; the tests passed with and without the `simd` feature; dudect (full, 200k per class) passed with max |t| 1.91. kyberlib-simd had no aarch64 kernels, so on the M1 kyberlib took 1.44 to 1.70 times ml-kem 0.3.8's time (F48).
+
+P1.4 adds NEON and FEAT_SHA3 kernels to kyberlib-simd, each tested against the scalar code. Criterion on the M1 (`cargo bench -p kyberlib --bench compare`, 2026-12-16): kyberlib now takes 0.81 to 0.95 of ml-kem's time for encapsulation and decapsulation and 0.92 to 1.00 for key generation (ML-KEM-512 key generation is level; kyberlib always wipes the key, ml-kem only with `zeroize`). After the kernels: `make ci` passes (976 tests); `make acvp` passes; dudect passes (max |t| 2.24, ML-KEM-768 only, the machine under other load); KyberSlash assembly scan of the darwin build: no division at opt-level 3 or s, the 4 allow-listed ones at z. Not run: the Lean extraction (no Charon or Aeneas on this machine; CI runs it on the PR), Valgrind (x86_64 only), Miri.
+
+Hygiene (2026-12-16): 0 Dependabot, code-scanning and secret-scanning alerts; 1 open issue (`#280`). `main` CI is red on the `Lean extraction` job at `d919e63` (Aeneas fails on the `Debug` impls); `#297` marks them opaque and passes, so merging it clears `main`. GHSA-h7mh-pvcw-w44r is still a draft with no CVE. kyberlib-sdk-typescript `#3` merged 2026-12-12. PQCTools `#41` is open with no comments.
 
 ### Status on 2026-12-15, evening (plan 3.7)
 
@@ -209,7 +217,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 **Strong.** Baseline per release on one recorded host (`docs/BENCHMARKS.md`: Ryzen AI 9 HX 370, one pinned core); `v0.0.25` within 1.5% of `v0.0.24` on all 8 operations (P0.12, `eb56564`); the 5% release regression gate (`make bench-compare`) now compares against `v0.0.25` (`8e27cda`); the site's 117 µs handshake is the 116.92 µs published run. Was 8: the per-release comparison had not yet been recorded twice.
 
-**Blockers.** Full dudect runs pass on the current host, but an isolated-core run with boost off is still required before `v1.0.0`.
+**Blockers.** Full dudect runs pass on the current host, but an isolated-core run with boost off is still required before `v1.0.0`. On aarch64, kyberlib was 1.44 to 1.70 times slower than ml-kem until P1.4 (F48); with P1.4 it is faster at 8 of 9 operations on an M1 Pro and level at the ninth.
 
 **Plan blind spots.** None recorded in v3.
 
@@ -310,6 +318,8 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F44 | High | Security and Supply Chain | `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python` and `kyberlib-sdk-typescript` are at 0.0.18 and pin `kyberlib` 0.0.18, which GHSA-h7mh-pvcw-w44r affects (fixed in 0.0.19); none has a GitHub release or a registry package, and the site `VERSION` is 0.0.18 | `Cargo.toml`, `pyproject.toml`, `package.json` on each `main`; `gh release view` (none); crates.io, PyPI, npm 404; site `VERSION` | Verified | P0.13 (owner decision 2026-12-12: bump to 0.0.25 and make each README true; no registry publishing yet) |
 | F45 | Medium | Product, DX and Observability | `kyberlib_mlkem768_validate_ek` in `kyberlib-c` checks only the length (it calls `MlKem768EncapKey::try_from_slice`), so it accepts an all-0xFF key whose coefficients exceed q; the ecosystem table and ADR 0010 said it validated the key | `kyberlib-c` unit test; `crates/kyberlib/src/ml_kem.rs` `try_from_slice` | Verified | Docs corrected (`713fefb`); ADR 0010 makes a real check or a rename a publishing condition |
 | F46 | Low | Security and Supply Chain | `kyberlib-hybrid` clients returned `InvalidKey` both for a bad peer ECDH share (`illegal_parameter`) and, in principle, for a `fips` key import failure (`internal_error`); AWS-LC currently reports full-length key failures as `Decapsulation`, so the overlap was latent | `src/lib.rs`, `src/secp.rs`; FIPS test run | Verified | P0.17 (`1106063`) |
+| F48 | Medium | Performance and Resources | On aarch64 kyberlib-simd had no kernels (every entry point declined), so kyberlib ran scalar code and took 1.44 to 1.70 times ml-kem 0.3.8's time on an Apple M1 Pro | `cargo bench -p kyberlib --bench compare` on the M1 at `903fb4f`, 2026-12-16 | Verified | P1.4 |
+| F49 | Low | Quality Gates in CI | `scripts/ct-asm-check.sh` ended a function body at `.cfi_endproc`, which Mach-O mostly omits, so on macOS `make ci` counted 78, 74 and 29 branches in `cmov`, `verify` and `ct_eq` (limits 4, 4 and 1); introduced in `8aa9dba` | `make ci` on the M1 at `903fb4f` | Verified | Fixed on `#297` (a body also ends at the next global label) |
 | F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
@@ -345,6 +355,7 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P1.1 28-day fuzz soak (WP-K5) | Kept | Partial | Keep nightly fuzzing green for 28 consecutive days | 2027-01-02 with zero failed nights |
 | P1.2 Third-party security audit (WP-K10) | Kept | Open | Maintainer sends RFP (`docs/audits/RFP-v1.0.md`, `#280`) and closes findings | Audit report published, findings closed |
 | P1.3 Publish satellite crates (WP-K11) | Kept | Blocked | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` after audit (D2) | Both crates live on crates.io |
+| P1.4 aarch64 kernels in kyberlib-simd | Added | Partial (on `#297`, not merged) | NEON NTT, inverse NTT, basemul, rejection sampling, eta = 2 and 3 samplers, `Compress_10` and `Compress_11`; FEAT_SHA3 Keccak on two states; each tested against the scalar code | `cargo bench -p kyberlib --bench compare` on an M1 shows every ratio at or under 1.00 (0.81 to 1.00 on 2026-12-16), and `#297` is merged |
 
 ### P2: Differentiators Backed by Research (later)
 
@@ -554,3 +565,4 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.3 to 3.5 | 2026-12-15 | On the plan page: P3 Lean 4 track (P3.1 to P3.10), D13, the evidence chain from code to security claim |
 | 3.6 | 2026-12-15 | 0.0.26 merged (`#290`): P0.5 and P0.13 Done, F35 closed; re-scored against each bar (engineering 9.0, repository 8.5); C7 to 9 by trusting bheisler for `criterion`; P3 and D13 copied in from the plan page |
 | 3.7 | 2026-12-15 | `#294`, site `#11`, cloudcdn.pro `#289` merged; PQCTools `#40` merged, `#41` open; D13 made (A); P3.10 done (failure rate recomputed in CI); P3.1 toolchain pinned with extraction script and manual workflow; P4 ecosystem and competitive-position items |
+| 3.8 | 2026-12-16 | `#297` verified on an Apple M1 Pro; F48 (aarch64 ran scalar code) and F49 (`ct-asm-check` on Mach-O); P1.4 aarch64 kernels added on `#297`: 0.81 to 1.00 of ml-kem's time on the M1 |
