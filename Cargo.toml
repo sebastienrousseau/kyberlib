@@ -16,6 +16,7 @@ members = [
     "crates/kyberlib",
     "crates/kyberlib-hybrid",
     "crates/kyberlib-pkcs8",
+    "crates/kyberlib-simd",
     "crates/kyberlib-wasm",
     "crates/xtask",
 ]

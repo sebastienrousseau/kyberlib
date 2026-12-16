@@ -1,3 +1,4 @@
+use super::sample::{gen_matrix_generic, noise_vec};
 use crate::rng::randombytes;
 use crate::{
     params::*, poly::*, polyvec::*, symmetric::*, CryptoRng,
@@ -100,7 +101,7 @@ fn unpack_ciphertext(b: &mut Polyvec, v: &mut Poly, c: &[u8]) {
 ///  - usize buflen:  length of input buffer in bytes
 ///
 /// Returns number of sampled 16-bit integers (at most len)
-fn rej_uniform(
+pub(super) fn rej_uniform(
     r: &mut [i16],
     len: usize,
     buf: &[u8],
@@ -362,63 +363,6 @@ pub(crate) fn indcpa_dec(m: &mut [u8], c: &[u8], sk: &[u8]) {
 // for matrix accesses. This sidesteps the stable-Rust `[T; K*K]`
 // restriction and avoids `alloc`.
 
-/// Generic port of [`gen_matrix`].
-///
-/// `a` is a flat slice of `P::K * P::K` polynomials laid out
-/// row-major: `a[i * P::K + j]` is the (i,j)-th entry of the matrix
-/// (or its transpose if `transposed`).
-#[allow(dead_code)]
-pub(crate) fn gen_matrix_generic<P: crate::paramsets::MlKemParams>(
-    a: &mut [Poly],
-    seed: &[u8],
-    transposed: bool,
-) {
-    debug_assert_eq!(a.len(), P::K * P::K);
-
-    let mut ctr;
-    // kyberslash-guard: safe — compile-time const expression sizes buf.
-    const GEN_MATRIX_NBLOCKS: usize =
-        (12 * KYBER_N / 8 * (1 << 12) / KYBER_Q + XOF_BLOCKBYTES)
-            / XOF_BLOCKBYTES;
-    let mut buf = [0u8; GEN_MATRIX_NBLOCKS * XOF_BLOCKBYTES + 2];
-    let mut buflen: usize;
-    let mut off: usize;
-    let mut state = XofState::new();
-
-    for i in 0..P::K {
-        for j in 0..P::K {
-            if transposed {
-                xof_absorb(&mut state, seed, i as u8, j as u8);
-            } else {
-                xof_absorb(&mut state, seed, j as u8, i as u8);
-            }
-            xof_squeezeblocks(&mut buf, GEN_MATRIX_NBLOCKS, &mut state);
-            buflen = GEN_MATRIX_NBLOCKS * XOF_BLOCKBYTES;
-            ctr = rej_uniform(
-                &mut a[i * P::K + j].coeffs,
-                KYBER_N,
-                &buf,
-                buflen,
-            );
-
-            while ctr < KYBER_N {
-                off = buflen % 3;
-                for k in 0..off {
-                    buf[k] = buf[buflen - off + k];
-                }
-                xof_squeezeblocks(&mut buf[off..], 1, &mut state);
-                buflen = off + XOF_BLOCKBYTES;
-                ctr += rej_uniform(
-                    &mut a[i * P::K + j].coeffs[ctr..],
-                    KYBER_N - ctr,
-                    &buf,
-                    buflen,
-                );
-            }
-        }
-    }
-}
-
 /// Maximum module rank across all FIPS 203 parameter sets. Used to
 /// size stack workspaces in the generic indcpa primitives below.
 const MAX_K: usize = 4;
@@ -446,11 +390,10 @@ where
 
     // Workspaces. MAX_K-sized so the array dims are concrete `usize`.
     let mut a = [Poly::new(); MAX_K * MAX_K];
-    let mut skpv = [Poly::new(); MAX_K];
     let mut pkpv = [Poly::new(); MAX_K];
-    let mut e = [Poly::new(); MAX_K];
+    // s then e, contiguous so their noise is sampled in one batch.
+    let mut se = [Poly::new(); 2 * MAX_K];
 
-    let mut nonce = 0u8;
     let mut buf = [0u8; 2 * KYBER_SYM_BYTES];
     let mut randbuf = [0u8; 2 * KYBER_SYM_BYTES];
 
@@ -472,16 +415,9 @@ where
     // Use only the first K*K entries of the matrix workspace.
     gen_matrix_generic::<P>(&mut a[..P::K * P::K], publicseed, false);
 
-    // Sample skpv, e via the generic noise sampler — drives the PRF
-    // buffer length off `P::ETA1` (3 for ML-KEM-512, 2 otherwise).
-    for i in 0..P::K {
-        poly_getnoise_eta1_generic::<P>(&mut skpv[i], noiseseed, nonce);
-        nonce += 1;
-    }
-    for i in 0..P::K {
-        poly_getnoise_eta1_generic::<P>(&mut e[i], noiseseed, nonce);
-        nonce += 1;
-    }
+    // s with nonces 0..k, e with k..2k, both CBD_η1.
+    noise_vec::<P>(&mut se[..2 * P::K], noiseseed, 0, true);
+    let (skpv, e) = se.split_at_mut(P::K);
 
     polyvec_ntt_generic::<P>(&mut skpv[..P::K]);
     polyvec_ntt_generic::<P>(&mut e[..P::K]);
@@ -589,13 +525,12 @@ pub(crate) fn indcpa_enc_generic<P: crate::paramsets::MlKemParams>(
     let mut at = [Poly::new(); MAX_K * MAX_K];
     let mut sp = [Poly::new(); MAX_K];
     let mut pkpv = [Poly::new(); MAX_K];
-    let mut ep = [Poly::new(); MAX_K];
+    // e1 then e2 (at index k), contiguous for one noise batch.
+    let mut ep = [Poly::new(); MAX_K + 1];
     let mut b = [Poly::new(); MAX_K];
 
-    let (mut v, mut k, mut epp) =
-        (Poly::new(), Poly::new(), Poly::new());
+    let (mut v, mut k) = (Poly::new(), Poly::new());
     let mut seed = [0u8; KYBER_SYM_BYTES];
-    let mut nonce = 0u8;
 
     // unpack_pk into pkpv + seed
     polyvec_frombytes_generic::<P>(&mut pkpv[..P::K], pk);
@@ -608,15 +543,10 @@ pub(crate) fn indcpa_enc_generic<P: crate::paramsets::MlKemParams>(
     // Transposed matrix
     gen_matrix_generic::<P>(&mut at[..P::K * P::K], &seed, true);
 
-    for i in 0..P::K {
-        poly_getnoise_eta1_generic::<P>(&mut sp[i], coins, nonce);
-        nonce += 1;
-    }
-    for i in 0..P::K {
-        poly_getnoise_eta2_generic::<P>(&mut ep[i], coins, nonce);
-        nonce += 1;
-    }
-    poly_getnoise_eta2_generic::<P>(&mut epp, coins, nonce);
+    // r with nonces 0..k (CBD_η1); e1 with k..2k and e2 with 2k
+    // (CBD_η2).
+    noise_vec::<P>(&mut sp[..P::K], coins, 0, true);
+    noise_vec::<P>(&mut ep[..=P::K], coins, P::K as u8, false);
 
     polyvec_ntt_generic::<P>(&mut sp[..P::K]);
 
@@ -641,7 +571,7 @@ pub(crate) fn indcpa_enc_generic<P: crate::paramsets::MlKemParams>(
     poly_invntt_tomont(&mut v);
 
     polyvec_add_generic::<P>(&mut b[..P::K], &ep[..P::K]);
-    poly_add(&mut v, &epp);
+    poly_add(&mut v, &ep[P::K]);
     poly_add(&mut v, &k);
     polyvec_reduce_generic::<P>(&mut b[..P::K]);
     poly_reduce(&mut v);

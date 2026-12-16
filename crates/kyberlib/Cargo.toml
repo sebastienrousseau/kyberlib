@@ -46,6 +46,9 @@ rand_core = { workspace = true }
 sha2      = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 zeroize   = { workspace = true }
+# First-party: the AVX2 kernels, which hold all of kyberlib's `unsafe`
+# so that this crate can keep `#![forbid(unsafe_code)]`.
+kyberlib-simd = { path = "../kyberlib-simd", version = "0.0.25", default-features = false, optional = true }
 rustcrypto-kem = { workspace = true, optional = true }
 hybrid-array   = { workspace = true, optional = true }
 
@@ -112,7 +115,7 @@ required-features = ["hazmat"]
 #
 # `std` is on by default so `cargo build` works for typical applications.
 # For embedded / `no_std` consumers set `default-features = false`.
-default = ["std"]
+default = ["std", "simd"]
 
 ### Export IND-CPA primitives (advanced — bypasses the FO transform).
 hazmat = []
@@ -122,7 +125,13 @@ hazmat = []
 # Removed from FIPS 203; retained pre-spec-migration for compatibility.
 90s          = ["dep:sha2"]
 90s-fixslice = ["90s", "dep:aes", "dep:ctr"]
-std          = ["zeroize/std"]
+std          = ["zeroize/std", "kyberlib-simd?/std"]
+# `simd` runs Keccak four states at a time with AVX2 when the CPU has it
+# (detected at run time with `std`; without `std`, only when the build
+# targets AVX2), through the kyberlib-simd crate. Output is identical;
+# turn it off (`default-features = false, features = ["std"]`) for a
+# build with no `unsafe` code anywhere in kyberlib's own crates.
+simd         = ["dep:kyberlib-simd"]
 # `benchmarking` re-exports the internal `kem::*` module for hazmat-
 # style access from `benches/api.rs`. Not for production use — the
 # public API is `keypair` / `encapsulate` / `decapsulate` and the typed

@@ -12,6 +12,16 @@ versioning and support policy.
 
 ### Added
 
+- `kyberlib-simd`, a new workspace crate that holds all of kyberlib's
+  `unsafe` code: a four-state Keccak-f[1600] for AVX2, behind a safe
+  API that declines (returns `false`) when the CPU lacks AVX2. kyberlib
+  keeps `#![forbid(unsafe_code)]`. Its new `simd` feature, on by
+  default, uses it to generate the matrix and sample noise four XOF
+  calls at a time; the output is the same bytes, which tests compare
+  against the scalar code for every parameter set. Turn `simd` off for
+  a build with no `unsafe` code in kyberlib's own crates; the Lean
+  extraction is built that way.
+
 - `scripts/failure_probability.py` (`make check-failure-rate`, run in
   `make ci` and the docs-lint job) recomputes the ML-KEM decryption failure
   rate from the parameters in `paramsets.rs` and fails unless it is at most

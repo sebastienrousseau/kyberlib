@@ -19,9 +19,8 @@
   },
   "crates/kyberlib/src/reference/indcpa.rs": {
     "gen_matrix [halstead]": 34.1,
-    "gen_matrix_generic [halstead]": 40.2,
-    "indcpa_enc_generic [halstead]": 33.7,
-    "indcpa_keypair_generic [halstead]": 40.9,
+    "indcpa_enc_generic [halstead]": 30.7,
+    "indcpa_keypair_generic [halstead]": 34.9,
     "rej_uniform [halstead]": 34.3
   },
   "crates/kyberlib/src/reference/poly.rs": {

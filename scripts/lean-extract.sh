@@ -39,10 +39,13 @@ done
 # The Kyber-90s AES-CTR is outside FIPS 203 and the proof scope.
 opaque+=(--opaque "kyberlib::reference::aes256ctr")
 
+# Without the `simd` feature: the proofs are about the scalar code, and
+# kyberlib-simd's `unsafe` kernels are outside their scope.
 cd "$root/crates/kyberlib"
 rm -f ./*.llbc
 PATH=$tools:$PATH RUSTUP_TOOLCHAIN=$CHARON_RUST_TOOLCHAIN \
-  "$tools/charon" cargo --preset=aeneas "${opaque[@]}" 2>&1 \
+  "$tools/charon" cargo --preset=aeneas "${opaque[@]}" \
+  -- --no-default-features --features std 2>&1 \
   | tee "$out/extract.log"
 llbc=$(ls ./*.llbc)
 

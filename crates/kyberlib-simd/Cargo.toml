@@ -1,0 +1,27 @@
+[package]
+name = "kyberlib-simd"
+description = "SIMD kernels (AVX2) for kyberlib: all of kyberlib's unsafe code, behind a safe API that kyberlib checks against its scalar code."
+documentation = "https://docs.rs/kyberlib-simd"
+readme = "README.md"
+categories = ["cryptography", "no-std"]
+keywords = ["ml-kem", "kyber", "simd", "avx2", "keccak"]
+
+authors.workspace      = true
+edition.workspace      = true
+homepage.workspace     = true
+license.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = ["std"]
+# Run-time AVX2 detection through the standard library. Without it,
+# AVX2 is used only when the build targets it.
+std = []
+
+[lints]
+workspace = true

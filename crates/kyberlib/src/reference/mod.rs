@@ -1,4 +1,6 @@
 pub(crate) mod aes256ctr;
+#[cfg(all(feature = "simd", not(feature = "90s")))]
+pub(crate) mod batch;
 pub(crate) mod cbd;
 pub(crate) mod compress;
 pub(crate) mod fips202;
@@ -6,6 +8,7 @@ pub(crate) mod ntt;
 pub(crate) mod poly;
 pub(crate) mod polyvec;
 pub(crate) mod reduce;
+pub(crate) mod sample;
 pub(crate) mod verify;
 
 #[cfg(not(feature = "hazmat"))]

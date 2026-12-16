@@ -1021,6 +1021,7 @@ dependencies = [
  "hybrid-array",
  "insta",
  "kem",
+ "kyberlib-simd",
  "ml-kem",
  "proptest",
  "rand 0.8.6",
@@ -1060,6 +1061,10 @@ dependencies = [
  "spki",
  "zeroize",
 ]
+
+[[package]]
+name = "kyberlib-simd"
+version = "0.0.25"
 
 [[package]]
 name = "kyberlib-wasm"
