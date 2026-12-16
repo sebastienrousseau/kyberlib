@@ -1,10 +1,10 @@
 [package]
 name = "kyberlib-simd"
-description = "SIMD kernels (AVX2) for kyberlib: all of kyberlib's unsafe code, behind a safe API that kyberlib checks against its scalar code."
+description = "SIMD kernels (AVX2, NEON) for kyberlib: all of kyberlib's unsafe code, behind a safe API that kyberlib checks against its scalar code."
 documentation = "https://docs.rs/kyberlib-simd"
 readme = "README.md"
 categories = ["cryptography", "no-std"]
-keywords = ["ml-kem", "kyber", "simd", "avx2", "keccak"]
+keywords = ["ml-kem", "kyber", "simd", "neon", "keccak"]
 
 authors.workspace      = true
 edition.workspace      = true

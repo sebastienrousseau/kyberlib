@@ -10,7 +10,7 @@
 | Crate | Purpose | Safety posture |
 | --- | --- | --- |
 | `crates/kyberlib` | Core FIPS 203 ML-KEM-512, -768, -1024 (`KemCore`, `MlKem512`, `MlKem768`, `MlKem1024`) | `#![forbid(unsafe_code)]`, `no_std` + `alloc` |
-| `crates/kyberlib-simd` | AVX2 and AVX-512 kernels (Keccak, NTT, basemul, sampling), used by `kyberlib`'s default `simd` feature | All of kyberlib's `unsafe` code, behind a safe API that declines without the CPU features ([ADR 0011](adr/0011-kyberlib-simd.md)) |
+| `crates/kyberlib-simd` | AVX2 and AVX-512 kernels on x86_64, NEON and FEAT_SHA3 kernels on aarch64 (Keccak, NTT, basemul, sampling, compression), used by `kyberlib`'s default `simd` feature | All of kyberlib's `unsafe` code, behind a safe API that declines without the CPU features ([ADR 0011](adr/0011-kyberlib-simd.md)) |
 | `crates/kyberlib-hybrid` | Hybrid classical + post-quantum KEMs (e.g. X25519MLKEM768) | Safe Rust over `kyberlib` + audited ECC crates |
 | `crates/kyberlib-pkcs8` | PKCS#8 / SubjectPublicKeyInfo DER encoding and decoding | Safe Rust, length-validated parsing |
 | `crates/kyberlib-wasm` | `wasm-bindgen` JS/TS bindings for `wasm32-unknown-unknown` | `cdylib` + `rlib` wrapper |

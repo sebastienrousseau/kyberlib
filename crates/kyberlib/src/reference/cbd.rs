@@ -92,6 +92,17 @@ pub(crate) fn cbd2_scalar(r: &mut Poly, buf: &[u8]) {
 /// Arguments:   - poly *r:    output polynomial
 ///  - const [u8] buf: input byte array
 pub(crate) fn cbd3(r: &mut Poly, buf: &[u8]) {
+    #[cfg(feature = "simd")]
+    if let Some(b) = buf.first_chunk::<{ 3 * KYBER_N / 4 }>() {
+        if kyberlib_simd::cbd3(&mut r.coeffs, b) {
+            return;
+        }
+    }
+    cbd3_scalar(r, buf);
+}
+
+/// [`cbd3`] without SIMD: the fallback, and the tests' oracle.
+pub(crate) fn cbd3_scalar(r: &mut Poly, buf: &[u8]) {
     let (mut d, mut t, mut a, mut b);
     for i in 0..(KYBER_N / 4) {
         t = load24_littleendian(&buf[3 * i..]);
@@ -207,6 +218,31 @@ mod cbd_generic_tests {
             let (mut a, mut b) = (Poly::new(), Poly::new());
             cbd2(&mut a, &buf);
             cbd2_scalar(&mut b, &buf);
+            assert_eq!(a.coeffs, b.coeffs, "trial {trial}");
+        }
+    }
+
+    /// `cbd3` (the SIMD kernel, where the CPU has one) gives the scalar
+    /// code's coefficients, on every byte value in every position.
+    #[test]
+    fn cbd3_matches_the_scalar_code() {
+        let mut x = 0x1234_5678_9abc_def0u64;
+        for trial in 0..if cfg!(miri) { 4 } else { 600 } {
+            let mut buf = [0u8; 192];
+            for (i, b) in buf.iter_mut().enumerate() {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                // The first 256 trials put every byte value everywhere.
+                *b = if trial < 256 {
+                    (trial + i) as u8
+                } else {
+                    x as u8
+                };
+            }
+            let (mut a, mut b) = (Poly::new(), Poly::new());
+            cbd3(&mut a, &buf);
+            cbd3_scalar(&mut b, &buf);
             assert_eq!(a.coeffs, b.coeffs, "trial {trial}");
         }
     }

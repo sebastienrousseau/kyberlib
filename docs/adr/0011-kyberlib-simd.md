@@ -30,6 +30,11 @@ callable safely only where the CPU has the feature.
   one state (AVX-512VL); NTT, inverse NTT and basemul (AVX2); matrix
   rejection sampling (AVX2); the eta = 2 binomial sampler (AVX2);
   `Compress_10` and `Compress_11` (AVX2, constant time).
+- On aarch64: Keccak-f[1600] on two states at once with FEAT_SHA3,
+  for the four-state batches and single states; NEON NTT, inverse NTT,
+  basemul, matrix rejection sampling, the eta = 2 and eta = 3 binomial
+  samplers and `Compress_10` and `Compress_11`. `KYBERLIB_SIMD=avx2`
+  keeps the NEON kernels and turns off the FEAT_SHA3 Keccak.
 - `KYBERLIB_SIMD=off` (or `scalar`) and `KYBERLIB_SIMD=avx2`, read
   once with `std`, cap the kernels used at run time. They only turn
   kernels off: CI runs the tests at each level on one machine, and an
@@ -56,8 +61,13 @@ callable safely only where the CPU has the feature.
   parameter set on the pinned Zen 5 core (see the CHANGELOG).
 - `Cargo.lock` gains one first-party entry; third-party dependencies
   are unchanged.
-- Follow-up: a NEON backend for AArch64, which today runs the scalar
-  code.
+- The aarch64 kernels (added after this decision, under the same
+  rules) make kyberlib faster than ml-kem 0.3.8 on an Apple M1 Pro at
+  every operation but ML-KEM-512 key generation, where the two are
+  level (ratios 0.81 to 1.00, `docs/BENCHMARKS.md`). The CT Valgrind check runs only on
+  x86_64, so the aarch64 kernels on secret data rest on their
+  construction (lane-wise arithmetic, no table lookup) and on dudect
+  runs on the M1.
 - A separate `key-cache` feature (on by default, off under `fips`)
   keeps Âᵀ and t̂ in each typed key, sampled once at key generation or
   import, as RustCrypto's `ml-kem` does with `alloc`. Encapsulation

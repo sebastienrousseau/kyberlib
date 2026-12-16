@@ -251,7 +251,7 @@ ciphertext validity; a tampered ciphertext gives `J(z‖c)`.
 
 **No `unsafe` in the core.** The core crate is `#![forbid(unsafe_code)]`
 in every build. Its default `simd` feature calls `kyberlib-simd`, which
-holds the AVX2 and AVX-512 kernels behind a safe API, each tested
+holds the AVX2, AVX-512 and aarch64 NEON kernels behind a safe API, each tested
 against the scalar code; turn `simd` off to leave it out
 ([ADR 0011](docs/adr/0011-kyberlib-simd.md)).
 

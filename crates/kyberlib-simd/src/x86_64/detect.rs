@@ -6,22 +6,8 @@
 //! it, AVX2 is used only when the build targets it, e.g. with
 //! `-C target-feature=+avx2` or `-C target-cpu=native`.
 
-/// The highest kernel level the environment allows: `KYBERLIB_SIMD=off`
-/// (or `scalar`) allows none, `avx2` allows AVX2 but not AVX-512, and
-/// anything else, or no variable, allows all. Read once. It can only
-/// turn kernels off, never on: for tests of every path on one machine
-/// (CI) and as an operational kill switch.
 #[cfg(feature = "std")]
-fn allowed() -> u8 {
-    static LEVEL: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
-    *LEVEL.get_or_init(|| {
-        match std::env::var("KYBERLIB_SIMD").as_deref() {
-            Ok("off" | "scalar") => 0,
-            Ok("avx2") => 1,
-            _ => 2,
-        }
-    })
-}
+use crate::env::allowed;
 
 /// Whether AVX2 can run here.
 #[cfg(feature = "std")]

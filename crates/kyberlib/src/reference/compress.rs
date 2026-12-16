@@ -185,11 +185,18 @@ pub(crate) fn pack_poly_d11(
 /// `r` untouched, where the CPU has no kernel.
 #[cfg(feature = "simd")]
 fn pack_simd_d10(r: &mut [u8], coeffs: &[i16; KYBER_N]) -> bool {
+    // A fixed size, so no length is divided at run time (a hardware
+    // divide at opt-level z, which the KyberSlash check rejects).
+    let Some(r) = r.first_chunk_mut::<{ 10 * KYBER_N / 8 }>() else {
+        return false;
+    };
     let Some(t) = simd_compress(coeffs, 10) else {
         return false;
     };
-    for (j, four) in t.as_chunks::<4>().0.iter().enumerate() {
-        write5(r, 5 * j, pack4_d10(*four));
+    let (outs, _) = r.as_chunks_mut::<5>();
+    let (fours, _) = t.as_chunks::<4>();
+    for j in 0..KYBER_N / 4 {
+        outs[j] = pack4_d10(fours[j]);
     }
     true
 }
@@ -198,11 +205,17 @@ fn pack_simd_d10(r: &mut [u8], coeffs: &[i16; KYBER_N]) -> bool {
 /// `r` untouched, where the CPU has no kernel.
 #[cfg(feature = "simd")]
 fn pack_simd_d11(r: &mut [u8], coeffs: &[i16; KYBER_N]) -> bool {
+    // A fixed size, as in `pack_simd_d10`.
+    let Some(r) = r.first_chunk_mut::<{ 11 * KYBER_N / 8 }>() else {
+        return false;
+    };
     let Some(t) = simd_compress(coeffs, 11) else {
         return false;
     };
-    for (j, eight) in t.as_chunks::<8>().0.iter().enumerate() {
-        write11(r, 11 * j, pack8_d11(*eight));
+    let (outs, _) = r.as_chunks_mut::<11>();
+    let (eights, _) = t.as_chunks::<8>();
+    for j in 0..KYBER_N / 8 {
+        outs[j] = pack8_d11(eights[j]);
     }
     true
 }

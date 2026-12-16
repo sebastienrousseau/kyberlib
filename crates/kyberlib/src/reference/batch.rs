@@ -30,9 +30,10 @@ type Lanes = [[u64; 4]; 25];
 /// SHAKE256 blocks for one noise polynomial: η·64 bytes, η ≤ 3.
 const NOISE_NBLOCKS_MAX: usize = 2;
 
-/// Keccak-f\[1600\] on all four states.
-fn permute4(l: &mut Lanes) {
-    if kyberlib_simd::keccak_f1600_x4(l) {
+/// Keccak-f\[1600\] on the first `live` of the four states; the others
+/// are permuted or left as they were (their output is unused).
+fn permute4(l: &mut Lanes, live: usize) {
+    if kyberlib_simd::keccak_f1600_x4_live(l, live) {
         return;
     }
     permute4_scalar(l);
@@ -78,16 +79,18 @@ fn absorb4<const N: usize>(msgs: &[[u8; N]; 4], rate: usize) -> Lanes {
     l
 }
 
-/// Squeeze `nblocks` full blocks from each of the four states.
+/// Squeeze `nblocks` full blocks from each of the four states; only the
+/// first `live` outputs are meaningful.
 fn squeeze4<const M: usize>(
     l: &mut Lanes,
     out: &mut [[u8; M]; 4],
     nblocks: usize,
     rate: usize,
+    live: usize,
 ) {
     debug_assert!(nblocks * rate <= M);
     for b in 0..nblocks {
-        permute4(l);
+        permute4(l, live);
         for (j, o) in out.iter_mut().enumerate() {
             let block = &mut o[b * rate..(b + 1) * rate];
             for (bytes, lane) in
@@ -132,7 +135,13 @@ pub(crate) fn gen_matrix<P: MlKemParams>(
         }
         let mut l = absorb4(&msgs, SHAKE128_RATE);
         let mut bufs = [[0u8; GEN_MATRIX_BUF]; 4];
-        squeeze4(&mut l, &mut bufs, GEN_MATRIX_NBLOCKS, SHAKE128_RATE);
+        squeeze4(
+            &mut l,
+            &mut bufs,
+            GEN_MATRIX_NBLOCKS,
+            SHAKE128_RATE,
+            n - first,
+        );
         for (j, buf) in bufs.iter_mut().enumerate().take(n - first) {
             let mut st = KeccakState::new();
             st.s = state(&l, j);
@@ -162,7 +171,13 @@ pub(crate) fn getnoise<P: MlKemParams>(
         }
         let mut l = absorb4(&msgs, SHAKE256_RATE);
         let mut bufs = [[0u8; NOISE_NBLOCKS_MAX * SHAKE256_RATE]; 4];
-        squeeze4(&mut l, &mut bufs, nblocks, SHAKE256_RATE);
+        squeeze4(
+            &mut l,
+            &mut bufs,
+            nblocks,
+            SHAKE256_RATE,
+            polys.len(),
+        );
         // By index: zipping with the 272-byte buffers would divide a
         // pointer difference by 272, which the KyberSlash check flags.
         for (j, p) in polys.iter_mut().enumerate() {

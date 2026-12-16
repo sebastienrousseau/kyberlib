@@ -1,6 +1,6 @@
 # Benchmarks
 
-> Last Updated: 2026-12-12
+> Last Updated: 2026-12-16
 
 Headline criterion numbers for `kyberlib`'s ML-KEM-768 surface, the
 release regression check, and how to reproduce them.
@@ -58,6 +58,36 @@ Valid and tampered decapsulation differ by 0.02 µs (0.05%), as FIPS 203
 
 0.0.25 adds the strict `try_decapsulate` path, which these benchmarks
 do not call; the ordinary paths are unchanged within noise.
+
+## Against `ml-kem` 0.3.8 on Apple M1 Pro (aarch64 kernels)
+
+`cargo bench -p kyberlib --bench compare -- --noplot` on an Apple M1
+Pro (macOS 27.2.1, `rustc 1.100.0 (0ef1bc386 2026-11-09)`), not pinned
+(macOS has no core pinning), on 2026-12-16, with the NEON and FEAT_SHA3
+kernels of `kyberlib-simd`. Both crates use their default features, so
+both keep the expanded matrix in the key. Criterion mean in
+microseconds; a ratio under 1 means kyberlib is faster. The machine
+had other load, so the absolute times are noisier than the reference
+host's; the two crates ran in the same session.
+
+| Set | Operation | kyberlib | ml-kem | Ratio |
+|---|---|---:|---:|---:|
+| ML-KEM-512 | Key generation | 6.03 | 6.03 | 1.00 |
+| ML-KEM-512 | Encapsulation | 2.78 | 3.02 | 0.92 |
+| ML-KEM-512 | Decapsulation | 4.61 | 4.87 | 0.95 |
+| ML-KEM-768 | Key generation | 9.72 | 10.11 | 0.96 |
+| ML-KEM-768 | Encapsulation | 3.21 | 3.98 | 0.81 |
+| ML-KEM-768 | Decapsulation | 5.70 | 6.65 | 0.86 |
+| ML-KEM-1024 | Key generation | 13.92 | 15.18 | 0.92 |
+| ML-KEM-1024 | Encapsulation | 3.98 | 4.93 | 0.81 |
+| ML-KEM-1024 | Decapsulation | 7.39 | 8.59 | 0.86 |
+
+Before the aarch64 kernels the same benchmark gave ratios of 1.44 to
+1.70. Key generation includes dropping the keys: kyberlib always wipes
+the decapsulation key, which ml-kem does only with its `zeroize`
+feature. The wipe of the 1,632-byte ML-KEM-512 key, one volatile store
+per byte, was about 10% of kyberlib's key generation in a `sample`
+profile on the same machine.
 
 ## Historical: `v0.0.7` on Apple M1 Pro
 

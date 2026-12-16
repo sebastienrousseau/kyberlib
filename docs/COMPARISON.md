@@ -52,7 +52,7 @@ Nothing below changes that; it describes what each crate offers.
 | **Third-party audit** | ❌ (gates v1.0; RFP ready, #280) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
 | **`no_std` (+ `alloc`)** | ✅ | ✅ | ✅ | ❌ | ❌ | partial |
 | **WebAssembly** | ✅ (`kyberlib-wasm`, ML-KEM-768) | ✅ | ✅ | ❌ | partial | ❌ |
-| **SIMD (AVX2 / NEON)** | AVX2 and AVX-512 on x86_64 (`kyberlib-simd`); no NEON yet | partial | ✅ | ✅ | C assembly | C assembly |
+| **SIMD (AVX2 / NEON)** | AVX2 and AVX-512 on x86_64, NEON and FEAT_SHA3 on aarch64 (`kyberlib-simd`) | ✅ | ✅ | ✅ | C assembly | C assembly |
 | **Constant-time evidence** | full dudect report per release, assembly check (x86_64, aarch64), Valgrind check at every opt level, KyberSlash guard | post-CVE-2026-22705 review | hax `secret_independence` | NIST-validated module | ❌ | n/a |
 | **Zeroize and `!Copy` secrets** | ✅ unconditional | ✅ feature-gated | ✅ | ✅ | partial | ❌ |
 | **RustCrypto `kem` traits** | ✅ (`kem-traits` feature) | ✅ | partial | partial | ❌ | ❌ |
@@ -91,8 +91,11 @@ On x86_64, kyberlib's default `simd` feature uses AVX2 and AVX-512
 kernels; on one pinned Zen 5 core it was faster than `ml-kem` 0.3.8 at
 every operation, with and without `ml-kem`'s matrix cache (`alloc`),
 which kyberlib's `key-cache` matches (the white paper's performance
-section has the figures). On AArch64 it runs portable code: use **`libcrux-ml-kem`** or
-**`aws-lc-rs`** there.
+section has the figures). On aarch64 it uses NEON kernels and the
+FEAT_SHA3 Keccak instructions; on an Apple M1 Pro it took 0.81 to 0.95
+of `ml-kem`'s time for encapsulation and decapsulation and 0.92 to 1.00
+for key generation (`docs/BENCHMARKS.md`). For C assembly speed, use
+**`aws-lc-rs`**.
 
 ### "I need an audited library today"
 

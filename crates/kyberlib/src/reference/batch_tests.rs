@@ -25,20 +25,33 @@ fn seed32(s: &mut u64) -> [u8; 32] {
     out
 }
 
+/// The first `live` states are permuted as the scalar code would, for
+/// every `live`; the others are permuted or left as they were.
 #[test]
 fn permute4_matches_four_scalar_permutations() {
     let mut s = 0x0123_4567_89ab_cdefu64;
-    for _ in 0..500 {
+    for trial in 0..500 {
+        let live = 1 + trial % 4;
         let mut l = [[0u64; 4]; 25];
         for lane in &mut l {
             for v in lane.iter_mut() {
                 *v = next(&mut s);
             }
         }
-        let mut expected = l;
+        let (before, mut expected) = (l, l);
         permute4_scalar(&mut expected);
-        permute4(&mut l);
-        assert_eq!(l, expected);
+        permute4(&mut l, live);
+        for j in 0..4 {
+            let got: Vec<u64> = l.iter().map(|lane| lane[j]).collect();
+            let want: Vec<u64> =
+                expected.iter().map(|lane| lane[j]).collect();
+            let kept: Vec<u64> =
+                before.iter().map(|lane| lane[j]).collect();
+            assert!(
+                got == want || (j >= live && got == kept),
+                "trial {trial}, live {live}, state {j}"
+            );
+        }
     }
 }
 
@@ -57,7 +70,7 @@ fn squeezed_states_match_the_scalar_xof() {
     }
     let mut l = absorb4(&msgs, SHAKE128_RATE);
     let mut bufs = [[0u8; GEN_MATRIX_BUF]; 4];
-    squeeze4(&mut l, &mut bufs, GEN_MATRIX_NBLOCKS, SHAKE128_RATE);
+    squeeze4(&mut l, &mut bufs, GEN_MATRIX_NBLOCKS, SHAKE128_RATE, 4);
     for (j, buf) in bufs.iter().enumerate() {
         let mut st = XofState::new();
         xof_absorb(&mut st, &seed, j as u8, 3 - j as u8);

@@ -111,6 +111,26 @@ versioning and support policy.
 - The paper generator checks the ACVP files against
   `tests/acvp/SHA256SUMS`, the NTT factorisation, the FIPS 203 decoding
   intervals, and whether the core crate changed since the benchmark run.
+- aarch64 kernels in kyberlib-simd: Keccak-f[1600] on two states at
+  once with FEAT_SHA3 (`EOR3`, `RAX1`, `XAR`, `BCAX`), used for the
+  four-state batches and for single states; and NEON kernels for the
+  NTT, inverse NTT, basemul, `Compress_10` and `Compress_11`, matrix
+  rejection sampling and the eta = 2 and eta = 3 binomial samplers
+  (constant time). Detection runs at run time with `std`
+  (`KYBERLIB_SIMD=off` caps them like the x86 kernels), from the build's
+  target features without it. kyberlib's tests compare each with the
+  scalar code. On an Apple M1 Pro, against ml-kem 0.3.8 with its
+  default features (`cargo bench -p kyberlib --bench compare`), kyberlib
+  now takes 0.81 to 0.95 of the time for encapsulation and
+  decapsulation and 0.92 to 1.00 for key generation; before, these
+  kernels did nothing on aarch64 and it took 1.44 to 1.70 times as
+  long. Against ml-kem with its `zeroize` feature on (kyberlib always
+  wipes its keys), it is faster at every operation (0.79 to 0.96, an
+  interleaved run outside the repository). `docs/BENCHMARKS.md` has
+  the table.
+- `kyberlib_simd::keccak_f1600_x4_live` permutes only the states a
+  batch uses (on aarch64, one pass of two states for a batch of one
+  or two), and `kyberlib_simd::cbd3` adds the eta = 3 sampler.
 
 ### Changed
 

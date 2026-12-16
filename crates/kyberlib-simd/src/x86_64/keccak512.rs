@@ -6,7 +6,7 @@
 //! `vpternlogq` computes chi and three-way XORs in one. Same layout and
 //! structure as the AVX2 version in `keccak.rs`.
 
-use super::keccak::RC;
+use crate::consts::RC;
 use core::arch::x86_64::{
     __m256i, _mm256_loadu_si256, _mm256_rol_epi64, _mm256_set1_epi64x,
     _mm256_setzero_si256, _mm256_storeu_si256,
