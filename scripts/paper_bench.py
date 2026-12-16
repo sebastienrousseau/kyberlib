@@ -107,6 +107,21 @@ def is_dirty() -> bool:
     return bool(out)
 
 
+# Everything the timings depend on in this repository: both crates'
+# sources, the manifests, the lock file and the harness. Each is
+# recorded by its git object id, and the paper says whether all still
+# match the commit the PDF is built from (scripts/paper_facts.py).
+SOURCES = (
+    "crates/kyberlib/src",
+    "crates/kyberlib-simd/src",
+    "crates/kyberlib/Cargo.toml",
+    "crates/kyberlib-simd/Cargo.toml",
+    "crates/kyberlib/benches/compare.rs",
+    "Cargo.toml",
+    "Cargo.lock",
+)
+
+
 def median_us(set_name: str, impl: str, op: str) -> dict:
     path = ROOT / f"target/criterion/compare_{set_name}_{impl}/{op}/new/estimates.json"
     med = json.loads(path.read_text(encoding="utf-8"))["median"]
@@ -131,7 +146,7 @@ def main(extra: list[str]) -> int:
     result = {
         "date": date.today().isoformat(),
         "commit": run("git", "rev-parse", "--short=12", "HEAD"),
-        "src_tree": run("git", "rev-parse", "HEAD:crates/kyberlib/src"),
+        "sources": {p: run("git", "rev-parse", f"HEAD:{p}") for p in SOURCES},
         "dirty": dirty,
         "cpu": cpu_model(),
         "cpu_simd": cpu_flags(),
@@ -142,7 +157,7 @@ def main(extra: list[str]) -> int:
         "profile": "bench (release, criterion median, 95% interval)",
         "kyberlib": lock_version("kyberlib"),
         "ml_kem": lock_version("ml-kem"),
-        "ml_kem_features": "no default features (no matrix cache)",
+        "ml_kem_features": "default (alloc: the key caches the matrix)",
         "us": {
             s: {i: {op: median_us(s, i, op) for op in OPS} for i in IMPLS} for s in SETS
         },

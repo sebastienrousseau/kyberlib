@@ -38,6 +38,22 @@ Q, N = 3329, 256
 CATEGORY = {"ML-KEM-512": 1, "ML-KEM-768": 3, "ML-KEM-1024": 5}
 
 
+
+def sources_unchanged(recorded: dict[str, str]) -> bool:
+    """Whether every path paper_bench.py recorded has the same git
+    object id at HEAD."""
+    for path, oid in recorded.items():
+        now = subprocess.run(
+            ["git", "rev-parse", f"HEAD:{path}"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        if now != oid:
+            return False
+    return True
+
 def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
@@ -330,19 +346,14 @@ def bench_facts() -> dict:
         )
         lines.append(f" & ratio & {ratio} \\\\ \\addlinespace")
     simd = ", ".join(data["cpu_simd"]).upper() or "none"
-    now = subprocess.run(
-        ["git", "rev-parse", "HEAD:crates/kyberlib/src"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
     same = (
-        "The core crate's source is identical at that commit and at the"
+        "Both crates' sources, the manifests, the lock file and the"
+        " benchmark harness are identical at that commit and at the"
         " commit this PDF was built from."
-        if now == data["src_tree"]
-        else "The core crate's source changed after that commit, so these"
-        " timings may not reflect the code this PDF describes."
+        if sources_unchanged(data["sources"])
+        else "The benchmarked sources (crates, manifests, lock file or"
+        " harness) changed after that commit, so these timings may not"
+        " reflect the code this PDF describes."
     )
     ci_pct = math.ceil(
         max(

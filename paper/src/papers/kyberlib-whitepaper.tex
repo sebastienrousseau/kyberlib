@@ -83,9 +83,9 @@ decryption-failure estimates under a model with independent rounding
 errors, and show that the two message bits decode on intervals that
 differ by one integer, which explains the three rates FIPS~203 states.
 We check the compiled code for the divisions KyberSlash exploits on five
-targets, and compare performance
-with RustCrypto's \texttt{ml-kem}, which was between 2.6 and 5.2 times
-faster on our machine. Every figure in
+targets, and compare performance with RustCrypto's \texttt{ml-kem}
+with its default features: on our machine kyberlib took
+\klBenchRatioMin{} to \klBenchRatioMax{} times as long. Every figure in
 this paper is generated from the repository and checked in continuous
 integration. Source: \repo.
 \end{abstract}
@@ -640,8 +640,10 @@ kyberlib pins Aeneas \texttt{\klAeneasRelease} and Lean \klLeanVersion{}.
 Every function of the crate extracts with no errors, and the resulting
 model type-checks with no \texttt{sorry}. Type-checking establishes no
 functional property by itself. The extraction runs
-\texttt{scripts/lean-extract.sh} on the core crate with its default
-features for the host target (\texttt{x86\_64} Linux in CI). It marks
+\texttt{scripts/lean-extract.sh} on the core crate built without its
+default features (\texttt{--no-default-features --features std}, so
+without \texttt{simd} and \texttt{key-cache}) for the host target
+(\texttt{x86\_64} Linux in CI). It marks
 two kinds of item opaque, so that they become declarations without
 bodies: the \texttt{Debug} formatting impls, and the AES-CTR of the
 non-standard Kyber-90s mode. A post-processing script,
@@ -819,12 +821,14 @@ Table~\ref{tab:perf} compares kyberlib with RustCrypto's \texttt{ml-kem}
 \klBenchMlKem{} \cite{mlkemrc}, measured in one criterion run by
 \texttt{make paper-bench} on the same machine and compiler. Both draw
 randomness from the same generator, \texttt{ml-kem} through an adapter
-to its trait version. \texttt{ml-kem} is built without default
-features, so it does not cache the expanded matrix. Encapsulation in
-kyberlib includes the FIPS~203 modulus check on every call. Key
-generation and encapsulation draw randomness inside the timed call;
-decapsulation is timed on an already constructed key, so key import and
-its hash check are excluded. The benches use the release profile
+to its trait version. Both are built with their default features, so
+both keep the expanded matrix $\hat{A}$ in each key (\texttt{ml-kem}'s
+\texttt{alloc}, kyberlib's \texttt{key-cache}): it is sampled once, at
+key generation or import, and encapsulation and decapsulation reuse
+it. Key generation and encapsulation draw randomness inside the timed
+call; encapsulation and decapsulation are timed on already constructed
+keys, so key import, with its matrix expansion, modulus and hash
+checks, is excluded. The benches use the release profile
 (\texttt{opt-level=3}, fat LTO, one codegen unit, no target-specific
 \texttt{RUSTFLAGS}) and criterion's defaults of 100 samples after a
 3-second warm-up. \klBenchSrcSame
