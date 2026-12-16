@@ -16,12 +16,15 @@ macro_rules! sized_wrapper_types {
         /// Public encapsulation key.
         #[derive(Clone, Copy, Eq, PartialEq)]
         #[non_exhaustive]
-        pub struct $ek(pub(crate) [u8; $pk_bytes]);
+        /// The second field is `H(ek)`, computed once.
+        pub struct $ek(pub(crate) [u8; $pk_bytes], pub(crate) [u8; 32]);
 
         impl $ek {
-            /// Construct from raw bytes.
+            /// Construct from raw bytes. Hashes the key once (`H(ek)`),
+            /// so that encapsulation need not.
             pub fn from_bytes(bytes: [u8; $pk_bytes]) -> Self {
-                Self(bytes)
+                let h = crate::backend::ek_hash(&bytes);
+                Self(bytes, h)
             }
             /// Construct from a borrowed slice, validating the length.
             ///
@@ -36,7 +39,8 @@ macro_rules! sized_wrapper_types {
                 }
                 let mut buf = [0u8; $pk_bytes];
                 buf.copy_from_slice(bytes);
-                Ok(Self(buf))
+                let h = crate::backend::ek_hash(&buf);
+                Ok(Self(buf, h))
             }
             /// Borrow as raw bytes.
             pub fn as_bytes(&self) -> &[u8; $pk_bytes] {

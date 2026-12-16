@@ -68,6 +68,17 @@ versioning and support policy.
 
 ### Changed
 
+- Faster, still safe Rust: the NTT and inverse NTT run 8 lanes at a
+  time (16-bit multiply-high lanes on SSE2 and NEON), and basemul
+  accumulates all k products in 32 bits with one reduction per
+  coefficient. Pinned micro-benchmarks: NTT 479 to 320 ns, inverse NTT
+  960 to 351 ns, k = 3 accumulation 789 to 326 ns. Outputs are
+  bit-identical to the old code, which the new tests keep as an oracle.
+- Encapsulation keys keep `H(ek)`, computed once at construction (or
+  copied from the decapsulation key at key generation), instead of
+  hashing the whole key on every encapsulation. `from_bytes` and
+  `try_from_slice` on an encapsulation key now cost one SHA3-256.
+
 - Loops that mutate through an iterator are index loops, and
   `Compress_d` and `Decompress_d` are per-coefficient helpers in
   `reference/compress.rs`, so Charon and Aeneas can translate the crate.

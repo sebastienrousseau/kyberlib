@@ -245,6 +245,26 @@ where
     P: crate::paramsets::MlKemParams,
     R: RngCore + CryptoRng,
 {
+    let mut h = [0u8; KYBER_SYM_BYTES];
+    hash_h(&mut h, pk, ek_bytes::<P>());
+    kem_enc_with_hash::<P, R>(ct, ss, pk, &h, random, seed)
+}
+
+/// [`kem_enc_generic`] with `H(ek)` supplied by the caller, which the
+/// typed encapsulation keys compute once and keep: the output is the
+/// same, without hashing the whole key on every encapsulation.
+pub(crate) fn kem_enc_with_hash<P, R>(
+    ct: &mut [u8],
+    ss: &mut [u8],
+    pk: &[u8],
+    h: &[u8; KYBER_SYM_BYTES],
+    random: &mut R,
+    seed: Option<&[u8]>,
+) -> Result<(), KyberLibError>
+where
+    P: crate::paramsets::MlKemParams,
+    R: RngCore + CryptoRng,
+{
     if !coefficients_reduced(
         &pk[..crate::polyvec::polyvec_bytes_len::<P>()],
     ) {
@@ -261,7 +281,7 @@ where
     }
 
     buf[..KYBER_SYM_BYTES].copy_from_slice(&randbuf[..KYBER_SYM_BYTES]);
-    hash_h(&mut buf[KYBER_SYM_BYTES..], pk, ek_bytes::<P>());
+    buf[KYBER_SYM_BYTES..].copy_from_slice(h);
     hash_g(&mut kr, &buf, 2 * KYBER_SYM_BYTES);
 
     indcpa_enc_generic::<P>(ct, &buf, pk, &kr[KYBER_SYM_BYTES..]);

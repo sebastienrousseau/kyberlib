@@ -68,7 +68,7 @@ use core::fmt;
 use rand_core::{CryptoRng, RngCore};
 
 use crate::backend::{
-    backend_decapsulate, backend_encapsulate, backend_keygen,
+    backend_decapsulate, backend_encapsulate, backend_keygen, ek_hash,
     keypair_from_seed,
 };
 
@@ -274,18 +274,29 @@ impl fmt::Debug for SharedSecret {
 
 crate::ct_partial_eq!(SharedSecret);
 
+/// What [`KemCore::generate`] returns.
+type KeyPair<K> = Result<
+    (
+        <K as KemCore>::DecapsulationKey,
+        <K as KemCore>::EncapsulationKey,
+    ),
+    KyberLibError,
+>;
+
 // ---------------------------------------------------------------- ML-KEM-768
 
 /// ML-KEM-768 encapsulation key (public). 1184 bytes.
 #[derive(Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
-pub struct MlKem768EncapKey([u8; KYBER_PUBLIC_KEY_BYTES]);
+/// The second field is `H(ek)`, computed once (see `ek_hash`).
+pub struct MlKem768EncapKey([u8; KYBER_PUBLIC_KEY_BYTES], [u8; 32]);
 
 impl MlKem768EncapKey {
     /// Construct from raw bytes — typically the receiving side of a
-    /// wire-format decode.
+    /// wire-format decode. Hashes the key once (`H(ek)`), so that
+    /// encapsulation need not.
     pub fn from_bytes(bytes: [u8; KYBER_PUBLIC_KEY_BYTES]) -> Self {
-        Self(bytes)
+        Self(bytes, ek_hash(&bytes))
     }
 
     /// Construct from a borrowed slice, validating the length.
@@ -300,7 +311,7 @@ impl MlKem768EncapKey {
         }
         let mut buf = [0u8; KYBER_PUBLIC_KEY_BYTES];
         buf.copy_from_slice(bytes);
-        Ok(Self(buf))
+        Ok(Self(buf, ek_hash(&buf)))
     }
 }
 
@@ -331,7 +342,7 @@ impl MlKem768EncapKey {
     ) -> Result<(MlKem768Ciphertext, SharedSecret), KyberLibError> {
         let (ct, ss) =
             backend_encapsulate::<MlKem768, R, KYBER_CIPHERTEXT_BYTES>(
-                &self.0, rng,
+                &self.0, &self.1, rng,
             )?;
         Ok((MlKem768Ciphertext(ct), SharedSecret(ss)))
     }
@@ -442,34 +453,23 @@ impl KemCore for MlKem768 {
     const ALGORITHM_ID: &'static str = "ML-KEM-768";
     const OID: &'static str = "2.16.840.1.101.3.4.4.2";
 
-    fn generate<R: RngCore + CryptoRng>(
-        rng: &mut R,
-    ) -> Result<
-        (Self::DecapsulationKey, Self::EncapsulationKey),
-        KyberLibError,
-    > {
-        let (sk, pk) = backend_keygen::<
+    fn generate<R: RngCore + CryptoRng>(rng: &mut R) -> KeyPair<Self> {
+        let (sk, pk, h) = backend_keygen::<
             MlKem768,
             R,
             KYBER_SECRET_KEY_BYTES,
             KYBER_PUBLIC_KEY_BYTES,
         >(rng)?;
-        Ok((MlKem768DecapKey(sk), MlKem768EncapKey(pk)))
+        Ok((MlKem768DecapKey(sk), MlKem768EncapKey(pk, h)))
     }
 
-    fn generate_from_seed(
-        d: &[u8; 32],
-        z: &[u8; 32],
-    ) -> Result<
-        (Self::DecapsulationKey, Self::EncapsulationKey),
-        KyberLibError,
-    > {
-        let (sk, pk) = keypair_from_seed::<
+    fn generate_from_seed(d: &[u8; 32], z: &[u8; 32]) -> KeyPair<Self> {
+        let (sk, pk, h) = keypair_from_seed::<
             MlKem768,
             KYBER_PUBLIC_KEY_BYTES,
             KYBER_SECRET_KEY_BYTES,
         >(d, z)?;
-        Ok((MlKem768DecapKey(sk), MlKem768EncapKey(pk)))
+        Ok((MlKem768DecapKey(sk), MlKem768EncapKey(pk, h)))
     }
 }
 
@@ -485,8 +485,9 @@ impl MlKem512EncapKey {
         &self,
         rng: &mut R,
     ) -> Result<(MlKem512Ciphertext, SharedSecret), KyberLibError> {
-        let (ct, ss) =
-            backend_encapsulate::<MlKem512, R, 768>(&self.0, rng)?;
+        let (ct, ss) = backend_encapsulate::<MlKem512, R, 768>(
+            &self.0, &self.1, rng,
+        )?;
         Ok((MlKem512Ciphertext(ct), SharedSecret(ss)))
     }
 }
@@ -508,25 +509,16 @@ impl KemCore for MlKem512 {
     const ALGORITHM_ID: &'static str = "ML-KEM-512";
     const OID: &'static str = "2.16.840.1.101.3.4.4.1";
 
-    fn generate<R: RngCore + CryptoRng>(
-        rng: &mut R,
-    ) -> Result<
-        (Self::DecapsulationKey, Self::EncapsulationKey),
-        KyberLibError,
-    > {
-        let (sk, pk) = backend_keygen::<MlKem512, R, 1632, 800>(rng)?;
-        Ok((MlKem512DecapKey(sk), MlKem512EncapKey(pk)))
+    fn generate<R: RngCore + CryptoRng>(rng: &mut R) -> KeyPair<Self> {
+        let (sk, pk, h) =
+            backend_keygen::<MlKem512, R, 1632, 800>(rng)?;
+        Ok((MlKem512DecapKey(sk), MlKem512EncapKey(pk, h)))
     }
 
-    fn generate_from_seed(
-        d: &[u8; 32],
-        z: &[u8; 32],
-    ) -> Result<
-        (Self::DecapsulationKey, Self::EncapsulationKey),
-        KyberLibError,
-    > {
-        let (sk, pk) = keypair_from_seed::<MlKem512, 800, 1632>(d, z)?;
-        Ok((MlKem512DecapKey(sk), MlKem512EncapKey(pk)))
+    fn generate_from_seed(d: &[u8; 32], z: &[u8; 32]) -> KeyPair<Self> {
+        let (sk, pk, h) =
+            keypair_from_seed::<MlKem512, 800, 1632>(d, z)?;
+        Ok((MlKem512DecapKey(sk), MlKem512EncapKey(pk, h)))
     }
 }
 
@@ -543,8 +535,9 @@ impl MlKem1024EncapKey {
         rng: &mut R,
     ) -> Result<(MlKem1024Ciphertext, SharedSecret), KyberLibError>
     {
-        let (ct, ss) =
-            backend_encapsulate::<MlKem1024, R, 1568>(&self.0, rng)?;
+        let (ct, ss) = backend_encapsulate::<MlKem1024, R, 1568>(
+            &self.0, &self.1, rng,
+        )?;
         Ok((MlKem1024Ciphertext(ct), SharedSecret(ss)))
     }
 }
@@ -569,26 +562,16 @@ impl KemCore for MlKem1024 {
     const ALGORITHM_ID: &'static str = "ML-KEM-1024";
     const OID: &'static str = "2.16.840.1.101.3.4.4.3";
 
-    fn generate<R: RngCore + CryptoRng>(
-        rng: &mut R,
-    ) -> Result<
-        (Self::DecapsulationKey, Self::EncapsulationKey),
-        KyberLibError,
-    > {
-        let (sk, pk) = backend_keygen::<MlKem1024, R, 3168, 1568>(rng)?;
-        Ok((MlKem1024DecapKey(sk), MlKem1024EncapKey(pk)))
+    fn generate<R: RngCore + CryptoRng>(rng: &mut R) -> KeyPair<Self> {
+        let (sk, pk, h) =
+            backend_keygen::<MlKem1024, R, 3168, 1568>(rng)?;
+        Ok((MlKem1024DecapKey(sk), MlKem1024EncapKey(pk, h)))
     }
 
-    fn generate_from_seed(
-        d: &[u8; 32],
-        z: &[u8; 32],
-    ) -> Result<
-        (Self::DecapsulationKey, Self::EncapsulationKey),
-        KyberLibError,
-    > {
-        let (sk, pk) =
+    fn generate_from_seed(d: &[u8; 32], z: &[u8; 32]) -> KeyPair<Self> {
+        let (sk, pk, h) =
             keypair_from_seed::<MlKem1024, 1568, 3168>(d, z)?;
-        Ok((MlKem1024DecapKey(sk), MlKem1024EncapKey(pk)))
+        Ok((MlKem1024DecapKey(sk), MlKem1024EncapKey(pk, h)))
     }
 }
 

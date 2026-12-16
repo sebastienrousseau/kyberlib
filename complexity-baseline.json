@@ -6,7 +6,7 @@
     "all_three_full_kem_pipelines_in_one_build": 117
   },
   "crates/kyberlib/src/ml_kem.rs": {
-    "__file__": 597
+    "__file__": 580
   },
   "crates/kyberlib/src/paramsets.rs": {
     "__file__": 558
@@ -25,11 +25,10 @@
     "indcpa_keypair_generic": 82
   },
   "crates/kyberlib/src/reference/poly.rs": {
-    "__file__": 599,
-    "poly_compress": 64
+    "__file__": 557
   },
   "crates/kyberlib/src/reference/polyvec.rs": {
-    "__file__": 727
+    "__file__": 719
   },
   "crates/kyberlib/tests/test_acvp.rs": {
     "__file__": 634,
