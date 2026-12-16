@@ -1,3 +1,6 @@
+#![allow(clippy::needless_range_loop)]
+
+use crate::params::KYBER_Q;
 use crate::reduce::*;
 
 // Code to generate zetas used in the number-theoretic transform:
@@ -51,16 +54,99 @@ pub(crate) const ZETAS: [i16; 128] = [
     -308, 996, 991, 958, -1460, 1522, 1628,
 ];
 
+/// High half of the 32-bit product, `(a * b) >> 16`. Written this way,
+/// compilers map lanes of it to a 16-bit multiply-high SIMD instruction
+/// (`pmulhw` on x86_64, `sqdmulh`-based on AArch64).
+#[inline]
+fn mulhi(a: i16, b: i16) -> i16 {
+    ((a as i32 * b as i32) >> 16) as i16
+}
+
 /// Name:  fqmul
 ///
-/// Description: Multiplication followed by Montgomery reduction
-///
-/// Arguments:   - i16 a: first factor
-///  - i16 b: second factor
+/// Description: Multiplication followed by Montgomery reduction,
+///  `montgomery_reduce(a * b)`, computed as two high halves:
+///  with `u = a * b * q^-1 mod 2^16`, the low halves of `a * b` and
+///  `u * q` are equal, so `(a * b - u * q) >> 16` is
+///  `mulhi(a, b) - mulhi(u, q)` exactly.
 ///
 /// Returns 16-bit integer congruent to a*b*R^{-1} mod q
+#[inline]
 pub(crate) fn fqmul(a: i16, b: i16) -> i16 {
-    montgomery_reduce(a as i32 * b as i32)
+    let u = a.wrapping_mul(b).wrapping_mul(QINV16);
+    mulhi(a, b).wrapping_sub(mulhi(u, KYBER_Q as i16))
+}
+
+/// `q^-1 mod 2^16` as a signed 16-bit value (62209 - 65536).
+const QINV16: i16 = -3327;
+
+/// Forward butterflies on 8 lanes held in local arrays, which the
+/// compiler keeps in one vector register: `(a, b) <- (a + zeta*b,
+/// a - zeta*b)`, the product Montgomery-reduced.
+#[inline]
+fn ntt_lanes(a: &mut [i16; 8], b: &mut [i16; 8], zeta: i16) {
+    for i in 0..8 {
+        let t = fqmul(zeta, b[i]);
+        b[i] = a[i] - t;
+        a[i] += t;
+    }
+}
+
+/// [`ntt_lanes`] on `r[lo..lo + 8]` against `r[hi..hi + 8]`. The bounds
+/// are tested in a form that cannot overflow, so the compiler drops the
+/// per-lane index checks. `lo` and `hi` are public.
+#[inline]
+fn ntt_butterfly8(r: &mut [i16; 256], lo: usize, hi: usize, zeta: i16) {
+    if lo > 248 || hi > 248 {
+        return;
+    }
+    let mut a = [0i16; 8];
+    let mut b = [0i16; 8];
+    a.copy_from_slice(&r[lo..lo + 8]);
+    b.copy_from_slice(&r[hi..hi + 8]);
+    ntt_lanes(&mut a, &mut b, zeta);
+    r[lo..lo + 8].copy_from_slice(&a);
+    r[hi..hi + 8].copy_from_slice(&b);
+}
+
+/// One forward butterfly on `r[lo]` and `r[hi]`.
+#[inline]
+fn ntt_butterfly1(r: &mut [i16; 256], lo: usize, hi: usize, zeta: i16) {
+    if lo > 255 || hi > 255 {
+        return;
+    }
+    let t = fqmul(zeta, r[hi]);
+    r[hi] = r[lo] - t;
+    r[lo] += t;
+}
+
+/// The butterflies of one block, `r[start..start + 2*len]`, with one
+/// zeta: 8 lanes at a time when `len` allows it.
+fn ntt_block(r: &mut [i16; 256], start: usize, len: usize, zeta: i16) {
+    let mut j = 0;
+    if len >= 8 {
+        while j < len {
+            ntt_butterfly8(r, start + j, start + len + j, zeta);
+            j += 8;
+        }
+    } else {
+        while j < len {
+            ntt_butterfly1(r, start + j, start + len + j, zeta);
+            j += 1;
+        }
+    }
+}
+
+/// One layer of the forward NTT with butterfly distance `len`, using
+/// `ZETAS[k0..]`.
+fn ntt_layer(r: &mut [i16; 256], len: usize, k0: usize) {
+    let mut k = k0;
+    let mut start = 0;
+    while start < 256 {
+        ntt_block(r, start, len, ZETAS[k]);
+        k += 1;
+        start += 2 * len;
+    }
 }
 
 /// Name:  ntt
@@ -69,79 +155,174 @@ pub(crate) fn fqmul(a: i16, b: i16) -> i16 {
 ///  input is in standard order, output is in bitreversed order
 ///
 /// Arguments:   - i16 r[256]: input/output vector of elements of Zq
-pub(crate) fn ntt(r: &mut [i16]) {
-    let mut j;
-    let mut k = 1usize;
-    let mut len = 128;
-    let (mut t, mut zeta);
+pub(crate) fn ntt(r: &mut [i16; 256]) {
+    ntt_layer(r, 128, 1);
+    ntt_layer(r, 64, 2);
+    ntt_layer(r, 32, 4);
+    ntt_layer(r, 16, 8);
+    ntt_layer(r, 8, 16);
+    ntt_layer(r, 4, 32);
+    ntt_layer(r, 2, 64);
+}
 
-    while len >= 2 {
-        let mut start = 0;
-        while start < 256 {
-            zeta = ZETAS[k];
-            k += 1;
-            j = start;
-            while j < (start + len) {
-                t = fqmul(zeta, r[j + len]);
-                r[j + len] = r[j] - t;
-                r[j] += t;
-                j += 1;
-            }
-            start = j + len;
-        }
-        len >>= 1;
+/// Inverse butterflies on 8 lanes: `(a, b) <- (a + b, zeta*(b - a))`,
+/// the sum Barrett-reduced and the product Montgomery-reduced.
+#[inline]
+fn invntt_lanes(a: &mut [i16; 8], b: &mut [i16; 8], zeta: i16) {
+    for i in 0..8 {
+        let t = a[i];
+        a[i] = barrett_reduce(t + b[i]);
+        b[i] = fqmul(zeta, b[i] - t);
     }
 }
 
-/// Name:  invntt
+/// [`invntt_lanes`] on `r[lo..lo + 8]` against `r[hi..hi + 8]`; see
+/// [`ntt_butterfly8`].
+#[inline]
+fn invntt_butterfly8(
+    r: &mut [i16; 256],
+    lo: usize,
+    hi: usize,
+    zeta: i16,
+) {
+    if lo > 248 || hi > 248 {
+        return;
+    }
+    let mut a = [0i16; 8];
+    let mut b = [0i16; 8];
+    a.copy_from_slice(&r[lo..lo + 8]);
+    b.copy_from_slice(&r[hi..hi + 8]);
+    invntt_lanes(&mut a, &mut b, zeta);
+    r[lo..lo + 8].copy_from_slice(&a);
+    r[hi..hi + 8].copy_from_slice(&b);
+}
+
+/// One inverse butterfly on `r[lo]` and `r[hi]`.
+#[inline]
+fn invntt_butterfly1(
+    r: &mut [i16; 256],
+    lo: usize,
+    hi: usize,
+    zeta: i16,
+) {
+    if lo > 255 || hi > 255 {
+        return;
+    }
+    let t = r[lo];
+    r[lo] = barrett_reduce(t + r[hi]);
+    r[hi] = fqmul(zeta, r[hi] - t);
+}
+
+/// The inverse butterflies of one block; see [`ntt_block`].
+fn invntt_block(
+    r: &mut [i16; 256],
+    start: usize,
+    len: usize,
+    zeta: i16,
+) {
+    let mut j = 0;
+    if len >= 8 {
+        while j < len {
+            invntt_butterfly8(r, start + j, start + len + j, zeta);
+            j += 8;
+        }
+    } else {
+        while j < len {
+            invntt_butterfly1(r, start + j, start + len + j, zeta);
+            j += 1;
+        }
+    }
+}
+
+/// One layer of the inverse NTT with butterfly distance `len`, using
+/// `ZETAS[..=k0]` downwards.
+fn invntt_layer(r: &mut [i16; 256], len: usize, k0: usize) {
+    let mut k = k0;
+    let mut start = 0;
+    while start < 256 {
+        invntt_block(r, start, len, ZETAS[k]);
+        k -= 1;
+        start += 2 * len;
+    }
+}
+
+/// Name:  invntt_tomont
 ///
-/// Description: Inplace inverse number-theoretic transform in Rq
-///  input is in bitreversed order, output is in standard order
+/// Description: Inplace inverse number-theoretic transform in Rq and
+///  multiplication by Montgomery factor 2^16.
+///  Input is in bitreversed order, output is in standard order
 ///
 /// Arguments:   - i16 r[256]: input/output vector of elements of Zq
-pub(crate) fn invntt(r: &mut [i16]) {
-    let mut j;
-    let mut k = 127usize;
-    let mut len = 2;
-    let (mut t, mut zeta);
+pub(crate) fn invntt(r: &mut [i16; 256]) {
     const F: i16 = 1441; // mont^2/128
-    while len <= 128 {
-        let mut start = 0;
-        while start < 256 {
-            zeta = ZETAS[k];
-            k -= 1;
-            j = start;
-            while j < (start + len) {
-                t = r[j];
-                r[j] = barrett_reduce(t + r[j + len]);
-                r[j + len] -= t;
-                r[j + len] = fqmul(zeta, r[j + len]);
-                j += 1
-            }
-            start = j + len;
-        }
-        len <<= 1;
-    }
-    #[allow(clippy::needless_range_loop)]
+    invntt_layer(r, 2, 127);
+    invntt_layer(r, 4, 63);
+    invntt_layer(r, 8, 31);
+    invntt_layer(r, 16, 15);
+    invntt_layer(r, 32, 7);
+    invntt_layer(r, 64, 3);
+    invntt_layer(r, 128, 1);
     for j in 0..256 {
         r[j] = fqmul(r[j], F);
     }
 }
 
-/// Name:  basemul
-///
-/// Description: Multiplication of polynomials in Zq[X]/((X^2-zeta))
-///  used for multiplication of elements in Rq in NTT domain
-///
-/// Arguments:   - i16 r[2]: the output polynomial
-///  - const i16 a[2]: the first factor
-///  - const i16 b[2]: the second factor
-///  - i16 zeta: integer defining the reduction polynomial
-pub(crate) fn basemul(r: &mut [i16], a: &[i16], b: &[i16], zeta: i16) {
-    r[0] = fqmul(a[1], b[1]);
-    r[0] = fqmul(r[0], zeta);
-    r[0] += fqmul(a[0], b[0]);
+/// The zeta of each coefficient pair in the NTT domain: pair `2i` uses
+/// `ZETAS[64 + i]` and pair `2i + 1` its negation.
+pub(crate) const PAIR_ZETAS: [i16; 128] = [
+    -1103, 1103, 430, -430, 555, -555, 843, -843, -1251, 1251, 871,
+    -871, 1550, -1550, 105, -105, 422, -422, 587, -587, 177, -177,
+    -235, 235, -291, 291, -460, 460, 1574, -1574, 1653, -1653, -246,
+    246, 778, -778, 1159, -1159, -147, 147, -777, 777, 1483, -1483,
+    -602, 602, 1119, -1119, -1590, 1590, 644, -644, -872, 872, 349,
+    -349, 418, -418, 329, -329, -156, 156, -75, 75, 817, -817, 1097,
+    -1097, 603, -603, 610, -610, 1322, -1322, -1285, 1285, -1465, 1465,
+    384, -384, -1215, 1215, -136, 136, 1218, -1218, -1335, 1335, -874,
+    874, 220, -220, -1187, 1187, -1659, 1659, -1185, 1185, -1530, 1530,
+    -1278, 1278, 794, -794, -1510, 1510, -854, 854, -870, 870, 478,
+    -478, -108, 108, -308, 308, 996, -996, 991, -991, 958, -958, -1460,
+    1460, 1522, -1522, 1628, -1628,
+];
 
-    r[1] = fqmul(a[0], b[1]);
-    r[1] += fqmul(a[1], b[0]);
+/// Name:  basemul_acc_term
+///
+/// Description: Adds one product `a * b` of two polynomials in the NTT
+///  domain to the 32-bit accumulator `acc`, one pair of coefficients
+///  per degree-one factor mod `X^2 - zeta`:
+///  `acc0 += a0*b0 + a1*(b1*zeta)`, `acc1 += a0*b1 + a1*b0`.
+///  [`basemul_acc_finish`] then reduces once. The result is the value
+///  of Montgomery-reducing every product, adding, then Barrett-reducing:
+///  the same value mod q, and the centred representative is unique.
+///
+/// Bounds: coefficients of `a` and `b` are at most 4095 in absolute
+///  value (12-bit decoded keys) and `b1*zeta` is below q, so one term is
+///  below 4095*(4095 + 3328) < 2^25 and four terms below 2^27, far from
+///  `i32` overflow.
+pub(crate) fn basemul_acc_term(
+    acc: &mut [i32; 256],
+    a: &[i16; 256],
+    b: &[i16; 256],
+) {
+    for p in 0..128 {
+        let (a0, a1) = (a[2 * p] as i32, a[2 * p + 1] as i32);
+        let (b0, b1) = (b[2 * p] as i32, b[2 * p + 1]);
+        let b1z = fqmul(b1, PAIR_ZETAS[p]) as i32;
+        acc[2 * p] += a0 * b0 + a1 * b1z;
+        acc[2 * p + 1] += a0 * b1 as i32 + a1 * b0;
+    }
 }
+
+/// Name:  basemul_acc_finish
+///
+/// Description: Reduces the accumulator of [`basemul_acc_term`] to the
+///  centred representative: one Montgomery and one Barrett reduction
+///  per coefficient.
+pub(crate) fn basemul_acc_finish(r: &mut [i16; 256], acc: &[i32; 256]) {
+    for j in 0..256 {
+        r[j] = barrett_reduce(montgomery_reduce(acc[j]));
+    }
+}
+
+#[cfg(test)]
+#[path = "ntt_tests.rs"]
+mod tests;

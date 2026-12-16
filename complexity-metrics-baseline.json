@@ -24,14 +24,11 @@
     "indcpa_keypair_generic [halstead]": 40.9,
     "rej_uniform [halstead]": 34.3
   },
-  "crates/kyberlib/src/reference/ntt.rs": {
-    "invntt [halstead]": 30.9
-  },
   "crates/kyberlib/src/reference/poly.rs": {
-    "poly_compress [halstead]": 60.5,
-    "poly_compress_generic [halstead]": 66.0,
-    "poly_decompress [halstead]": 45.2,
-    "poly_decompress_generic [halstead]": 49.8
+    "poly_compress [halstead]": 52.8,
+    "poly_compress_generic [halstead]": 58.1,
+    "poly_decompress [halstead]": 43.5,
+    "poly_decompress_generic [halstead]": 47.9
   },
   "crates/kyberlib/tests/test_acvp.rs": {
     "acvp_ml_kem_decap [cyclomatic]": 13.0,

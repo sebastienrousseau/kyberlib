@@ -218,29 +218,23 @@ pub(crate) fn poly_invntt_tomont(r: &mut Poly) {
     invntt(&mut r.coeffs);
 }
 
-/// Name:  poly_basemul
+/// Name:  poly_basemul_acc
 ///
-/// Description: Multiplication of two polynomials in NTT domain
+/// Description: `r = sum_i a[i] * b[i]` in the NTT domain over the
+///  first `min(a.len(), b.len())` terms, reduced to the centred
+///  representative (see [`basemul_acc_term`]).
 ///
 /// Arguments:   - poly *r:   output polynomial
-///  - const poly *a: first input polynomial
-///  - const poly *b: second input polynomial
-pub(crate) fn poly_basemul(r: &mut Poly, a: &Poly, b: &Poly) {
-    #[allow(clippy::needless_range_loop)]
-    for i in 0..(KYBER_N / 4) {
-        basemul(
-            &mut r.coeffs[4 * i..],
-            &a.coeffs[4 * i..],
-            &b.coeffs[4 * i..],
-            ZETAS[64 + i],
-        );
-        basemul(
-            &mut r.coeffs[4 * i + 2..],
-            &a.coeffs[4 * i + 2..],
-            &b.coeffs[4 * i + 2..],
-            -(ZETAS[64 + i]),
-        );
+///  - const poly *a: first factors
+///  - const poly *b: second factors
+pub(crate) fn poly_basemul_acc(r: &mut Poly, a: &[Poly], b: &[Poly]) {
+    let mut acc = [0i32; KYBER_N];
+    let mut i = 0;
+    while i < a.len() && i < b.len() {
+        basemul_acc_term(&mut acc, &a[i].coeffs, &b[i].coeffs);
+        i += 1;
     }
+    basemul_acc_finish(&mut r.coeffs, &acc);
 }
 
 /// Name:  poly_tomont

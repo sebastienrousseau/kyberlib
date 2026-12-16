@@ -226,13 +226,7 @@ pub(crate) fn polyvec_basemul_acc_montgomery_generic<
 ) {
     debug_assert_eq!(a.len(), P::K);
     debug_assert_eq!(b.len(), P::K);
-    let mut t = Poly::new();
-    poly_basemul(r, &a[0], &b[0]);
-    for i in 1..P::K {
-        poly_basemul(&mut t, &a[i], &b[i]);
-        poly_add(r, &t);
-    }
-    poly_reduce(r);
+    poly_basemul_acc(r, &a[..P::K], &b[..P::K]);
 }
 
 /// Generic port of [`polyvec_reduce`].
@@ -348,13 +342,11 @@ pub(crate) fn polyvec_basemul_acc_montgomery(
     a: &Polyvec,
     b: &Polyvec,
 ) {
-    let mut t = Poly::new();
-    poly_basemul(r, &a.vec[0], &b.vec[0]);
-    for i in 1..KYBER_SECURITY_PARAMETER {
-        poly_basemul(&mut t, &a.vec[i], &b.vec[i]);
-        poly_add(r, &t);
-    }
-    poly_reduce(r);
+    poly_basemul_acc(
+        r,
+        &a.vec[..KYBER_SECURITY_PARAMETER],
+        &b.vec[..KYBER_SECURITY_PARAMETER],
+    );
 }
 
 /// Name:  polyvec_reduce
