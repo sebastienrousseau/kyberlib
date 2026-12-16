@@ -17,7 +17,7 @@ ML-KEM-1024 & $-175.196$ & $-175.196$ & $-174.961$ & $-175.074$ & $-174.761$ & $
 \newcommand{\klCrateRows}{\texttt{kyberlib} & crates.io & A robust, audit-friendly Rust implementation of FIPS 203 ML-KEM (the standardised CRYSTALS-Kyber post-quantum KEM). \\
 \texttt{kyberlib-hybrid} & not yet published & Hybrid post-quantum key exchange over kyberlib: the X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024 TLS groups and the X-Wing KEM. \\
 \texttt{kyberlib-pkcs8} & not yet published & PKCS\#8, SubjectPublicKeyInfo and PEM encoding for kyberlib ML-KEM keys (RFC 9935). \\
-\texttt{kyberlib-simd} & crates.io & SIMD kernels (AVX2) for kyberlib: all of kyberlib's unsafe code, behind a safe API that kyberlib checks against its scalar code. \\
+\texttt{kyberlib-simd} & crates.io & SIMD kernels (AVX2, NEON) for kyberlib: all of kyberlib's unsafe code, behind a safe API that kyberlib checks against its scalar code. \\
 \texttt{kyberlib-wasm} & crates.io & WebAssembly bindings for kyberlib -- FIPS 203 ML-KEM (CRYSTALS-Kyber) in the browser via wasm-bindgen. \\}
 \newcommand{\klZetaOrder}{256}
 \newcommand{\klZetaCount}{128}
@@ -63,7 +63,7 @@ ML-KEM-1024 & \texttt{kyberlib} & 9.1 & 2.7 & 6.4 \\
 \newcommand{\klBenchOs}{Linux 7.3.8-1-cachyos}
 \newcommand{\klBenchDate}{2026-12-16}
 \newcommand{\klBenchCommit}{0a42f3c4ccac}
-\newcommand{\klBenchSrcSame}{Both crates' sources, the manifests, the lock file and the benchmark harness are identical at that commit and at the commit this PDF was built from.}
+\newcommand{\klBenchSrcSame}{The benchmarked sources (crates, manifests, lock file or harness) changed after that commit, so these timings may not reflect the code this PDF describes.}
 \newcommand{\klBenchCiPct}{1}
 \newcommand{\klBenchRatioMin}{0.7}
 \newcommand{\klBenchRatioMax}{0.9}
