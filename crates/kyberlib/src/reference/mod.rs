@@ -8,6 +8,7 @@ pub(crate) mod ntt;
 pub(crate) mod permute;
 pub(crate) mod poly;
 pub(crate) mod polyvec;
+pub(crate) mod prepared;
 pub(crate) mod reduce;
 pub(crate) mod sample;
 pub(crate) mod verify;

@@ -157,7 +157,8 @@ pub fn rej_uniform(
 ) -> Option<(usize, usize)> {
     #[cfg(target_arch = "x86_64")]
     {
-        if x86_64::detect::avx2() {
+        // A count past the end leaves nothing to append.
+        if ctr <= 256 && x86_64::detect::avx2() {
             // SAFETY: `avx2()` returned true.
             return Some(unsafe {
                 x86_64::rej::rej_uniform(out, ctr, buf)
@@ -182,5 +183,27 @@ pub fn cbd2(r: &mut [i16; 256], buf: &[u8; 128]) -> bool {
         }
     }
     let _ = (r, buf);
+    false
+}
+
+/// FIPS 203 `Compress_d` for d = 10 or 11, as kyberlib's scalar
+/// `compress_coeff` computes it for every i16: `out[i]` from
+/// `coeffs[i]`. Constant time (the re-encryption in decapsulation
+/// compresses secret-derived values). Returns `false`, leaving `out` as
+/// it was, for another `d` or when no SIMD kernel can run.
+pub fn compress(
+    coeffs: &[i16; 256],
+    d: u32,
+    out: &mut [u16; 256],
+) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if (d == 10 || d == 11) && x86_64::detect::avx2() {
+            // SAFETY: `avx2()` returned true.
+            unsafe { x86_64::compress::compress(coeffs, d, out) };
+            return true;
+        }
+    }
+    let _ = (coeffs, d, out);
     false
 }

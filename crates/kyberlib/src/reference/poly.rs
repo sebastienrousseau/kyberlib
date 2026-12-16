@@ -124,13 +124,10 @@ pub(crate) fn poly_decompress(r: &mut Poly, a: &[u8]) {
     }
 }
 
-/// Name:  poly_tobytes
-///
-/// Description: Serialization of a polynomial
-///
-/// Arguments:   - [u8] r: output byte array (needs space for KYBER_POLY_BYTES bytes)
-///  - const poly *a:  input polynomial
+/// Serializes `a` to `r[..KYBER_POLY_BYTES]` (`ByteEncode_12`), each
+/// coefficient mapped to `0..q` first. One length check, up front.
 pub(crate) fn poly_tobytes(r: &mut [u8], a: Poly) {
+    let r = &mut r[..KYBER_POLY_BYTES];
     let (mut t0, mut t1);
     #[allow(clippy::needless_range_loop)]
     for i in 0..(KYBER_N / 2) {
@@ -145,14 +142,10 @@ pub(crate) fn poly_tobytes(r: &mut [u8], a: Poly) {
     }
 }
 
-/// Name:  poly_frombytes
-///
-/// Description: De-serialization of a polynomial;
-///  inverse of poly_tobytes
-///
-/// Arguments:   - poly *r:  output polynomial
-///  - const [u8] a: input byte array (of KYBER_POLY_BYTES bytes)
+/// Deserializes `a[..KYBER_POLY_BYTES]` into `r`; inverse of
+/// [`poly_tobytes`].
 pub(crate) fn poly_frombytes(r: &mut Poly, a: &[u8]) {
+    let a = &a[..KYBER_POLY_BYTES];
     for i in 0..(KYBER_N / 2) {
         r.coeffs[2 * i] = ((a[3 * i]) as u16
             | ((a[3 * i + 1] as u16) << 8) & 0xFFF)

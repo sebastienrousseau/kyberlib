@@ -172,10 +172,13 @@ pub fn decrypt_message(ss: &mut [u8], ct: &[u8], sk: &[u8]) {
 // =============================================================================
 
 use crate::indcpa::{
-    indcpa_dec_generic, indcpa_enc_generic, indcpa_keypair_generic,
+    indcpa_dec_generic, indcpa_enc_generic, indcpa_enc_prepared,
+    indcpa_keypair_generic,
 };
 use crate::poly::poly_compressed_len;
+use crate::poly::Poly;
 use crate::polyvec::polyvec_compressed_len;
+use crate::reference::prepared::View;
 
 /// Public encapsulation-key byte length: `polyvec_bytes_len + 32`.
 #[allow(dead_code)]
@@ -212,13 +215,29 @@ where
     P: crate::paramsets::MlKemParams,
     R: RngCore + CryptoRng,
 {
+    kem_keypair_with::<P, R>(pk, sk, random, seed, &mut [])
+}
+
+/// [`kem_keypair_generic`] that also writes Âᵀ to `at_out` when it has
+/// room for it, for a key cache (`prepared.rs`).
+pub(crate) fn kem_keypair_with<P, R>(
+    pk: &mut [u8],
+    sk: &mut [u8],
+    random: &mut R,
+    seed: Option<(&[u8], &[u8])>,
+    at_out: &mut [Poly],
+) -> Result<(), KyberLibError>
+where
+    P: crate::paramsets::MlKemParams,
+    R: RngCore + CryptoRng,
+{
     let indcpa_pk_bytes = ek_bytes::<P>();
     let indcpa_sk_bytes = P::K * KYBER_POLY_BYTES;
     let pk_start = dk_bytes::<P>() - 2 * KYBER_SYM_BYTES;
     let sk_start = dk_bytes::<P>() - KYBER_SYM_BYTES;
     let pk_end = indcpa_sk_bytes + indcpa_pk_bytes;
 
-    indcpa_keypair_generic::<P, R>(pk, sk, seed, random)?;
+    indcpa_keypair_generic::<P, R>(pk, sk, seed, random, at_out)?;
 
     sk[indcpa_sk_bytes..pk_end].copy_from_slice(&pk[..indcpa_pk_bytes]);
     hash_h(&mut sk[pk_start..sk_start], pk, indcpa_pk_bytes);
@@ -247,17 +266,19 @@ where
 {
     let mut h = [0u8; KYBER_SYM_BYTES];
     hash_h(&mut h, pk, ek_bytes::<P>());
-    kem_enc_with_hash::<P, R>(ct, ss, pk, &h, random, seed)
+    kem_enc_with_hash::<P, R>(ct, ss, pk, &h, None, random, seed)
 }
 
-/// [`kem_enc_generic`] with `H(ek)` supplied by the caller, which the
-/// typed encapsulation keys compute once and keep: the output is the
-/// same, without hashing the whole key on every encapsulation.
+/// [`kem_enc_generic`] with `H(ek)` supplied by the caller, and the
+/// key's expanded Âᵀ and t̂ when it keeps them (`prepared.rs`): the
+/// typed encapsulation keys compute both once, and the output is the
+/// same.
 pub(crate) fn kem_enc_with_hash<P, R>(
     ct: &mut [u8],
     ss: &mut [u8],
     pk: &[u8],
     h: &[u8; KYBER_SYM_BYTES],
+    view: Option<View<'_>>,
     random: &mut R,
     seed: Option<&[u8]>,
 ) -> Result<(), KyberLibError>
@@ -265,9 +286,13 @@ where
     P: crate::paramsets::MlKemParams,
     R: RngCore + CryptoRng,
 {
-    if !coefficients_reduced(
-        &pk[..crate::polyvec::polyvec_bytes_len::<P>()],
-    ) {
+    let reduced = match &view {
+        Some(v) => v.reduced,
+        None => coefficients_reduced(
+            &pk[..crate::polyvec::polyvec_bytes_len::<P>()],
+        ),
+    };
+    if !reduced {
         return Err(KyberLibError::InvalidKey);
     }
     let mut kr = [0u8; 2 * KYBER_SYM_BYTES];
@@ -284,11 +309,26 @@ where
     buf[KYBER_SYM_BYTES..].copy_from_slice(h);
     hash_g(&mut kr, &buf, 2 * KYBER_SYM_BYTES);
 
-    indcpa_enc_generic::<P>(ct, &buf, pk, &kr[KYBER_SYM_BYTES..]);
+    encrypt::<P>(ct, &buf, pk, view.as_ref(), &kr[KYBER_SYM_BYTES..]);
 
     ss[..KYBER_SHARED_SECRET_BYTES]
         .copy_from_slice(&kr[..KYBER_SHARED_SECRET_BYTES]);
     Ok(())
+}
+
+/// K-PKE.Encrypt of `m` under `pk`, from the key's cached Âᵀ and t̂
+/// when there are some.
+fn encrypt<P: crate::paramsets::MlKemParams>(
+    c: &mut [u8],
+    m: &[u8],
+    pk: &[u8],
+    view: Option<&View<'_>>,
+    coins: &[u8],
+) {
+    match view {
+        Some(v) => indcpa_enc_prepared::<P>(c, m, v.at, v.t, coins),
+        None => indcpa_enc_generic::<P>(c, m, pk, coins),
+    }
 }
 
 /// Generic port of [`decrypt_message`]. Implements FIPS 203 §6.3
@@ -298,6 +338,17 @@ pub(crate) fn kem_dec_generic<P: crate::paramsets::MlKemParams>(
     ss: &mut [u8],
     ct: &[u8],
     sk: &[u8],
+) {
+    kem_dec_with::<P>(ss, ct, sk, None);
+}
+
+/// [`kem_dec_generic`] with the embedded key's cached Âᵀ and t̂, when
+/// the decapsulation key keeps them, for the re-encryption.
+pub(crate) fn kem_dec_with<P: crate::paramsets::MlKemParams>(
+    ss: &mut [u8],
+    ct: &[u8],
+    sk: &[u8],
+    view: Option<View<'_>>,
 ) {
     debug_assert!(P::K <= 4);
 
@@ -323,10 +374,11 @@ pub(crate) fn kem_dec_generic<P: crate::paramsets::MlKemParams>(
     buf[KYBER_SYM_BYTES..].copy_from_slice(&sk[h_start..h_end]);
     hash_g(&mut kr, &buf, 2 * KYBER_SYM_BYTES);
 
-    indcpa_enc_generic::<P>(
+    encrypt::<P>(
         &mut cmp[..ct_len],
         &buf,
         &pk[..indcpa_pk_bytes],
+        view.as_ref(),
         &kr[KYBER_SYM_BYTES..],
     );
     let fail = verify(&ct[..ct_len], &cmp[..ct_len], ct_len);

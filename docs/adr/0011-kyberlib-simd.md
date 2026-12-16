@@ -28,7 +28,12 @@ callable safely only where the CPU has the feature.
   caller runs its scalar code.
 - Kernels: Keccak-f[1600] on four states (AVX-512VL, else AVX2) and on
   one state (AVX-512VL); NTT, inverse NTT and basemul (AVX2); matrix
-  rejection sampling (AVX2); the eta = 2 binomial sampler (AVX2).
+  rejection sampling (AVX2); the eta = 2 binomial sampler (AVX2);
+  `Compress_10` and `Compress_11` (AVX2, constant time).
+- `KYBERLIB_SIMD=off` (or `scalar`) and `KYBERLIB_SIMD=avx2`, read
+  once with `std`, cap the kernels used at run time. They only turn
+  kernels off: CI runs the tests at each level on one machine, and an
+  operator can fall back to the scalar code without a rebuild.
 - kyberlib's `simd` feature, on by default, calls them, and generates
   the matrix and samples noise four XOF calls at a time. Turning it off
   gives a build without kyberlib-simd; the Lean extraction is built
@@ -53,6 +58,13 @@ callable safely only where the CPU has the feature.
   are unchanged.
 - Follow-up: a NEON backend for AArch64, which today runs the scalar
   code.
+- A separate `key-cache` feature (on by default, off under `fips`)
+  keeps Âᵀ and t̂ in each typed key, sampled once at key generation or
+  import, as RustCrypto's `ml-kem` does with `alloc`. Encapsulation
+  and the decapsulation re-encryption then skip the matrix expansion.
+  It costs `(k² + k) × 512` bytes per key (6, 12 or 20 KiB) and moves
+  the expansion to `from_bytes`; keys stay `Copy` and comparisons
+  still use only the bytes. Off, keys are the encoded bytes only.
 
 ## Alternatives considered
 

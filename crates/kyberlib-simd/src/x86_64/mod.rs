@@ -6,6 +6,7 @@
 pub(crate) mod arith;
 pub(crate) mod basemul;
 pub(crate) mod cbd;
+pub(crate) mod compress;
 pub(crate) mod detect;
 pub(crate) mod keccak;
 pub(crate) mod keccak512;

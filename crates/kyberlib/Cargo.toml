@@ -115,7 +115,7 @@ required-features = ["hazmat"]
 #
 # `std` is on by default so `cargo build` works for typical applications.
 # For embedded / `no_std` consumers set `default-features = false`.
-default = ["std", "simd"]
+default = ["std", "simd", "key-cache"]
 
 ### Export IND-CPA primitives (advanced — bypasses the FO transform).
 hazmat = []
@@ -132,6 +132,12 @@ std          = ["zeroize/std", "kyberlib-simd?/std"]
 # turn it off (`default-features = false, features = ["std"]`) for a
 # build with no `unsafe` code anywhere in kyberlib's own crates.
 simd         = ["dep:kyberlib-simd"]
+# `key-cache` keeps each typed key's expanded matrix and t̂ (as
+# RustCrypto ml-kem does with `alloc`), so encapsulation and the
+# re-encryption in decapsulation skip sampling them: faster on a reused
+# key, at 3 to 10 KB more per key value. Off, the keys stay small (for
+# small stacks); the output is the same either way.
+key-cache    = []
 # `benchmarking` re-exports the internal `kem::*` module for hazmat-
 # style access from `benches/api.rs`. Not for production use — the
 # public API is `keypair` / `encapsulate` / `decapsulate` and the typed

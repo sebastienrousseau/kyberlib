@@ -8,6 +8,8 @@
 use crate::error::KyberLibError;
 use crate::ml_kem::SharedSecret;
 use crate::params::{KYBER_SHARED_SECRET_BYTES, KYBER_SYM_BYTES};
+use crate::reference::poly::Poly;
+use crate::reference::prepared::View;
 use rand_core::{CryptoRng, RngCore};
 
 /// RNG handed to the seeded key-generation path, which never draws
@@ -49,15 +51,17 @@ pub(crate) fn keypair_from_seed<
 >(
     d: &[u8; 32],
     z: &[u8; 32],
+    at_out: &mut [Poly],
 ) -> Result<([u8; SK], [u8; PK], [u8; KYBER_SYM_BYTES]), KyberLibError>
 {
     let mut pk = [0u8; PK];
     let mut sk = [0u8; SK];
-    crate::kem::kem_keypair_generic::<P, SeededOnly>(
+    crate::kem::kem_keypair_with::<P, SeededOnly>(
         &mut pk,
         &mut sk,
         &mut SeededOnly,
         Some((&d[..], &z[..])),
+        at_out,
     )?;
     let h = dk_ek_hash(&sk);
     Ok((sk, pk, h))
@@ -90,9 +94,11 @@ pub(crate) fn encapsulate_from_seed<
 // feature (issue #170) can route it into the AWS-LC FIPS module. See
 // `crate::fips` for what stays outside the module boundary.
 
-/// Key generation for parameter set `P`: `(dk, ek, H(ek))`.
+/// Key generation for parameter set `P`: `(dk, ek, H(ek))`, and Âᵀ in
+/// `at_out` when it has room (a key cache; never with `fips`).
 pub(crate) fn backend_keygen<P, R, const SK: usize, const PK: usize>(
     rng: &mut R,
+    at_out: &mut [Poly],
 ) -> Result<([u8; SK], [u8; PK], [u8; KYBER_SYM_BYTES]), KyberLibError>
 where
     P: crate::paramsets::MlKemParams,
@@ -100,7 +106,7 @@ where
 {
     #[cfg(feature = "fips")]
     {
-        let _ = rng;
+        let _ = (rng, at_out);
         crate::fips::generate::<SK, PK>(crate::fips::algorithm(P::K))
             .map(|(sk, pk)| (sk, pk, dk_ek_hash(&sk)))
     }
@@ -108,18 +114,20 @@ where
     {
         let mut pk = [0u8; PK];
         let mut sk = [0u8; SK];
-        crate::kem::kem_keypair_generic::<P, R>(
-            &mut pk, &mut sk, rng, None,
+        crate::kem::kem_keypair_with::<P, R>(
+            &mut pk, &mut sk, rng, None, at_out,
         )?;
         let h = dk_ek_hash(&sk);
         Ok((sk, pk, h))
     }
 }
 
-/// Encapsulation for parameter set `P`: `(ct, ss)`.
+/// Encapsulation for parameter set `P`: `(ct, ss)`, from the key's
+/// cached Âᵀ and t̂ when it has them.
 pub(crate) fn backend_encapsulate<P, R, const CT: usize>(
     ek: &[u8],
     h: &[u8; KYBER_SYM_BYTES],
+    view: Option<View<'_>>,
     rng: &mut R,
 ) -> Result<([u8; CT], [u8; KYBER_SHARED_SECRET_BYTES]), KyberLibError>
 where
@@ -128,7 +136,7 @@ where
 {
     #[cfg(feature = "fips")]
     {
-        let _ = (rng, h);
+        let _ = (rng, h, view);
         crate::fips::encapsulate::<CT>(crate::fips::algorithm(P::K), ek)
     }
     #[cfg(not(feature = "fips"))]
@@ -136,7 +144,7 @@ where
         let mut ct = [0u8; CT];
         let mut ss = [0u8; KYBER_SHARED_SECRET_BYTES];
         crate::kem::kem_enc_with_hash::<P, R>(
-            &mut ct, &mut ss, ek, h, rng, None,
+            &mut ct, &mut ss, ek, h, view, rng, None,
         )?;
         Ok((ct, ss))
     }
@@ -163,6 +171,7 @@ pub(crate) fn dk_ek_hash(dk: &[u8]) -> [u8; KYBER_SYM_BYTES] {
 pub(crate) fn backend_decapsulate<P: crate::paramsets::MlKemParams>(
     dk: &[u8],
     ct: &[u8],
+    view: Option<View<'_>>,
 ) -> SharedSecret {
     #[cfg(feature = "fips")]
     if let Some(ss) =
@@ -171,7 +180,7 @@ pub(crate) fn backend_decapsulate<P: crate::paramsets::MlKemParams>(
         return SharedSecret::from_backend(ss);
     }
     let mut ss = [0u8; KYBER_SHARED_SECRET_BYTES];
-    crate::kem::kem_dec_generic::<P>(&mut ss, ct, dk);
+    crate::kem::kem_dec_with::<P>(&mut ss, ct, dk, view);
     SharedSecret::from_backend(ss)
 }
 
@@ -186,13 +195,15 @@ pub(crate) fn backend_try_decapsulate<
 >(
     dk: &[u8],
     ct: &[u8],
+    view: Option<View<'_>>,
 ) -> Result<SharedSecret, KyberLibError> {
     #[cfg(feature = "fips")]
     {
+        let _ = view;
         crate::fips::try_decapsulate::<P>(dk, ct)
     }
     #[cfg(not(feature = "fips"))]
     {
-        Ok(backend_decapsulate::<P>(dk, ct))
+        Ok(backend_decapsulate::<P>(dk, ct, view))
     }
 }

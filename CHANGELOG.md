@@ -27,6 +27,33 @@ versioning and support policy.
   (AVX2) and the eta = 2 binomial sampler (AVX2, constant time). With
   them kyberlib is faster than ml-kem 0.3.8 at every operation of every
   parameter set on an AVX-512 machine.
+- A `key-cache` feature, on by default (off under `fips`): the typed
+  keys of every parameter set keep the expanded matrix Âᵀ and the
+  decoded t̂, built once by key generation or `from_bytes`, so
+  encapsulation and decapsulation skip the matrix expansion. Each key
+  grows by 6, 12 or 20 KiB; turn the feature off for small stacks. The
+  modulus check of the encapsulation key is cached with them. Tests
+  compare every result with the uncached functions, for real and
+  tampered ciphertexts.
+- A kyberlib-simd kernel for `Compress_10` and `Compress_11` (AVX2,
+  constant time), tested against the scalar code on every i16.
+- `KYBERLIB_SIMD=off|scalar|avx2` caps the kernels kyberlib-simd uses at
+  run time (with `std`), so each path can be tested on one machine.
+- CI job `simd-levels`: the unit and ACVP tests with kyberlib-simd
+  capped at scalar, at AVX2 and uncapped (AVX-512 where the runner has
+  it), and a no_std build with AVX2 enabled at compile time.
+- `scripts/ct-valgrind.sh --canary`, run in CI: a build with a
+  deliberate secret-indexed load and branch in the noise sampler, which
+  memcheck must report. The suppressions now name each function by its
+  full path instead of `*fill_entry*` and `*rej_uniform*`.
+- A third dudect bench, on typed `MlKem768` keys (the cached, SIMD
+  path the default build uses); `scripts/dudect.sh` prints the binary
+  hash, commit, compiler, CPU features and SIMD cap.
+- The white paper benchmark compares with `ml-kem` built with its
+  default features (the matrix cache), and records the object ids of
+  both crates, the manifests, the lock file and the harness.
+- Fewer bounds checks in the codecs, the constant-time compare and
+  select, and Keccak absorption: each now slices its input once.
 - Matrix rejection sampling no longer branches on the candidate values
   (about one in five is rejected, too often for a branch predictor),
   and carries leftover bytes without dividing.
@@ -113,6 +140,16 @@ versioning and support policy.
 
 ### Fixed
 
+- dudect-bencher 0.7.0 writes class 0 for both classes in its raw log;
+  `scripts/dudect.sh` relabels it by position (Left, Right pairs).
+- The white paper's abstract still gave the earlier ratio against
+  `ml-kem`, and said the Lean extraction builds with default features
+  (it builds with `--no-default-features --features std`).
+- kyberlib-simd's AVX-512 detection also checks AVX2, which the
+  AVX-512 kernels use too (a hypervisor can mask one without the
+  other), and `rej_uniform` declines a start count past 256 instead of
+  overflowing (found by an independent review of the kernels; neither
+  was reachable from kyberlib).
 - Docs said `no_std` needs an allocator; the core crate never allocates,
   and a Cortex-M4 binary links without one.
 - `failure_probability.py` reports the strict, per-bit, mean and

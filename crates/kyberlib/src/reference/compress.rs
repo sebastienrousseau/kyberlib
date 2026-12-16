@@ -148,34 +148,83 @@ pub(crate) fn pack8_d11(t: [u16; 8]) -> [u8; 11] {
 /// function, so Aeneas can translate the callers (plan P3.1).
 pub(crate) fn pack_poly_d10(
     r: &mut [u8],
-    mut idx: usize,
+    idx: usize,
     coeffs: &[i16; KYBER_N],
 ) -> usize {
-    for j in 0..KYBER_N / 4 {
-        let b = pack4_d10(compress4_d10(coeffs, 4 * j));
-        r[idx] = b[0];
-        r[idx + 1] = b[1];
-        r[idx + 2] = b[2];
-        r[idx + 3] = b[3];
-        r[idx + 4] = b[4];
-        idx += 5;
+    // One length check up front, instead of one per byte.
+    let r = &mut r[idx..idx + 320];
+    #[cfg(feature = "simd")]
+    if pack_simd_d10(r, coeffs) {
+        return idx + 320;
     }
-    idx
+    for j in 0..KYBER_N / 4 {
+        write5(r, 5 * j, pack4_d10(compress4_d10(coeffs, 4 * j)));
+    }
+    idx + 320
 }
 
 /// Compresses one polynomial with `d = 11` and packs it into
 /// `r[idx..idx + 352]`; returns the index after it.
 pub(crate) fn pack_poly_d11(
     r: &mut [u8],
-    mut idx: usize,
+    idx: usize,
     coeffs: &[i16; KYBER_N],
 ) -> usize {
-    for j in 0..KYBER_N / 8 {
-        let b = pack8_d11(compress8_d11(coeffs, 8 * j));
-        write11(r, idx, b);
-        idx += 11;
+    let r = &mut r[idx..idx + 352];
+    #[cfg(feature = "simd")]
+    if pack_simd_d11(r, coeffs) {
+        return idx + 352;
     }
-    idx
+    for j in 0..KYBER_N / 8 {
+        write11(r, 11 * j, pack8_d11(compress8_d11(coeffs, 8 * j)));
+    }
+    idx + 352
+}
+
+/// [`pack_poly_d10`] with kyberlib-simd's `Compress_d`; `false`, with
+/// `r` untouched, where the CPU has no kernel.
+#[cfg(feature = "simd")]
+fn pack_simd_d10(r: &mut [u8], coeffs: &[i16; KYBER_N]) -> bool {
+    let Some(t) = simd_compress(coeffs, 10) else {
+        return false;
+    };
+    for (j, four) in t.as_chunks::<4>().0.iter().enumerate() {
+        write5(r, 5 * j, pack4_d10(*four));
+    }
+    true
+}
+
+/// [`pack_poly_d11`] with kyberlib-simd's `Compress_d`; `false`, with
+/// `r` untouched, where the CPU has no kernel.
+#[cfg(feature = "simd")]
+fn pack_simd_d11(r: &mut [u8], coeffs: &[i16; KYBER_N]) -> bool {
+    let Some(t) = simd_compress(coeffs, 11) else {
+        return false;
+    };
+    for (j, eight) in t.as_chunks::<8>().0.iter().enumerate() {
+        write11(r, 11 * j, pack8_d11(*eight));
+    }
+    true
+}
+
+/// `Compress_d` of every coefficient by kyberlib-simd's kernel, where
+/// the CPU has one; the same values as [`compress_coeff`].
+#[cfg(feature = "simd")]
+fn simd_compress(
+    coeffs: &[i16; KYBER_N],
+    d: u32,
+) -> Option<[u16; KYBER_N]> {
+    let mut t = [0u16; KYBER_N];
+    kyberlib_simd::compress(coeffs, d, &mut t).then_some(t)
+}
+
+/// Writes `b` to `r[idx..idx + 5]`.
+fn write5(r: &mut [u8], idx: usize, b: [u8; 5]) {
+    r[idx] = b[0];
+    r[idx + 1] = b[1];
+    r[idx + 2] = b[2];
+    r[idx + 3] = b[3];
+    r[idx + 4] = b[4];
 }
 
 /// Writes `b` to `r[idx..idx + 11]`.
@@ -231,17 +280,17 @@ pub(crate) fn unpack8_d11(a: &[u8], idx: usize) -> [u16; 8] {
 pub(crate) fn unpack_poly_d10(
     coeffs: &mut [i16; KYBER_N],
     a: &[u8],
-    mut idx: usize,
+    idx: usize,
 ) -> usize {
+    let a = &a[idx..idx + 320];
     for j in 0..KYBER_N / 4 {
-        let t = unpack4_d10(a, idx);
+        let t = unpack4_d10(a, 5 * j);
         coeffs[4 * j] = decompress_coeff(t[0], 10, 0x3ff);
         coeffs[4 * j + 1] = decompress_coeff(t[1], 10, 0x3ff);
         coeffs[4 * j + 2] = decompress_coeff(t[2], 10, 0x3ff);
         coeffs[4 * j + 3] = decompress_coeff(t[3], 10, 0x3ff);
-        idx += 5;
     }
-    idx
+    idx + 320
 }
 
 /// Unpacks and decompresses one `d = 11` polynomial from `a[idx..idx +
@@ -249,13 +298,13 @@ pub(crate) fn unpack_poly_d10(
 pub(crate) fn unpack_poly_d11(
     coeffs: &mut [i16; KYBER_N],
     a: &[u8],
-    mut idx: usize,
+    idx: usize,
 ) -> usize {
+    let a = &a[idx..idx + 352];
     for j in 0..KYBER_N / 8 {
-        write8_d11(coeffs, 8 * j, unpack8_d11(a, idx));
-        idx += 11;
+        write8_d11(coeffs, 8 * j, unpack8_d11(a, 11 * j));
     }
-    idx
+    idx + 352
 }
 
 /// Writes `Decompress_11` of the eight values in `t` to
@@ -272,205 +321,5 @@ fn write8_d11(coeffs: &mut [i16; KYBER_N], base: usize, t: [u16; 8]) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// FIPS 203 §4.2.1 with exact rational rounding (half up), written
-    /// with division on public test inputs only.
-    fn spec_compress(x: i64, d: u32) -> u16 {
-        let q = i64::from(KYBER_Q as u16);
-        let x = x.rem_euclid(q);
-        (((x << d) * 2 + q) / (2 * q) % (1 << d)) as u16
-    }
-
-    fn spec_decompress(y: u16, d: u32) -> i16 {
-        let q = i64::from(KYBER_Q as u16);
-        (((i64::from(y) * q * 2) + (1 << d)) / (2 << d)) as i16
-    }
-
-    /// `Compress_4` and `Compress_5` are exact on every `c` in `[-q, q)`
-    /// despite the `315 / 2^20` approximation of `/ q`.
-    #[test]
-    fn compress_d4_d5_match_fips203_on_reduced_inputs() {
-        let q = KYBER_Q as i16;
-        for c in -q..q {
-            assert_eq!(
-                u16::from(compress_d4(c)),
-                spec_compress(c.into(), 4),
-                "c = {c}"
-            );
-            assert_eq!(
-                u16::from(compress_d5(c)),
-                spec_compress(c.into(), 5),
-                "c = {c}"
-            );
-        }
-    }
-
-    /// `Compress_1` is exact on the centred range `barrett_reduce`
-    /// returns, and on `[0, q)`. It is wrong at `c = -2497`, which no
-    /// caller passes: `poly_tomsg` always follows `poly_reduce`.
-    #[test]
-    fn compress_d1_matches_fips203_on_barrett_output() {
-        let q = KYBER_Q as i16;
-        for c in -(q - 1) / 2..q {
-            assert_eq!(
-                u16::from(compress_d1(c)),
-                spec_compress(c.into(), 1),
-                "c = {c}"
-            );
-        }
-        assert_ne!(
-            u16::from(compress_d1(-2497)),
-            spec_compress(-2497, 1)
-        );
-        for a in i16::MIN..=i16::MAX {
-            let r = crate::reference::reduce::barrett_reduce(a);
-            assert_eq!(
-                u16::from(compress_d1(r)),
-                spec_compress(a.into(), 1),
-                "a = {a}"
-            );
-        }
-    }
-
-    #[test]
-    fn decompress_d4_matches_fips203() {
-        for y in 0..16u16 {
-            assert_eq!(
-                decompress_coeff(y, 4, 0xf),
-                spec_decompress(y, 4),
-                "y = {y}"
-            );
-        }
-    }
-
-    #[test]
-    fn compress_coeff_matches_fips203_on_every_input() {
-        for c in -(KYBER_Q as i32)..(KYBER_Q as i32) {
-            let c = c as i16;
-            assert_eq!(
-                compress_coeff(c, 10, 0x3ff),
-                spec_compress(c.into(), 10)
-            );
-            assert_eq!(
-                compress_coeff(c, 11, 0x7ff),
-                spec_compress(c.into(), 11)
-            );
-        }
-    }
-
-    #[test]
-    fn decompress_d5_matches_fips203_on_every_input() {
-        for y in 0u8..32 {
-            assert_eq!(decompress_d5(y), spec_decompress(y.into(), 5));
-        }
-    }
-
-    #[test]
-    fn decompress8_d5_writes_eight_coefficients() {
-        let mut r = Poly::new();
-        let t = [0, 1, 2, 3, 28, 29, 30, 31];
-        decompress8_d5(&mut r, 8, t);
-        for (k, &y) in t.iter().enumerate() {
-            assert_eq!(r.coeffs[8 + k], decompress_d5(y));
-        }
-        assert!(r.coeffs[..8]
-            .iter()
-            .chain(&r.coeffs[16..])
-            .all(|&c| c == 0));
-    }
-
-    #[test]
-    fn compress_blocks_match_single_coefficients() {
-        let mut coeffs = [0i16; KYBER_N];
-        for (i, c) in coeffs.iter_mut().enumerate() {
-            *c = (i as i16 * 13) - 1600;
-        }
-        let four = compress4_d10(&coeffs, 4);
-        let eight = compress8_d11(&coeffs, 8);
-        for k in 0..4 {
-            assert_eq!(
-                four[k],
-                compress_coeff(coeffs[4 + k], 10, 0x3ff)
-            );
-        }
-        for k in 0..8 {
-            assert_eq!(
-                eight[k],
-                compress_coeff(coeffs[8 + k], 11, 0x7ff)
-            );
-        }
-    }
-
-    #[test]
-    fn decompress_coeff_matches_fips203_on_every_input() {
-        for d in [10u32, 11] {
-            let mask = (1u16 << d) - 1;
-            for y in 0..=mask {
-                assert_eq!(
-                    decompress_coeff(y, d, mask),
-                    spec_decompress(y, d)
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn unpack_inverts_pack_for_every_block_value() {
-        for v in 0u16..2048 {
-            let t10 = [
-                v & 0x3ff,
-                (v * 7) & 0x3ff,
-                (v * 13) & 0x3ff,
-                0x3ff - (v & 0x3ff),
-            ];
-            // Unpacking leaves high bits set; decompress_coeff masks them.
-            assert_eq!(
-                unpack4_d10(&pack4_d10(t10), 0).map(|x| x & 0x3ff),
-                t10
-            );
-            let t11: [u16; 8] = core::array::from_fn(|k| {
-                (v * (2 * k as u16 + 1) + k as u16) & 0x7ff
-            });
-            assert_eq!(
-                unpack8_d11(&pack8_d11(t11), 0).map(|x| x & 0x7ff),
-                t11
-            );
-        }
-    }
-
-    #[test]
-    fn unpack_poly_round_trips_through_pack_poly() {
-        let mut coeffs = [0i16; KYBER_N];
-        for (i, c) in coeffs.iter_mut().enumerate() {
-            *c = ((i as i32 * 977) % 3329) as i16;
-        }
-        let mut buf = [0u8; 352];
-        assert_eq!(pack_poly_d10(&mut buf, 0, &coeffs), 320);
-        let mut out = [0i16; KYBER_N];
-        assert_eq!(unpack_poly_d10(&mut out, &buf, 0), 320);
-        for (c, o) in coeffs.iter().zip(out.iter()) {
-            assert_eq!(
-                *o,
-                decompress_coeff(
-                    compress_coeff(*c, 10, 0x3ff),
-                    10,
-                    0x3ff
-                )
-            );
-        }
-        assert_eq!(pack_poly_d11(&mut buf, 0, &coeffs), 352);
-        assert_eq!(unpack_poly_d11(&mut out, &buf, 0), 352);
-        for (c, o) in coeffs.iter().zip(out.iter()) {
-            assert_eq!(
-                *o,
-                decompress_coeff(
-                    compress_coeff(*c, 11, 0x7ff),
-                    11,
-                    0x7ff
-                )
-            );
-        }
-    }
-}
+#[path = "compress_tests.rs"]
+mod tests;
