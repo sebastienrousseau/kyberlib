@@ -15,9 +15,6 @@ core.num.nonzero.NonZeroU32NonZeroU32Inner.MIN
 ml_kem.MlKem1024.Insts.CoreFmtDebug.fmt
 ml_kem.MlKem512.Insts.CoreFmtDebug.fmt
 ml_kem.MlKem768.Insts.CoreFmtDebug.fmt
-ml_kem.MlKem768Ciphertext.Insts.CoreFmtDebug.fmt
-ml_kem.MlKem768DecapKey.Insts.CoreFmtDebug.fmt
-ml_kem.MlKem768EncapKey.Insts.CoreFmtDebug.fmt
 ml_kem.SharedSecret.Insts.CoreFmtDebug.fmt
 ml_kem.sized.MlKem1024Ciphertext.Insts.CoreFmtDebug.fmt
 ml_kem.sized.MlKem1024DecapKey.Insts.CoreFmtDebug.fmt
@@ -25,6 +22,9 @@ ml_kem.sized.MlKem1024EncapKey.Insts.CoreFmtDebug.fmt
 ml_kem.sized.MlKem512Ciphertext.Insts.CoreFmtDebug.fmt
 ml_kem.sized.MlKem512DecapKey.Insts.CoreFmtDebug.fmt
 ml_kem.sized.MlKem512EncapKey.Insts.CoreFmtDebug.fmt
+ml_kem.sized.MlKem768Ciphertext.Insts.CoreFmtDebug.fmt
+ml_kem.sized.MlKem768DecapKey.Insts.CoreFmtDebug.fmt
+ml_kem.sized.MlKem768EncapKey.Insts.CoreFmtDebug.fmt
 rand_core.error.Error
 rand_core.error.Error.CUSTOM_START
 rand_core.error.Error.Insts.CoreConvertFromNonZeroU32NonZeroU32Inner.from

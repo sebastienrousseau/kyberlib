@@ -309,7 +309,7 @@ where
     buf[KYBER_SYM_BYTES..].copy_from_slice(h);
     hash_g(&mut kr, &buf, 2 * KYBER_SYM_BYTES);
 
-    encrypt::<P>(ct, &buf, pk, view.as_ref(), &kr[KYBER_SYM_BYTES..]);
+    encrypt::<P>(ct, &buf, pk, view, &kr[KYBER_SYM_BYTES..]);
 
     ss[..KYBER_SHARED_SECRET_BYTES]
         .copy_from_slice(&kr[..KYBER_SHARED_SECRET_BYTES]);
@@ -322,9 +322,11 @@ fn encrypt<P: crate::paramsets::MlKemParams>(
     c: &mut [u8],
     m: &[u8],
     pk: &[u8],
-    view: Option<&View<'_>>,
+    view: Option<View<'_>>,
     coins: &[u8],
 ) {
+    // By value: `Option::as_ref` at the callers would be one more axiom
+    // in the Lean model (proofs/lean/axioms.txt).
     match view {
         Some(v) => indcpa_enc_prepared::<P>(c, m, v.at, v.t, coins),
         None => indcpa_enc_generic::<P>(c, m, pk, coins),
@@ -378,7 +380,7 @@ pub(crate) fn kem_dec_with<P: crate::paramsets::MlKemParams>(
         &mut cmp[..ct_len],
         &buf,
         &pk[..indcpa_pk_bytes],
-        view.as_ref(),
+        view,
         &kr[KYBER_SYM_BYTES..],
     );
     let fail = verify(&ct[..ct_len], &cmp[..ct_len], ct_len);

@@ -54,7 +54,7 @@ build() {
 # Runs the example in $1 under memcheck, its log in $1/valgrind.log.
 run() {
   valgrind --error-exitcode=1 --error-limit=no --num-callers=8 \
-    --suppressions=scripts/ct-valgrind.supp \
+    --gen-suppressions=all --suppressions=scripts/ct-valgrind.supp \
     "$1/${TARGET}/release/examples/ct_valgrind" >"$1/valgrind.log" 2>&1
 }
 
@@ -94,6 +94,10 @@ for level in "${LEVELS[@]}"; do
   else
     grep -A3 -E 'Conditional jump|Use of uninitialised value' "${log}" | sed 's/^==[0-9]*== /   /' | head -40
     grep -E 'ERROR SUMMARY' "${log}" | sed 's/^==[0-9]*== /   /'
+    # The frames as Valgrind matches them (mangled; inlined frames by
+    # short name), to check a suppression against.
+    echo "   first suggested suppression:"
+    awk '/^\{/ { s = 1 } s { print "   " $0 } /^\}/ && s { exit }' "${log}"
     failed+=("${level}")
   fi
 done

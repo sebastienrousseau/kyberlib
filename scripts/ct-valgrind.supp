@@ -7,51 +7,92 @@
 # `simd` feature the shuffle table indexed by the keep mask. FIPS 203
 # allows this: it depends on public data only.
 #
-# Each entry names one function by its full path (the trailing `*`
-# covers the symbol hash). `...` matches the frames between the report
-# and that function: inlined helpers differ by opt-level.
+# Three functions are suppressed, and nothing else:
 # - kyberlib::reference::sample::fill_entry samples one matrix entry,
 #   and is called only from the gen_matrix functions.
 # - kyberlib::reference::indcpa::rej_uniform is the sampler of the
 #   legacy gen_matrix, which indcpa_keypair and indcpa_enc use.
-# - kyberlib_simd::x86_64::rej::rej_uniform is the AVX2 kernel; at
-#   opt-level 0, where nothing is inlined, its frames push fill_entry
-#   past --num-callers.
-# Nothing else is suppressed. `ct-valgrind.sh --canary` checks that a
-# deliberate leak in the noise sampler, next to these, is still found.
+# - kyberlib_simd::x86_64::rej::rej_uniform is the AVX2 kernel (and
+#   kyberlib_simd::rej_uniform its safe wrapper); at opt-level 0, where
+#   nothing is inlined, its frames push fill_entry past --num-callers.
+#
+# Valgrind matches `fun:` against mangled names (legacy `_ZN...` or v0
+# `_R...`), which spell each path component with its length, so
+# `*8kyberlib9reference6sample10fill_entry*` names exactly that path in
+# either scheme. An inlined frame has only its short name, so each
+# function also has an exact-name entry (`fun:fill_entry`). `...`
+# matches the frames between the report and the function: inlined
+# helpers differ by opt-level. `ct-valgrind.sh --canary` checks that a
+# deliberate leak in the noise sampler, beside these, is still found.
 {
-   matrix-sampling-cond
+   fill_entry-cond
    Memcheck:Cond
    ...
-   fun:kyberlib::reference::sample::fill_entry*
+   fun:*8kyberlib9reference6sample10fill_entry*
 }
 {
-   matrix-sampling-value8
+   fill_entry-value8
    Memcheck:Value8
    ...
-   fun:kyberlib::reference::sample::fill_entry*
+   fun:*8kyberlib9reference6sample10fill_entry*
+}
+{
+   fill_entry-inlined-cond
+   Memcheck:Cond
+   ...
+   fun:fill_entry
+}
+{
+   fill_entry-inlined-value8
+   Memcheck:Value8
+   ...
+   fun:fill_entry
 }
 {
    legacy-rej_uniform-cond
    Memcheck:Cond
    ...
-   fun:kyberlib::reference::indcpa::rej_uniform*
+   fun:*8kyberlib9reference6indcpa11rej_uniform*
 }
 {
    legacy-rej_uniform-value8
    Memcheck:Value8
    ...
-   fun:kyberlib::reference::indcpa::rej_uniform*
+   fun:*8kyberlib9reference6indcpa11rej_uniform*
 }
 {
    simd-rej_uniform-cond
    Memcheck:Cond
    ...
-   fun:kyberlib_simd::x86_64::rej::rej_uniform*
+   fun:*13kyberlib_simd6x86_643rej11rej_uniform*
 }
 {
    simd-rej_uniform-value8
    Memcheck:Value8
    ...
-   fun:kyberlib_simd::x86_64::rej::rej_uniform*
+   fun:*13kyberlib_simd6x86_643rej11rej_uniform*
+}
+{
+   simd-rej_uniform-wrapper-cond
+   Memcheck:Cond
+   ...
+   fun:*13kyberlib_simd11rej_uniform*
+}
+{
+   simd-rej_uniform-wrapper-value8
+   Memcheck:Value8
+   ...
+   fun:*13kyberlib_simd11rej_uniform*
+}
+{
+   rej_uniform-inlined-cond
+   Memcheck:Cond
+   ...
+   fun:rej_uniform
+}
+{
+   rej_uniform-inlined-value8
+   Memcheck:Value8
+   ...
+   fun:rej_uniform
 }
