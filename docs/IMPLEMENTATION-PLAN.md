@@ -15,7 +15,7 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.11 (history in section 14) |
+| Plan version | 3.12 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,10 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-16, late evening (plan 3.12)
+
+`#297` is green at `af12914`: 108 jobs, 11 skipped, merge state clean. One job, `wasm-pack test (kyberlib-wasm)`, failed once before any test ran (Firefox's driver was killed and could not bind its port) and passed on a rerun of the same commit; it passed on every earlier head, so it is recorded as a runner flake, not a finding, and is reopened if it recurs. The white paper still said kyberlib runs scalar code on AArch64 and gave the 0.0.24 timing figures (F59); the fix describes the aarch64 kernels and cites both 0.0.26 dudect reports, and waits for the owner's signed commit. The paper's benchmark was rerun at `af12914` on the reference host (2026-12-17, load 0.41, pinned to cpu15, on the owner's instruction while the host still swapped a little): kyberlib takes 0.7 to 0.9 times `ml-kem`'s time on every row, every 95% interval is within 2% of its median, and the paper now says its benchmarked sources are identical to the commit it is built from.
 
 ### Status on 2026-12-16, late (plan 3.11)
 
@@ -350,6 +354,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F56 | Low | Documentation | The 0.0.25 dudect report called `n` the largest cropped test; dudect-bencher prints the size of the test with `max t` | `dudect-bencher` 0.7.0 `stats.rs` | Verified | Plan 3.10 |
 | F57 | Low | Quality Gates in CI | The plan 3.10 history row had an unescaped `\|t\|`, which split the table and failed `markdownlint` on `#297` at `8f11a99` | CI run `49870519837`, `Docs & compliance lint` | Verified | Plan 3.11 |
 | F58 | Low | Verification and Reliability | `scripts/dudect.sh` read `/proc/cpuinfo` for the CPU lines, so on macOS it printed none and an aarch64 report could not record its features | M1 run, 2026-12-16 | Verified | Plan 3.11 (`sysctl` on macOS) |
+| F59 | Low | Documentation | The white paper said kyberlib runs scalar code on AArch64 and that no other architecture was measured, after the aarch64 kernels and the M1 comparison shipped | `paper/src/papers/kyberlib-whitepaper.tex` at `af12914` | Verified | Plan 3.12 (paper describes the aarch64 kernels and both dudect reports) |
 | F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
@@ -601,3 +606,4 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.9 | 2026-12-16 | `#297` green at `e96f796`; P4.1 and P4.2 prepared (silver answers, roadmap, assurance case, satellite branches); D15 opened; F50 and P1.5 (Linux aarch64 CI job); F51 (RFP and docs said no `unsafe`; RFP target proposed as `v0.0.26`); F52 (plan drift: P0.5 Done, release map, P4 item names); RustSec draft, RFP send and PQCTools text prepared for the owner |
 | 3.10 | 2026-12-16 | Release evidence from the reference host (dudect `max \|t\|` 2.59 on three benches; all 8 shared benchmarks faster than `v0.0.25`); version 0.0.26 on `#297`; F53 to F56; audit tracker moved from `#280` to `docs/audits/README.md`; P1.5 Done; D15 made (A); release order for `kyberlib-simd` |
 | 3.11 | 2026-12-16 | 3.10 commits on `#297` (`8f11a99`); F57 (markdownlint on the 3.10 row) and F58 (`dudect.sh` on macOS) fixed; aarch64 dudect report on the M1 (`max \|t\|` 2.52); P3.10 Done (security sources in the assurance case) |
+| 3.12 | 2026-12-16 | `#297` green at `af12914` after a rerun of a flaky `wasm-pack` job; F59 (white paper on aarch64) fixed; paper benchmark rerun at `af12914` (sources identical to the release) |
