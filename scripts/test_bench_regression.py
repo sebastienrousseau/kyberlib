@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -28,9 +29,17 @@ def bench(root: Path, name: str, change: float | None) -> None:
         (d / "change" / "estimates.json").write_text(json.dumps({"mean": mean}))
 
 
-def run(root: Path) -> tuple[int, str]:
+def age(root: Path, name: str, seconds: int) -> None:
+    """Make one benchmark's files look `seconds` old: a result left by an
+    earlier run."""
+    for f in (root / name.replace("/", "_")).rglob("*.json"):
+        st = f.stat()
+        os.utime(f, (st.st_atime - seconds, st.st_mtime - seconds))
+
+
+def run(root: Path, *extra: str) -> tuple[int, str]:
     out = io.StringIO()
-    sys.argv = ["bench_regression.py", "--criterion-dir", str(root)]
+    sys.argv = ["bench_regression.py", "--criterion-dir", str(root), *extra]
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         rc = bench_regression.main()
     return rc, out.getvalue()
@@ -64,6 +73,37 @@ def main() -> int:
         bench(root, "kem/ML-KEM-512/keygen", None)
         rc, out = run(root)
         check("no comparison at all fails", rc == 1, out)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        bench(root, "compare/ML-KEM-768/keygen", 0.09)
+        bench(root, "compare/ML-KEM-768/decaps", None)
+        age(root, "compare/ML-KEM-768/keygen", 3600)
+        age(root, "compare/ML-KEM-768/decaps", 3600)
+        stamp = root / "bench-compare.stamp"
+        stamp.touch()
+        bench(root, "legacy/keypair", 0.01)
+        rc, out = run(root, "--since", str(stamp))
+        check("an earlier run's slowdown is ignored", rc == 0, out)
+        check("an earlier run's result is not counted", "(1 benchmarks within" in out, out)
+        check("an earlier run's new benchmark is not listed", "compare/" not in out, out)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        stamp = root / "bench-compare.stamp"
+        stamp.touch()
+        bench(root, "legacy/keypair", 0.08)
+        rc, out = run(root, "--since", str(stamp))
+        check("this run's slowdown still fails with --since", rc == 1 and "FAIL" in out, out)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        bench(root, "legacy/keypair", 0.01)
+        age(root, "legacy/keypair", 3600)
+        stamp = root / "bench-compare.stamp"
+        stamp.touch()
+        rc, out = run(root, "--since", str(stamp))
+        check("only earlier results fails", rc == 1, out)
 
     if failures:
         print("\n".join(failures), file=sys.stderr)

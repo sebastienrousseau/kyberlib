@@ -23,6 +23,11 @@ benchmark under the criterion directory without a comparison, so on a
 reused target directory it also shows other bench targets' results
 (for example `compare/*` from `make paper-bench`): it can over-report,
 never hide one.
+
+`--since FILE` keeps only results written after FILE was touched, so a
+comparison left by an earlier run, such as `compare/*` from
+`make paper-bench`, is neither counted nor able to fail the gate.
+`make bench-compare` touches that file before it measures.
 """
 
 from __future__ import annotations
@@ -41,10 +46,15 @@ def criterion_dir() -> Path:
     return target / "criterion"
 
 
-def changes(root: Path) -> list[tuple[str, float, float]]:
+def fresh(paths: list[Path], since: float) -> list[Path]:
+    """The paths written at or after `since` (a modification time)."""
+    return [p for p in paths if p.stat().st_mtime >= since]
+
+
+def changes(root: Path, since: float = 0.0) -> list[tuple[str, float, float]]:
     """(benchmark id, mean change, CI lower bound) for each comparison."""
     out = []
-    for est in sorted(root.glob("**/change/estimates.json")):
+    for est in fresh(sorted(root.glob("**/change/estimates.json")), since):
         bench = est.parent.parent
         meta = bench / "new" / "benchmark.json"
         name = json.loads(meta.read_text())["full_id"] if meta.is_file() else bench.name
@@ -53,11 +63,12 @@ def changes(root: Path) -> list[tuple[str, float, float]]:
     return out
 
 
-def uncompared(root: Path) -> list[str]:
+def uncompared(root: Path, since: float = 0.0) -> list[str]:
     """Ids of benchmarks measured in this run with no baseline to compare."""
     out = []
-    for meta in sorted(root.glob("**/new/benchmark.json")):
-        if not (meta.parent.parent / "change" / "estimates.json").is_file():
+    for meta in fresh(sorted(root.glob("**/new/benchmark.json")), since):
+        est = meta.parent.parent / "change" / "estimates.json"
+        if not fresh([est] if est.is_file() else [], since):
             out.append(json.loads(meta.read_text())["full_id"])
     return out
 
@@ -66,10 +77,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--threshold", type=float, default=5.0, help="allowed slowdown, percent")
     parser.add_argument("--criterion-dir", type=Path, default=None)
+    parser.add_argument("--since", type=Path, default=None,
+                        help="ignore results older than this file (touched before the run)")
     args = parser.parse_args()
 
     root = args.criterion_dir or criterion_dir()
-    rows = changes(root)
+    since = args.since.stat().st_mtime if args.since else 0.0
+    rows = changes(root, since)
     if not rows:
         print(f"ERROR: no criterion comparisons under {root}; run cargo bench with --baseline first",
               file=sys.stderr)
@@ -86,7 +100,7 @@ def main() -> int:
         print(f"ERROR: {len(failed)} benchmark(s) slower by more than {args.threshold}%: {failed}",
               file=sys.stderr)
         return 1
-    new = uncompared(root)
+    new = uncompared(root, since)
     for name in new:
         print(f"new  {name}")
     print(f"bench-regression: OK ({len(rows)} benchmarks within {args.threshold}%, "
