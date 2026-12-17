@@ -136,9 +136,10 @@ Open the PR with:
 
 - **Unit/integration tests** live in `tests/`. New behaviour ships with a
   test in the same PR.
-- **KAT / ACVP vectors:** during the v0.0.7 spec migration we'll move the
-  authoritative vectors from pq-crystals Kyber R3 (`tests/KAT/`) to NIST
-  ACVP ML-KEM JSON (`tests/acvp/`). See [#148][i148].
+- **KAT / ACVP vectors:** the authoritative vectors are the NIST ACVP
+  ML-KEM JSON files in `crates/kyberlib/tests/acvp/` (checksums in its
+  `SHA256SUMS`), run by `make acvp`. They replaced the pq-crystals
+  Kyber R3 KATs ([#148][i148]).
 - **Doctests:** every `pub` function / type has a doctest exercising the
   golden path. `cargo test --doc` must stay green.
 

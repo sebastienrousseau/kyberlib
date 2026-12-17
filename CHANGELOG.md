@@ -10,6 +10,11 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Fixed
+
+- `CONTRIBUTING.md` described moving the test vectors to NIST ACVP as
+  future work; it now says where the ACVP vectors are and how they run.
+
 ## [0.0.26] - 2026-12-16
 
 ### Added
