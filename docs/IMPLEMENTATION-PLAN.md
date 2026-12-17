@@ -47,7 +47,7 @@ Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 
 
 `v0.0.26` is released. `#297` merged as `a1d289d` (signed, tree identical to its last head `ded202b`, CI 97 passed and 11 skipped) and `#280` closed with it. A release dry run on `main` built `kyberlib` and `kyberlib-simd` `.crate` files byte-identical to a local `cargo package` from the same commit; `kyberlib-simd` 0.0.26 was then published by hand (index checksum `080a27d9...`, the dry run's) and its crates.io trusted publisher added (GitHub, `release.yml`). The owner's signed tag `v0.0.26` ran the release: `kyberlib`, `kyberlib-wasm` and `kyberlib-simd` 0.0.26 are on crates.io, and the GitHub release `kyberlib 0.0.26` carries 11 assets whose checksums match its notes. The post-release audit passes; 0 open issues, 0 Dependabot alerts.
 
-P4.1: the 55 silver answers are entered on bestpractices.dev (45 Met, 7 N/A, 3 Unmet); silver is at 96%. Two MUSTs remain: `documentation_current` (one stale `CONTRIBUTING.md` line, F60, fixed on `#298`) and `access_continuity` (owner, P4.6). The reference host saved criterion baseline `v0.0.26` for all 17 `api` benchmarks, and `#298` points `make bench-compare` at it. The four satellites are moved to 0.0.26 on their `feat/v0.0.26` branches (signed, pushed; each repository's gate passes). The site (`kyberlib.github.io`) is prepared for 0.0.26 on `feat/v0.0.26`: release facts, the 0.0.26 benchmarks and dudect results, the crate comparison refreshed from crates.io, and its nineteen Open Graph cards and README screenshot staged for cloudcdn.pro's release branch. Preparing it found F61: six site pages and seven places in this repository (all but the `lib.rs` comment fixed now; that one waits for the next paper benchmark run, which pins the source tree) still said kyberlib has no SIMD path or no `unsafe` code anywhere, fixed on both.
+P4.1: the 55 silver answers are entered on bestpractices.dev (45 Met, 7 N/A, 3 Unmet); silver is at 96%. Two MUSTs remain: `documentation_current` (one stale `CONTRIBUTING.md` line, F60, fixed on `#298`) and `access_continuity` (owner, P4.6). The reference host saved criterion baseline `v0.0.26` for all 17 `api` benchmarks, and `#298` points `make bench-compare` at it. The four satellites are moved to 0.0.26 on their `feat/v0.0.26` branches (signed, pushed; each repository's gate passes). The site (`kyberlib.github.io`) is on 0.0.26: release facts, the 0.0.26 benchmarks and dudect results and the crate comparison refreshed from crates.io, merged as `ef4d5b3` (#12) after its nineteen Open Graph cards and README screenshot were merged to cloudcdn.pro (`6f8fc80`, #291) and served byte-identical; the production deploy passed and kyberlib.com serves the 0.0.26 pages. Preparing it found F61: six site pages and seven places in this repository (all but the `lib.rs` comment fixed now; that one waits for the next paper benchmark run, which pins the source tree) still said kyberlib has no SIMD path or no `unsafe` code anywhere, fixed on both.
 
 ### Status on 2026-12-16, late evening (plan 3.12)
 
@@ -579,11 +579,11 @@ The plan is complete when:
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
 | `sebastienrousseau/kyberlib` | Lead | `v0.0.26` (2026-12-17) | This plan |
-| `sebastienrousseau/kyberlib-c` | C FFI | `v0.0.25` (2026-12-12); 0.0.26 prepared | This plan |
-| `sebastienrousseau/kyberlib-cli` | CLI | `v0.0.25` (2026-12-12); 0.0.26 prepared | This plan |
-| `sebastienrousseau/kyberlib-sdk-python` | Python SDK | `v0.0.25` (2026-12-12); 0.0.26 prepared | This plan |
-| `sebastienrousseau/kyberlib-sdk-typescript` | TypeScript SDK | `v0.0.25` (2026-12-12); 0.0.26 prepared | This plan |
-| `sebastienrousseau/kyberlib.github.io` | Docs site | No release | This plan |
+| `sebastienrousseau/kyberlib-c` | C FFI | `v0.0.25` (2026-12-12); 0.0.26 on its release PR, CI green | This plan |
+| `sebastienrousseau/kyberlib-cli` | CLI | `v0.0.25` (2026-12-12); 0.0.26 on its release PR, CI green | This plan |
+| `sebastienrousseau/kyberlib-sdk-python` | Python SDK | `v0.0.25` (2026-12-12); 0.0.26 on its release PR, CI green | This plan |
+| `sebastienrousseau/kyberlib-sdk-typescript` | TypeScript SDK | `v0.0.25` (2026-12-12); 0.0.26 on its release PR, CI green | This plan |
+| `sebastienrousseau/kyberlib.github.io` | Docs site | No release; 0.0.26 deployed 2026-12-17 (`ef4d5b3`) | This plan |
 
 ## 13. Sources
 
