@@ -8,6 +8,24 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
+## [Unreleased]
+
+### Changed
+
+- `make bench-compare` compares against the `v0.0.27` baseline.
+
+### Fixed
+
+- `scripts/bench_regression.py` read every criterion comparison under
+  `target/criterion`, including ones an earlier run had left, such as
+  `compare/*` from `make paper-bench`. For 0.0.27 it counted 35
+  benchmarks where the check measured 17, and a stale slowdown could
+  have failed the gate. `--since FILE` now keeps only results written
+  after FILE, and `make bench-compare` touches it before measuring;
+  `make check-bench-gate` tests both cases. `docs/BENCHMARKS.md`
+  records the 0.0.27 check with its 17 benchmarks, and the 0.0.27
+  changelog entry is corrected.
+
 ## [0.0.27] - 2026-12-17
 
 ### Changed
@@ -22,7 +40,8 @@ versioning and support policy.
   dudect run passes on three benches, `max |t|` 2.11
   (`docs/audits/dudect/0.0.27.md`), and every latest-run reference
   points at it; `make bench-compare` against `v0.0.26` finds no
-  regression (35 benchmarks within 5%); the paper benchmark is rerun,
+  regression (all 17 `api` benchmarks within 5%; first recorded as
+  35, see Unreleased); the paper benchmark is rerun,
   so the paper's timings match its sources again.
 
 ### Fixed
