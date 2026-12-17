@@ -103,9 +103,10 @@ and the unit tests verifying FIPS 203 §6 formulas.
   ACVP conformance is verified against it (180 / 180 vectors).
 * With the `fips` feature, the typed API runs inside the AWS-LC FIPS
   module instead (`fips.rs`, [`../FIPS.md`](../FIPS.md)).
-* The AVX2 backend never compiled and was removed in v0.0.16; SIMD comes
-  from the planned libcrux backend
-  ([ADR 0009](../adr/0009-remove-avx2-backend.md), #171).
+* The AVX2 backend never compiled and was removed in v0.0.16
+  ([ADR 0009](../adr/0009-remove-avx2-backend.md)). From v0.0.26 the
+  SIMD kernels live in `kyberlib-simd`, called through the default
+  `simd` feature ([ADR 0011](../adr/0011-kyberlib-simd.md)).
 
 ## Safety boundaries
 

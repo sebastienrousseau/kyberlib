@@ -8,7 +8,35 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
-## [Unreleased]
+## [0.0.27] - 2026-12-17
+
+### Changed
+
+- `make bench-compare` compares against the `v0.0.26` baseline, saved
+  on the reference host for all 17 `api` benchmarks.
+- Version 0.0.27. `cargo vet` records kyberlib and kyberlib-wasm
+  0.0.27 as unpublished, audited as 0.0.26, and treats `kyberlib-simd`,
+  on crates.io since 0.0.26, as a workspace crate built from its path.
+- `docs/ROADMAP.md` marks the SIMD row released in 0.0.26.
+- Release evidence from the reference host at `3edf84b`: the full
+  dudect run passes on three benches, `max |t|` 2.11
+  (`docs/audits/dudect/0.0.27.md`), and every latest-run reference
+  points at it; `make bench-compare` against `v0.0.26` finds no
+  regression (35 benchmarks within 5%); the paper benchmark is rerun,
+  so the paper's timings match its sources again.
+
+### Fixed
+
+- `CONTRIBUTING.md` described moving the test vectors to NIST ACVP as
+  future work; it now says where the ACVP vectors are and how they run.
+- The README's "When not to use" section still said kyberlib is pure
+  Rust and SIMD would come from the libcrux backend, as did
+  `docs/BENCHMARKS.md`, `docs/kyberlib/architecture.md`, the crate
+  README and `scripts/miri.sh`. They
+  now point to `kyberlib-simd` (ADR 0011); `miri.sh` says Miri runs
+  without the `simd` feature. `docs/COMPARISON.md` names 0.0.26.
+- The `unsafe` policy comment in `crates/kyberlib/src/lib.rs` said SIMD
+  speed was the libcrux backend's job; it points to `kyberlib-simd`.
 
 ## [0.0.26] - 2026-12-16
 

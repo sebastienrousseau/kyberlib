@@ -115,9 +115,9 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 // Every public item must carry rustdoc. See issue #137.
 #![deny(missing_docs)]
-// `unsafe` policy: the crate forbids it in every build. The AVX2 backend,
-// which needed it, never compiled and was removed in v0.0.16 (ADR 0009);
-// SIMD speed is the libcrux backend's job (#171).
+// `unsafe` policy: the crate forbids it in every build. The SIMD kernels,
+// which need it, live in `kyberlib-simd` behind a safe API, called
+// through the default `simd` feature (ADR 0011).
 #![forbid(unsafe_code)]
 
 // Prevent usage of mutually exclusive features

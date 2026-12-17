@@ -5,17 +5,17 @@
 
 **Pure-Rust FIPS 203 ML-KEM with 180/180 ACVP conformance and full constant-time evidence; third-party audit, fuzz soak completion, and satellite publication stand between kyberlib and 10.**
 
-This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) against the global repository standards (`standards` `origin/main` at `7646437`, v0.0.20) on 2026-12-12. The Engineering Scorecard average is 8.4/10 and the Repository Standard average is 8.3/10, both carried over from the v2.7 evidence baseline with fresh GitHub hygiene, alert, and Scorecard checks. Three owner or time-gated items remain before `v1.0.0`: the third-party security audit (RFP ready in `#280`), the 28-day fuzz soak (started 2026-12-05), and `GHSA-h7mh-pvcw-w44r` waiting on its CVE.
+This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) against the global repository standards (`standards` `origin/main` at `7646437`, v0.0.20) on 2026-12-12. The Engineering Scorecard average is 8.4/10 and the Repository Standard average is 8.3/10, both carried over from the v2.7 evidence baseline with fresh GitHub hygiene, alert, and Scorecard checks. Three owner or time-gated items remain before `v1.0.0`: the third-party security audit (RFP ready, tracked in `docs/audits/README.md`), the 28-day fuzz soak (started 2026-12-05), and `GHSA-h7mh-pvcw-w44r` waiting on its CVE.
 
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| As of | 2026-12-16 |
-| Baseline | `sebastienrousseau/kyberlib` at `d8e5f2d` (`main`, 0.0.26 work merged in `#290`, not yet tagged), latest release `v0.0.25` |
+| As of | 2026-12-17 |
+| Baseline | `sebastienrousseau/kyberlib` at `a1d289d` (`main`, `v0.0.26`, released 2026-12-17); 0.0.27 work on `feat/v0.0.27` (`#298`) |
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.12 (history in section 14) |
+| Plan version | 3.14 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,16 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-17, afternoon (plan 3.14)
+
+`#298` carries the 0.0.27 release and the owner chose to release `kyberlib` 0.0.27 before the satellites, so they build on it. `3edf84b` bumps the version (workspace, path dependencies, `CITATION.cff`, install snippets, supported versions), adds the release highlights and fixes the last F61 place, the `unsafe` comment in `lib.rs`. `cargo vet` failed on the bump because `kyberlib-simd` 0.0.26 is now on crates.io and the workspace builds 0.0.27 from its path; `supply-chain/config.toml` declares it first-party (`audit-as-crates-io = false`) rather than adding a trusted entry to `audits.toml`, which the repository leaves alone. The reference host ran the release evidence at `3edf84b` (`31f0c86`, the CachyOS session, core 6): dudect full PASS on three benches, `max |t|` 2.11 (`docs/audits/dudect/0.0.27.md`); `make bench-compare` against `v0.0.26` found no regression (35 benchmarks within 5%); the paper benchmark was rerun, so the paper says its sources are identical again. One CI run on `3edf84b` failed the link check on csrc.nist.gov 503s and passed on a rerun. The four satellites' 0.0.27 PRs are merged (`kyberlib-c` `d4fd906`, `kyberlib-cli` `faf1a8d`, `kyberlib-sdk-python` `50dd067`, `kyberlib-sdk-typescript` `e417d2e`; each signed, tree identical to its head); they are tagged after `kyberlib` 0.0.27 is published and their dependency moves to it.
+
+### Status on 2026-12-17 (plan 3.13)
+
+`v0.0.26` is released. `#297` merged as `a1d289d` (signed, tree identical to its last head `ded202b`, CI 97 passed and 11 skipped) and `#280` closed with it. A release dry run on `main` built `kyberlib` and `kyberlib-simd` `.crate` files byte-identical to a local `cargo package` from the same commit; `kyberlib-simd` 0.0.26 was then published by hand (index checksum `080a27d9...`, the dry run's) and its crates.io trusted publisher added (GitHub, `release.yml`). The owner's signed tag `v0.0.26` ran the release: `kyberlib`, `kyberlib-wasm` and `kyberlib-simd` 0.0.26 are on crates.io, and the GitHub release `kyberlib 0.0.26` carries 11 assets whose checksums match its notes. The post-release audit passes; 0 open issues, 0 Dependabot alerts.
+
+P4.1: the 55 silver answers are entered on bestpractices.dev (45 Met, 7 N/A, 3 Unmet); silver is at 96%. Two MUSTs remain: `documentation_current` (one stale `CONTRIBUTING.md` line, F60, fixed on `#298`) and `access_continuity` (owner, P4.6). The reference host saved criterion baseline `v0.0.26` for all 17 `api` benchmarks, and `#298` points `make bench-compare` at it. The four satellites are released at 0.0.26 (signed tags on their squash merges, releases titled `<repo> 0.0.26`). Their notes generator wrote one "Lockstep release" line under What's Changed and left `SHA256SUMS` out of the checksums (F62); their 0.0.25 and 0.0.26 releases were corrected by hand, and each satellite's `feat/v0.0.27` fixes the generator. The site (`kyberlib.github.io`) is on 0.0.26: release facts, the 0.0.26 benchmarks and dudect results and the crate comparison refreshed from crates.io, merged as `ef4d5b3` (#12) after its nineteen Open Graph cards and README screenshot were merged to cloudcdn.pro (`6f8fc80`, #291) and served byte-identical; the production deploy passed and kyberlib.com serves the 0.0.26 pages. Preparing it found F61: six site pages and seven places in this repository (all but the `lib.rs` comment fixed now; that one waits for the next paper benchmark run, which pins the source tree) still said kyberlib has no SIMD path or no `unsafe` code anywhere, fixed on both.
 
 ### Status on 2026-12-16, late evening (plan 3.12)
 
@@ -355,6 +365,9 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F57 | Low | Quality Gates in CI | The plan 3.10 history row had an unescaped `\|t\|`, which split the table and failed `markdownlint` on `#297` at `8f11a99` | CI run `49870519837`, `Docs & compliance lint` | Verified | Plan 3.11 |
 | F58 | Low | Verification and Reliability | `scripts/dudect.sh` read `/proc/cpuinfo` for the CPU lines, so on macOS it printed none and an aarch64 report could not record its features | M1 run, 2026-12-16 | Verified | Plan 3.11 (`sysctl` on macOS) |
 | F59 | Low | Documentation | The white paper said kyberlib runs scalar code on AArch64 and that no other architecture was measured, after the aarch64 kernels and the M1 comparison shipped | `paper/src/papers/kyberlib-whitepaper.tex` at `af12914` | Verified | Plan 3.12 (paper describes the aarch64 kernels and both dudect reports) |
+| F60 | Low | Documentation | `CONTRIBUTING.md` described moving the test vectors to NIST ACVP as future work for v0.0.7, long after the move; it kept the silver criterion `documentation_current` Unmet | bestpractices.dev review, 2026-12-17 | Verified | Plan 3.13 (`#298`) |
+| F61 | Low | Documentation | After 0.0.26 shipped the SIMD kernels, the README's "When not to use" still said kyberlib is pure Rust with SIMD to come from libcrux, and `docs/BENCHMARKS.md`, `docs/kyberlib/architecture.md`, the crate README and `scripts/miri.sh` said the same, and so does the `unsafe` comment in `lib.rs`; kyberlib.com repeated it on six pages | Site update for 0.0.26, 2026-12-17 | Verified | Plan 3.13 (`#298`; site `feat/v0.0.26`); the `lib.rs` comment in plan 3.14 (`3edf84b`), with the paper benchmark rerun at that commit |
+| F62 | Low | Release | The satellites' `scripts/release_notes.py` wrote `Lockstep release <version> for <repo>` as the only What's Changed line and listed the archive's hash without `SHA256SUMS`, against the release standard (PR list, every asset); 0.0.25 and 0.0.26 shipped that way | Post-release audit of the satellites' 0.0.26 releases, 2026-12-17 | Verified | Plan 3.13: 0.0.25 and 0.0.26 notes corrected with `gh release edit`; generator fixed on each satellite's `feat/v0.0.27` (it also took a later tag as the previous one), tested offline and against the `v0.0.25` and `v0.0.26` tags |
 | F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
@@ -422,7 +435,7 @@ The PQCTools index scores tools on eight Yes/No capability columns, so a single-
 
 | Item | Repository | Change | Done When | State |
 | --- | --- | --- | --- | --- |
-| P4.1 OpenSSF Best Practices silver | kyberlib | Answer the silver criteria from existing evidence, as for the satellites. 2026-12-16: answers for all 55 prepared for the owner (42 Met, 7 N/A, 6 Unmet); `docs/ROADMAP.md`, `docs/ASSURANCE-CASE.md`, a DCO section and five stale statements fixed on `#297` close three of the four MUST gaps | Silver at 100%, Scorecard `CII-Best-Practices` 7; the last MUST, `access_continuity`, needs a second admin or a written succession arrangement (P4.6) | Partial |
+| P4.1 OpenSSF Best Practices silver | kyberlib | Answer the silver criteria from existing evidence, as for the satellites. 2026-12-17: all 55 answers entered on bestpractices.dev (45 Met, 7 N/A, 3 Unmet), silver 96%; `documentation_current` turns Met when `#298` merges (F60) | Silver at 100%, Scorecard `CII-Best-Practices` 7; the last MUST, `access_continuity`, needs a second admin or a written succession arrangement (P4.6) | Partial |
 | P4.2 Satellite silver gaps | kyberlib-c, -cli, -sdk-python, -sdk-typescript | `docs/VERIFYING.md` in all four; CodeQL in c, cli and python; `Cargo.lock` and install targets in c; `exports` in the TypeScript `package.json`. 2026-12-16: all four prepared on `feat/v0.0.26` with each repository's gate passing; CodeQL default setup is an owner setting; the TypeScript `exports` needs a build step (D15) | Silver at 100% on all four | Partial |
 | P4.3 Signed satellite releases | the four satellites | A signed GitHub release with provenance per satellite, as D2-style previews (no registry packages) | Scorecard `Signed-Releases` above 0 | Open |
 | P4.4 rustls provider | new crate or kyberlib-hybrid | A rustls `CryptoProvider` exposing X25519MLKEM768 from kyberlib | Works in a rustls client and server test; published once D2 allows | Open, after P1.3 |
@@ -520,10 +533,11 @@ The PQCTools index scores tools on eight Yes/No capability columns, so a single-
 | `0.0.23` | P0 | WP-K17, WP-K18 | No | Verification, Supply Chain | Released |
 | `0.0.24` | P0 | WP-K20 | No | Supply Chain, Releases | Released |
 | `0.0.25` | P0 | P0.5, P0.6 to P0.17 | No | Security, Product/DX, Supply Chain | Released 2026-12-12 |
-| `0.0.26` | P1/P3 | `kyberlib-simd` (ADR 0011), `key-cache`, P1.4, P1.5, P3.1, P3.10, F51 docs, F53 to F56 | No | Performance, Verification | Next: tag after `#297` merges and `kyberlib-simd` is on crates.io |
+| `0.0.26` | P1/P3 | `kyberlib-simd` (ADR 0011), `key-cache`, P1.4, P1.5, P3.1, P3.10, F51 docs, F53 to F59 | No | Performance, Verification | Released 2026-12-17 |
+| `0.0.27` | P4 | F60, F61, F62, benchmark baseline `v0.0.26`, satellites and site on 0.0.26, satellites 0.0.27 merged | No | Documentation, Product/DX | Merging (`#298`), tag 2026-12-17 |
 | Later | P1/P2 | P1.1 to P2.1 | No | Security, Packaging, Architecture | 2027 |
 
-**This week:** owner reviews and merges `#297`, then tags `v0.0.26` and bumps the four satellites to it; owner sends the RFP (`docs/audits/README.md`) with the `v0.0.26` target; keep nightly fuzzing green to 2027-01-02.
+**This week:** merge `#298` and tag `v0.0.27`, then move the four satellites to `kyberlib` 0.0.27 and tag them; owner sends the RFP (`docs/audits/README.md`) with the `v0.0.26` target; keep nightly fuzzing green to 2027-01-02.
 
 ## 8. Risks and Trade-offs
 
@@ -569,12 +583,12 @@ The plan is complete when:
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/kyberlib` | Lead | `v0.0.24` (2026-12-08) | This plan |
-| `sebastienrousseau/kyberlib-c` | C FFI | No release | This plan |
-| `sebastienrousseau/kyberlib-cli` | CLI | No release | This plan |
-| `sebastienrousseau/kyberlib-sdk-python` | Python SDK | No release | This plan |
-| `sebastienrousseau/kyberlib-sdk-typescript` | TypeScript SDK | No release | This plan |
-| `sebastienrousseau/kyberlib.github.io` | Docs site | No release | This plan |
+| `sebastienrousseau/kyberlib` | Lead | `v0.0.26` (2026-12-17) | This plan |
+| `sebastienrousseau/kyberlib-c` | C FFI | `v0.0.26` (2026-12-17); 0.0.27 merged, tagged after `kyberlib` 0.0.27 | This plan |
+| `sebastienrousseau/kyberlib-cli` | CLI | `v0.0.26` (2026-12-17); 0.0.27 merged, tagged after `kyberlib` 0.0.27 | This plan |
+| `sebastienrousseau/kyberlib-sdk-python` | Python SDK | `v0.0.26` (2026-12-17); 0.0.27 merged, tagged after `kyberlib` 0.0.27 | This plan |
+| `sebastienrousseau/kyberlib-sdk-typescript` | TypeScript SDK | `v0.0.26` (2026-12-17); 0.0.27 merged, tagged after `kyberlib` 0.0.27 | This plan |
+| `sebastienrousseau/kyberlib.github.io` | Docs site | No release; 0.0.26 deployed 2026-12-17 (`ef4d5b3`) | This plan |
 
 ## 13. Sources
 
@@ -607,3 +621,5 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.10 | 2026-12-16 | Release evidence from the reference host (dudect `max \|t\|` 2.59 on three benches; all 8 shared benchmarks faster than `v0.0.25`); version 0.0.26 on `#297`; F53 to F56; audit tracker moved from `#280` to `docs/audits/README.md`; P1.5 Done; D15 made (A); release order for `kyberlib-simd` |
 | 3.11 | 2026-12-16 | 3.10 commits on `#297` (`8f11a99`); F57 (markdownlint on the 3.10 row) and F58 (`dudect.sh` on macOS) fixed; aarch64 dudect report on the M1 (`max \|t\|` 2.52); P3.10 Done (security sources in the assurance case) |
 | 3.12 | 2026-12-16 | `#297` green at `af12914` after a rerun of a flaky `wasm-pack` job; F59 (white paper on aarch64) fixed; paper benchmark rerun at `af12914` (sources identical to the release) |
+| 3.13 | 2026-12-17 | `v0.0.26` released (`kyberlib`, `kyberlib-wasm`, `kyberlib-simd` on crates.io; `kyberlib-simd` published by hand after a byte-identical dry run, trusted publisher added); silver answers entered (96%); F60 to F62; benchmark baseline `v0.0.26`; satellites moved to 0.0.26; `#298` opens 0.0.27 |
+| 3.14 | 2026-12-17 | Version 0.0.27 on `#298` (`3edf84b`) with the `lib.rs` F61 fix and `kyberlib-simd` declared first-party to `cargo vet`; release evidence from the reference host (`31f0c86`: dudect `max \|t\|` 2.11, no regression against `v0.0.26`, paper benchmark rerun); satellites' 0.0.27 PRs merged |

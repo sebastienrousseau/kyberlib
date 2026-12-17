@@ -89,6 +89,18 @@ and 117.31 µs for the handshake. The first attempt, `make bench-compare` with `
 `--baseline-lenient`, and the gate lists benchmarks it could not
 compare.
 
+## Baseline `v0.0.26` (2026-12-17)
+
+The `v0.0.26` tag (`a1d289d`) was benchmarked on the reference host and
+saved as criterion baseline `v0.0.26`, pinned to core 6 with the
+1-minute load at 0.34:
+`taskset -c 6 cargo bench --locked -p kyberlib --features benchmarking
+--bench api -- --save-baseline v0.0.26 --noplot` (rustc 1.100.1). All
+17 `api` benchmarks have a baseline, including the 9 `kem/*` ones that
+had none in `v0.0.25`, so `make bench-compare` for 0.0.27 compares every
+benchmark. Medians: handshake 21.12 µs, typed ML-KEM-768 generate
+10.48 µs, encapsulate 3.10 µs, decapsulate 7.30 µs.
+
 ## Against `ml-kem` 0.3.8 on Apple M1 Pro (aarch64 kernels)
 
 `cargo bench -p kyberlib --bench compare -- --noplot` on an Apple M1
@@ -154,8 +166,8 @@ dudect-bencher runs Welch's t-test on two timing distributions
 (Reparaz, Balasch and Verbauwhede, eprint 2016/1123). The release gate
 fails when `max |t|` reaches 4.5. Each release's full run (200k samples
 per class) is committed under [`docs/audits/dudect/`](audits/dudect/);
-the latest, [`0.0.26.md`](audits/dudect/0.0.26.md), passed with
-`max |t|` 2.59 on a pinned laptop core with boost on. A rerun on an
+the latest, [`0.0.27.md`](audits/dudect/0.0.27.md), passed with
+`max |t|` 2.11 on a pinned laptop core with boost on. A rerun on an
 isolated core with boost off is still owed before `v1.0.0`.
 
 Quick check (5k samples per class):
@@ -195,21 +207,19 @@ host at each release (release step 4).
 
 ## Comparison vs other Rust ML-KEM crates
 
-No cross-crate benchmark has been run on the reference host. A table
+The white paper times kyberlib against RustCrypto `ml-kem` 0.3.8 in
+one run on a Zen 5 core of the reference host (`make paper-bench`,
+`paper/data/bench.json`), and the Apple M1 Pro section above does the
+same on aarch64. No other crate has been timed. A table
 in earlier versions of this page gave approximate figures for other
 crates from the `v0.0.7` era on an Apple M1 Pro; they were never
 reproduced, so they are not repeated here.
 
-What is known: `aws-lc-rs` (C with assembly) and `libcrux-ml-kem`
-(AVX2 and NEON) have SIMD paths and portable pure Rust does not, so
-both should be faster than kyberlib on hosts with those instruction
-sets. kyberlib's route to SIMD is the libcrux backend ([#171] /
-[#172], deferred until 2027-03-01); the in-tree AVX2 code never
-compiled and was removed in 0.0.16. [`docs/COMPARISON.md`](./COMPARISON.md)
-compares the crates on everything except speed.
-
-[#171]: https://github.com/sebastienrousseau/kyberlib/issues/171
-[#172]: https://github.com/sebastienrousseau/kyberlib/issues/172
+`aws-lc-rs` (C with assembly) and `libcrux-ml-kem` (AVX2 and NEON)
+have SIMD paths, and from 0.0.26 so does kyberlib, in `kyberlib-simd`
+([ADR 0011](adr/0011-kyberlib-simd.md)); how they compare has not been
+measured. [`docs/COMPARISON.md`](./COMPARISON.md) compares the crates
+on everything else.
 
 ## Baseline `0.0.19` (2026-12-04)
 

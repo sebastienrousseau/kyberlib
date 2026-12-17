@@ -23,5 +23,5 @@ keywords:
   - kyber
   - rust
 license: Apache-2.0 OR MIT
-version: 0.0.26
-date-released: "2026-12-16"
+version: 0.0.27
+date-released: "2026-12-17"

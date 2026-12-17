@@ -16,7 +16,7 @@ CRYSTALS-Kyber Round 3.
 
 | Crate | Latest (2026-12-12) | MSRV | Licence | Owner | Approach |
 |---|---|---|---|---|---|
-| **kyberlib** | 0.0.24 (0.0.25 in release) | 1.89 | MIT OR Apache-2.0 | sebastienrousseau | Pure Rust; `unsafe` only in the opt-out `kyberlib-simd` kernels (from 0.0.26); optional AWS-LC FIPS backend |
+| **kyberlib** | 0.0.24 (0.0.26 released 2026-12-17) | 1.89 | MIT OR Apache-2.0 | sebastienrousseau | Pure Rust; `unsafe` only in the opt-out `kyberlib-simd` kernels (from 0.0.26); optional AWS-LC FIPS backend |
 | `ml-kem` | 0.3.7 | 1.87 | Apache-2.0 OR MIT | RustCrypto | Pure Rust |
 | `libcrux-ml-kem` | 0.0.13 | 1.88.0 | Apache-2.0 | Cryspen | Pure Rust, verified with F\* and hax |
 | `aws-lc-rs` | 1.20.0 | 1.71.0 | ISC AND (Apache-2.0 OR ISC) | AWS | Rust bindings to the AWS-LC C library |

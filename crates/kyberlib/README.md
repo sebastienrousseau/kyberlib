@@ -43,7 +43,7 @@
 
 - [Migrating to FIPS 203 ML-KEM](#migrating-to-fips-203-ml-kem) — `diff`-style snippets from `pqcrypto-kyber`, `RustCrypto/ml-kem`, `libcrux-ml-kem`, `oqs-rs`, and the legacy `kyberlib` 0.0.6 surface
 - [Why this approach?](#why-this-approach) — design rationale
-- [Capabilities in 0.0.26](#capabilities-in-0026) — release inventory
+- [Capabilities in 0.0.27](#capabilities-in-0027) — release inventory
 - [Two APIs, one KEM](#two-apis-one-kem) — legacy free functions vs. type-state `KemCore`
 - [Features](#features) — Cargo-feature capability list
 - [Library usage](#library-usage) — keygen, encapsulate, decapsulate
@@ -67,7 +67,7 @@
 
 ```toml
 [dependencies]
-kyberlib = "0.0.26"
+kyberlib = "0.0.27"
 ```
 
 You need [Rust](https://rustup.rs/) stable ≥ 1.89 (the declared MSRV).
@@ -85,7 +85,7 @@ make ci          # fmt + clippy + doc + test + deny + machete + kyberslash-guard
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.26", default-features = false }
+kyberlib = { version = "0.0.27", default-features = false }
 ```
 
 Requires `alloc` (because of `Vec` buffers in the rejection sampler).
@@ -190,7 +190,7 @@ build of `kyberlib`.
 
 ## Migrating to FIPS 203 ML-KEM
 
-`kyberlib` v0.0.26 implements **FIPS 203 ML-KEM** (NIST, August
+`kyberlib` v0.0.27 implements **FIPS 203 ML-KEM** (NIST, August
 2024) — the standardised form of CRYSTALS-Kyber Round 3. v0.0.6
 and earlier shipped the Round-3 surface. The byte-level deltas
 (K-byte domain separator, dropped `m' = H(m)` pre-hash, dropped
@@ -210,7 +210,7 @@ migration paths follow.
 -[dependencies]
 -kyberlib = "0.0.6"
 +[dependencies]
-+kyberlib = "0.0.26"
++kyberlib = "0.0.27"
 ```
 
 ```diff
@@ -234,7 +234,7 @@ with every other FIPS 203 endpoint.
 -[dependencies]
 -pqcrypto-kyber = "0.8"
 +[dependencies]
-+kyberlib = "0.0.26"
++kyberlib = "0.0.27"
 ```
 
 ```diff
@@ -257,7 +257,7 @@ is pure Rust. Wire-format identical (both FIPS 203 final).
 -[dependencies]
 -ml-kem = "0.2"
 +[dependencies]
-+kyberlib = "0.0.26"
++kyberlib = "0.0.27"
 ```
 
 ```diff
@@ -282,9 +282,8 @@ the KyberSlash regression gate.
 `libcrux-ml-kem` is the F\* + hax verified backend. `kyberlib`
 plans to delegate to it under the `verified` feature flag
 ([ADR 0006](../../docs/adr/0006-fips-facade.md), tracked in
-[#171](https://github.com/sebastienrousseau/kyberlib/issues/171))
-— which would also bring libcrux's AVX2 and NEON code paths, without
-changing call sites. The feature is a no-op today.
+[#171](https://github.com/sebastienrousseau/kyberlib/issues/171)),
+without changing call sites. The feature is a no-op today.
 
 ### From `oqs-rs`
 
@@ -370,7 +369,7 @@ Downstream consumers flip a feature flag; the call sites don't change.
 
 ---
 
-## Capabilities in 0.0.26
+## Capabilities in 0.0.27
 
 | Capability | Status |
 |---|---|
@@ -441,7 +440,7 @@ application needs.
 ```toml
 # Example: run ML-KEM inside the AWS-LC FIPS module (needs CMake, Go, a C compiler)
 [dependencies]
-kyberlib = { version = "0.0.26", features = ["fips"] }
+kyberlib = { version = "0.0.27", features = ["fips"] }
 ```
 
 ---
@@ -628,14 +627,14 @@ Verification recipes for downstream consumers:
 
 ```sh
 # Verify SLSA L3 provenance:
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.26.crate
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.27.crate
 
 # Verify cosign signature:
 cosign verify-blob \
     --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    --bundle kyberlib-0.0.26.crate.sigstore.json \
-    kyberlib-0.0.26.crate
+    --bundle kyberlib-0.0.27.crate.sigstore.json \
+    kyberlib-0.0.27.crate
 ```
 
 ---
@@ -660,7 +659,7 @@ cosign verify-blob \
 ## The kyberlib ecosystem
 
 kyberlib is one library and the tools built around it, all at version
-0.0.26. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
+0.0.27. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
 `kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
 unpublished until the third-party audit. The CLI, the C library and the
 two SDKs are experimental previews: built from source, not published,

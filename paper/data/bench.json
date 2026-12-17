@@ -1,14 +1,14 @@
 {
   "date": "2026-12-17",
-  "commit": "af12914cf54a",
+  "commit": "3edf84bf6fa6",
   "sources": {
-    "crates/kyberlib/src": "250fcba99432481bb5b14d45ecbc1f1435c3c0cb",
+    "crates/kyberlib/src": "8225b8ac000d64e509b4e0a8bdb87a0ffd54f337",
     "crates/kyberlib-simd/src": "0354288923d78378163e280d9427f0534a0f0b31",
-    "crates/kyberlib/Cargo.toml": "c9fd69e3d51a7ede58ace76f2846761fca1ffdd0",
+    "crates/kyberlib/Cargo.toml": "391bf660d720bf4fa407e7621136e35aa01cf5bd",
     "crates/kyberlib-simd/Cargo.toml": "34d6b1450a52fb64881537e644b214be657d74a1",
     "crates/kyberlib/benches/compare.rs": "d6c029a7715992ee2e32467a2ad09858643d4e08",
-    "Cargo.toml": "3f512a574ef21cda6923893c141965ca975a62ae",
-    "Cargo.lock": "dc2a580193af9c699b3b03e66e38fcba841d04f6"
+    "Cargo.toml": "90de1e9b85529c8c542a6c570365336a30798b40",
+    "Cargo.lock": "316dc887f3a9aa0b7d7ac2e1ee312ef27b40df29"
   },
   "dirty": false,
   "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
@@ -16,59 +16,59 @@
     "avx2",
     "avx512f"
   ],
-  "pinned_cpu": "cpu15 (5.16 GHz max)",
+  "pinned_cpu": "cpu6 (3.29 GHz max)",
   "arch": "x86_64",
   "os": "Linux 7.3.8-1-cachyos",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "profile": "bench (release, criterion median, 95% interval)",
-  "kyberlib": "0.0.26",
+  "kyberlib": "0.0.27",
   "ml_kem": "0.3.8",
   "ml_kem_features": "default (alloc: the key caches the matrix)",
   "us": {
     "ML-KEM-512": {
       "kyberlib": {
         "keygen": {
-          "median": 4.29,
+          "median": 6.62,
           "ci95": [
-            4.29,
-            4.29
+            6.61,
+            6.63
           ]
         },
         "encaps": {
-          "median": 1.97,
+          "median": 3.0,
           "ci95": [
-            1.97,
-            1.97
+            3.0,
+            3.01
           ]
         },
         "decaps": {
-          "median": 3.85,
+          "median": 5.93,
           "ci95": [
-            3.84,
-            3.85
+            5.93,
+            5.94
           ]
         }
       },
       "ml-kem": {
         "keygen": {
-          "median": 4.82,
+          "median": 7.5,
           "ci95": [
-            4.81,
-            4.82
+            7.48,
+            7.51
           ]
         },
         "encaps": {
-          "median": 2.79,
+          "median": 4.31,
           "ci95": [
-            2.78,
-            2.79
+            4.31,
+            4.32
           ]
         },
         "decaps": {
-          "median": 4.69,
+          "median": 7.31,
           "ci95": [
-            4.69,
-            4.69
+            7.3,
+            7.31
           ]
         }
       }
@@ -76,47 +76,47 @@
     "ML-KEM-768": {
       "kyberlib": {
         "keygen": {
-          "median": 7.09,
+          "median": 10.36,
           "ci95": [
-            7.07,
-            7.11
+            10.35,
+            10.38
           ]
         },
         "encaps": {
-          "median": 2.01,
+          "median": 3.04,
           "ci95": [
-            2.01,
-            2.02
+            3.04,
+            3.04
           ]
         },
         "decaps": {
-          "median": 4.68,
+          "median": 7.35,
           "ci95": [
-            4.68,
-            4.68
+            7.35,
+            7.36
           ]
         }
       },
       "ml-kem": {
         "keygen": {
-          "median": 7.52,
+          "median": 11.7,
           "ci95": [
-            7.5,
-            7.53
+            11.65,
+            11.7
           ]
         },
         "encaps": {
-          "median": 3.09,
+          "median": 4.8,
           "ci95": [
-            3.08,
-            3.12
+            4.79,
+            4.82
           ]
         },
         "decaps": {
-          "median": 5.8,
+          "median": 8.95,
           "ci95": [
-            5.79,
-            5.8
+            8.94,
+            8.96
           ]
         }
       }
@@ -124,47 +124,47 @@
     "ML-KEM-1024": {
       "kyberlib": {
         "keygen": {
-          "median": 9.14,
+          "median": 14.1,
           "ci95": [
-            9.14,
-            9.16
+            14.1,
+            14.12
           ]
         },
         "encaps": {
-          "median": 2.57,
+          "median": 3.93,
           "ci95": [
-            2.57,
-            2.58
+            3.93,
+            3.93
           ]
         },
         "decaps": {
-          "median": 6.16,
+          "median": 9.43,
           "ci95": [
-            6.15,
-            6.16
+            9.41,
+            9.44
           ]
         }
       },
       "ml-kem": {
         "keygen": {
-          "median": 10.71,
+          "median": 16.65,
           "ci95": [
-            10.7,
-            10.72
+            16.63,
+            16.67
           ]
         },
         "encaps": {
-          "median": 3.48,
+          "median": 5.27,
           "ci95": [
-            3.43,
-            3.48
+            5.27,
+            5.27
           ]
         },
         "decaps": {
-          "median": 6.9,
+          "median": 10.8,
           "ci95": [
-            6.9,
-            6.9
+            10.79,
+            10.81
           ]
         }
       }

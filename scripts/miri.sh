@@ -11,7 +11,10 @@
 # detecting issues that bytewise testing misses (provenance violations,
 # uninitialised reads, etc.).
 #
-# kyberlib has no `unsafe` code and no SIMD backend of its own (ADR 0009).
+# Both modes build kyberlib with --no-default-features, so without the
+# `simd` feature: Miri cannot run the SIMD intrinsics, and all of the
+# workspace's `unsafe` code is in `kyberlib-simd` (ADR 0011), whose
+# kernels are tested against the scalar code instead.
 
 set -euo pipefail
 
