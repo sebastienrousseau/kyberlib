@@ -89,6 +89,18 @@ and 117.31 µs for the handshake. The first attempt, `make bench-compare` with `
 `--baseline-lenient`, and the gate lists benchmarks it could not
 compare.
 
+## Baseline `v0.0.26` (2026-12-17)
+
+The `v0.0.26` tag (`a1d289d`) was benchmarked on the reference host and
+saved as criterion baseline `v0.0.26`, pinned to core 6 with the
+1-minute load at 0.34:
+`taskset -c 6 cargo bench --locked -p kyberlib --features benchmarking
+--bench api -- --save-baseline v0.0.26 --noplot` (rustc 1.100.1). All
+17 `api` benchmarks have a baseline, including the 9 `kem/*` ones that
+had none in `v0.0.25`, so `make bench-compare` for 0.0.27 compares every
+benchmark. Medians: handshake 21.12 µs, typed ML-KEM-768 generate
+10.48 µs, encapsulate 3.10 µs, decapsulate 7.30 µs.
+
 ## Against `ml-kem` 0.3.8 on Apple M1 Pro (aarch64 kernels)
 
 `cargo bench -p kyberlib --bench compare -- --noplot` on an Apple M1

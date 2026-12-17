@@ -10,6 +10,11 @@ versioning and support policy.
 
 ## [Unreleased]
 
+### Changed
+
+- `make bench-compare` compares against the `v0.0.26` baseline, saved
+  on the reference host for all 17 `api` benchmarks.
+
 ### Fixed
 
 - `CONTRIBUTING.md` described moving the test vectors to NIST ACVP as
