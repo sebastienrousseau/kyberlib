@@ -8,12 +8,16 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
-## [Unreleased]
+## [0.0.27] - Unreleased
 
 ### Changed
 
 - `make bench-compare` compares against the `v0.0.26` baseline, saved
   on the reference host for all 17 `api` benchmarks.
+- Version 0.0.27. `cargo vet` records kyberlib and kyberlib-wasm
+  0.0.27 as unpublished, audited as 0.0.26, and treats `kyberlib-simd`,
+  on crates.io since 0.0.26, as a workspace crate built from its path.
+- `docs/ROADMAP.md` marks the SIMD row released in 0.0.26.
 
 ### Fixed
 
@@ -25,6 +29,8 @@ versioning and support policy.
   README and `scripts/miri.sh`. They
   now point to `kyberlib-simd` (ADR 0011); `miri.sh` says Miri runs
   without the `simd` feature. `docs/COMPARISON.md` names 0.0.26.
+- The `unsafe` policy comment in `crates/kyberlib/src/lib.rs` said SIMD
+  speed was the libcrux backend's job; it points to `kyberlib-simd`.
 
 ## [0.0.26] - 2026-12-16
 

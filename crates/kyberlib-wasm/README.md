@@ -44,7 +44,7 @@
 
 - [Migrating to `kyberlib-wasm`](#migrating-to-kyberlib-wasm) — `diff`-style snippets from `@noble/post-quantum`, `@cloudflare/pq`, and pre-FIPS-203 Kyber libs
 - [Why this approach?](#why-this-approach) — design rationale
-- [Capabilities in 0.0.26](#capabilities-in-0026) — release inventory
+- [Capabilities in 0.0.27](#capabilities-in-0027) — release inventory
 - [JS API surface](#js-api-surface) — what every export does
 - [Bundle anatomy](#bundle-anatomy) — output shape, sizes, budgets
 - [Parameter set](#parameter-set) — ML-KEM-768 only
@@ -85,7 +85,7 @@ your project, or add it as a local dependency
 
 ```toml
 [dependencies]
-kyberlib-wasm = "0.0.26"
+kyberlib-wasm = "0.0.27"
 ```
 
 You need [Rust](https://rustup.rs/) stable ≥ 1.89 (the declared
@@ -153,7 +153,7 @@ WebCrypto AES-GCM combiner.
 ## The kyberlib ecosystem
 
 kyberlib is one library and the tools built around it, all at version
-0.0.26. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
+0.0.27. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
 `kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
 unpublished until the third-party audit. The CLI, the C library and the
 two SDKs are experimental previews: built from source, not published,
@@ -275,7 +275,7 @@ without its own signed artefacts; see
 
 ---
 
-## Capabilities in 0.0.26
+## Capabilities in 0.0.27
 
 | Capability | Status |
 |---|---|

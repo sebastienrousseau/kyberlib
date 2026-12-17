@@ -68,7 +68,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 ```toml
 [dependencies]
-kyberlib = "0.0.26"
+kyberlib = "0.0.27"
 ```
 
 Or `cargo add kyberlib`.
@@ -79,7 +79,7 @@ allocator is needed: the core crate never allocates.
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.26", default-features = false }
+kyberlib = { version = "0.0.27", default-features = false }
 ```
 
 **WebAssembly.** The core crate builds for `wasm32-unknown-unknown`; for
@@ -148,7 +148,7 @@ The 32-byte shared secret is a key for a symmetric cipher such as an AEAD.
 ## The kyberlib ecosystem
 
 kyberlib is one library and the tools built around it, all at version
-0.0.26. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
+0.0.27. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
 `kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
 unpublished until the third-party audit. The CLI, the C library and the
 two SDKs are experimental previews: built from source, not published,
@@ -287,7 +287,7 @@ default.
 ```toml
 # Run ML-KEM inside the AWS-LC FIPS module.
 [dependencies]
-kyberlib = { version = "0.0.26", features = ["fips"] }
+kyberlib = { version = "0.0.27", features = ["fips"] }
 ```
 
 ---
@@ -364,13 +364,13 @@ commit; `Cargo.lock` is committed and CI builds `--locked`; commits on
 **Verifying a release.**
 
 ```bash
-gh release download v0.0.26 -R sebastienrousseau/kyberlib \
-  --pattern 'kyberlib-0.0.26.crate*' --pattern SHA256SUMS
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.26.crate
+gh release download v0.0.27 -R sebastienrousseau/kyberlib \
+  --pattern 'kyberlib-0.0.27.crate*' --pattern SHA256SUMS
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.27.crate
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --bundle kyberlib-0.0.26.crate.sigstore.json kyberlib-0.0.26.crate
+  --bundle kyberlib-0.0.27.crate.sigstore.json kyberlib-0.0.27.crate
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 

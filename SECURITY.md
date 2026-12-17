@@ -8,8 +8,8 @@ upstream consumers should track the latest patch number.
 
 | Version  | Supported |
 |----------|:---------:|
-| `0.0.26`  |     ✅    |
-| `< 0.0.26`|     ❌    |
+| `0.0.27`  |     ✅    |
+| `< 0.0.27`|     ❌    |
 
 A `v1.0.0` will not be tagged until the
 [third-party security audit](docs/audits/README.md#status)

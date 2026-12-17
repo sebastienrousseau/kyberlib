@@ -29,6 +29,9 @@ url = "https://raw.githubusercontent.com/zcash/rust-ecosystem/main/supply-chain/
 audit-as-crates-io = true
 criteria = "safe-to-deploy"
 
+[policy.kyberlib-simd]
+audit-as-crates-io = false
+
 [policy.kyberlib-wasm]
 audit-as-crates-io = true
 criteria = "safe-to-deploy"

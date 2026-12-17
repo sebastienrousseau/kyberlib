@@ -16,7 +16,7 @@ each item.
 
 | When | What | Done when |
 | --- | --- | --- |
-| Next release (`0.0.26`) | SIMD kernels for x86_64 (AVX2, AVX-512) and aarch64 (NEON, FEAT_SHA3) in `kyberlib-simd`, the only crate with `unsafe` code ([ADR 0011](adr/0011-kyberlib-simd.md)); the Lean 4 extraction of the scalar code | Tagged and published, with the usual signed evidence ([`VERIFYING.md`](VERIFYING.md)) |
+| Released 2026-12-17 (`0.0.26`) | SIMD kernels for x86_64 (AVX2, AVX-512) and aarch64 (NEON, FEAT_SHA3) in `kyberlib-simd`, the only crate with `unsafe` code ([ADR 0011](adr/0011-kyberlib-simd.md)); the Lean 4 extraction of the scalar code | Tagged and published, with the usual signed evidence ([`VERIFYING.md`](VERIFYING.md)) |
 | January 2027 | Four weeks of nightly fuzzing with no failure | Item 4 of the [v1.0 checklist](RELEASE-1.0-CHECKLIST.md) is met (from 2027-01-02) |
 | 2027 | A third-party security audit ([status](audits/README.md#status), [RFP](audits/RFP-v1.0.md)) | The report is published under `docs/audits/` and every finding is fixed and re-verified |
 | After the audit | Publish `kyberlib-hybrid` (X25519MLKEM768 and the other TLS groups, X-Wing) and `kyberlib-pkcs8` to crates.io | Both crates are on crates.io |
