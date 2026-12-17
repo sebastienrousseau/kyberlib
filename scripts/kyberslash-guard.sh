@@ -28,17 +28,18 @@ cd "$REPO_ROOT"
 
 # Forbidden patterns. Each is an extended regex.
 #
-# The two leading-operator forms cover every variant we care about
-# because `\bKYBER_Q\b` matches `KYBER_Q` regardless of whether it's
-# preceded by `(`, ` `, `\t`, `<<`, etc. — and that's the half that
-# isn't filtered out by the comment-stripping pass.
+# `/` or `%` followed by KYBER_Q, optionally inside parentheses. The
+# boundary after KYBER_Q is spelled out: in awk `\b` is a backspace,
+# not a word boundary, and with it these patterns never matched (fixed
+# in 0.0.26; scripts/test-kyberslash-guard.sh keeps them honest).
 declare -a PATTERNS=(
-    '/[[:space:]]*KYBER_Q\b'
-    '%[[:space:]]*KYBER_Q\b'
+    '/[[:space:]]*[(]*[[:space:]]*KYBER_Q([^A-Za-z0-9_]|$)'
+    '%[[:space:]]*[(]*[[:space:]]*KYBER_Q([^A-Za-z0-9_]|$)'
 )
 
 declare -a FILES
-mapfile -t FILES < <(find crates/kyberlib/src -name '*.rs' -type f)
+# Directories to scan: the arguments, or the library source.
+mapfile -t FILES < <(find "${@:-crates/kyberlib/src}" -name '*.rs' -type f)
 
 VIOLATIONS=0
 
@@ -58,7 +59,14 @@ scan_file() {
     local pattern="$2"
 
     awk -v pat="$pattern" -v file="$file" '
-        BEGIN { safe_armed = 0; violations = 0 }
+        BEGIN { safe_armed = 0; violations = 0; in_test = 0 }
+        # Test-only code never runs in the library: skip a top-level
+        # `#[cfg(test)]` module, to its closing brace or its `;`.
+        /^#\[cfg\(test\)\]/ { in_test = 1; next }
+        in_test {
+            if ($0 ~ /^}/ || $0 ~ /^mod [^{]*;[[:space:]]*$/) { in_test = 0 }
+            next
+        }
         {
             # Strip leading whitespace for classification.
             stripped = $0
@@ -83,14 +91,14 @@ scan_file() {
             if (match($0, pat)) {
                 if (safe_armed == 1) {
                     # Annotated — allowed.
-                    safe_armed = 0
                 } else {
                     printf "  %s:%d: %s\n", file, NR, $0
                     violations++
                 }
             }
-            # Any non-comment line consumes the marker.
-            safe_armed = 0
+            # The marker covers one statement, which may wrap: it is
+            # consumed by the line that ends the statement.
+            if (stripped ~ /[;{}][[:space:]]*$/) { safe_armed = 0 }
         }
         END { exit (violations == 0 ? 0 : 1) }
     ' "$file"

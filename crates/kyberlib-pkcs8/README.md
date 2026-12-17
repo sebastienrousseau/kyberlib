@@ -79,5 +79,5 @@ the file without running the KDF. The trait method
 ## Status
 
 `publish = false` until the third-party audit
-([#280](https://github.com/sebastienrousseau/kyberlib/issues/280))
+([status](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/audits/README.md#status))
 closes.

@@ -3,7 +3,7 @@
 
 # AGENTS.md — kyberlib
 
-`kyberlib` is a pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768, and -1024) post-quantum key-encapsulation library workspace, verified against all 180 NIST ACVP vectors, supporting `std`, `no_std` + `alloc`, and WebAssembly (`kyberlib-wasm`).
+`kyberlib` is a pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768, and -1024) post-quantum key-encapsulation library workspace, verified against all 240 NIST ACVP vectors, supporting `std`, `no_std` (no allocator needed), and WebAssembly (`kyberlib-wasm`).
 
 All global standards in <https://github.com/sebastienrousseau/standards> (`AGENTS.md` §0–15, `REPO-STANDARD.md`, `README-TEMPLATE.md`, `PR-TEMPLATE.md`) apply here. Where this file is stricter or more specific, this file wins.
 

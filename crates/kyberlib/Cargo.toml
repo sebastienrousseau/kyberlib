@@ -46,6 +46,9 @@ rand_core = { workspace = true }
 sha2      = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 zeroize   = { workspace = true }
+# First-party: the AVX2 kernels, which hold all of kyberlib's `unsafe`
+# so that this crate can keep `#![forbid(unsafe_code)]`.
+kyberlib-simd = { path = "../kyberlib-simd", version = "0.0.26", default-features = false, optional = true }
 rustcrypto-kem = { workspace = true, optional = true }
 hybrid-array   = { workspace = true, optional = true }
 
@@ -68,6 +71,9 @@ insta       = { workspace = true }
 # Welch's t-test for the constant-time analysis harness
 # (`benches/dudect.rs`). Pairs with `scripts/dudect.sh`.
 dudect-bencher = { workspace = true }
+# RustCrypto ML-KEM for the comparison benchmark (`benches/compare.rs`,
+# `make paper-bench`). Dev-only; approved by name 2026-12-15.
+ml-kem = { workspace = true }
 
 [lib]
 # v0.0.7 narrows `crate-type` from `["cdylib", "rlib", "staticlib"]` to `rlib`
@@ -81,6 +87,10 @@ path       = "src/lib.rs"
 [[bench]]
 name    = "api"
 harness = false   # criterion provides its own main via `criterion_main!`
+
+[[bench]]
+name    = "compare"
+harness = false   # same-machine comparison with RustCrypto ml-kem
 
 # dudect-bencher Welch's t-test harness for constant-time analysis.
 # Run with: `cargo bench -p kyberlib --bench dudect -- --continuous decap_valid_vs_invalid`
@@ -105,7 +115,7 @@ required-features = ["hazmat"]
 #
 # `std` is on by default so `cargo build` works for typical applications.
 # For embedded / `no_std` consumers set `default-features = false`.
-default = ["std"]
+default = ["std", "simd", "key-cache"]
 
 ### Export IND-CPA primitives (advanced — bypasses the FO transform).
 hazmat = []
@@ -115,7 +125,19 @@ hazmat = []
 # Removed from FIPS 203; retained pre-spec-migration for compatibility.
 90s          = ["dep:sha2"]
 90s-fixslice = ["90s", "dep:aes", "dep:ctr"]
-std          = ["zeroize/std"]
+std          = ["zeroize/std", "kyberlib-simd?/std"]
+# `simd` runs Keccak four states at a time with AVX2 when the CPU has it
+# (detected at run time with `std`; without `std`, only when the build
+# targets AVX2), through the kyberlib-simd crate. Output is identical;
+# turn it off (`default-features = false, features = ["std"]`) for a
+# build with no `unsafe` code anywhere in kyberlib's own crates.
+simd         = ["dep:kyberlib-simd"]
+# `key-cache` keeps each typed key's expanded matrix and t̂ (as
+# RustCrypto ml-kem does with `alloc`), so encapsulation and the
+# re-encryption in decapsulation skip sampling them: faster on a reused
+# key, at 3 to 10 KB more per key value. Off, the keys stay small (for
+# small stacks); the output is the same either way.
+key-cache    = []
 # `benchmarking` re-exports the internal `kem::*` module for hazmat-
 # style access from `benches/api.rs`. Not for production use — the
 # public API is `keypair` / `encapsulate` / `decapsulate` and the typed

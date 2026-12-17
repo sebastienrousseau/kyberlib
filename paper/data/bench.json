@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-17",
+  "commit": "af12914cf54a",
+  "sources": {
+    "crates/kyberlib/src": "250fcba99432481bb5b14d45ecbc1f1435c3c0cb",
+    "crates/kyberlib-simd/src": "0354288923d78378163e280d9427f0534a0f0b31",
+    "crates/kyberlib/Cargo.toml": "c9fd69e3d51a7ede58ace76f2846761fca1ffdd0",
+    "crates/kyberlib-simd/Cargo.toml": "34d6b1450a52fb64881537e644b214be657d74a1",
+    "crates/kyberlib/benches/compare.rs": "d6c029a7715992ee2e32467a2ad09858643d4e08",
+    "Cargo.toml": "3f512a574ef21cda6923893c141965ca975a62ae",
+    "Cargo.lock": "dc2a580193af9c699b3b03e66e38fcba841d04f6"
+  },
+  "dirty": false,
+  "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+  "cpu_simd": [
+    "avx2",
+    "avx512f"
+  ],
+  "pinned_cpu": "cpu15 (5.16 GHz max)",
+  "arch": "x86_64",
+  "os": "Linux 7.3.8-1-cachyos",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "profile": "bench (release, criterion median, 95% interval)",
+  "kyberlib": "0.0.26",
+  "ml_kem": "0.3.8",
+  "ml_kem_features": "default (alloc: the key caches the matrix)",
+  "us": {
+    "ML-KEM-512": {
+      "kyberlib": {
+        "keygen": {
+          "median": 4.29,
+          "ci95": [
+            4.29,
+            4.29
+          ]
+        },
+        "encaps": {
+          "median": 1.97,
+          "ci95": [
+            1.97,
+            1.97
+          ]
+        },
+        "decaps": {
+          "median": 3.85,
+          "ci95": [
+            3.84,
+            3.85
+          ]
+        }
+      },
+      "ml-kem": {
+        "keygen": {
+          "median": 4.82,
+          "ci95": [
+            4.81,
+            4.82
+          ]
+        },
+        "encaps": {
+          "median": 2.79,
+          "ci95": [
+            2.78,
+            2.79
+          ]
+        },
+        "decaps": {
+          "median": 4.69,
+          "ci95": [
+            4.69,
+            4.69
+          ]
+        }
+      }
+    },
+    "ML-KEM-768": {
+      "kyberlib": {
+        "keygen": {
+          "median": 7.09,
+          "ci95": [
+            7.07,
+            7.11
+          ]
+        },
+        "encaps": {
+          "median": 2.01,
+          "ci95": [
+            2.01,
+            2.02
+          ]
+        },
+        "decaps": {
+          "median": 4.68,
+          "ci95": [
+            4.68,
+            4.68
+          ]
+        }
+      },
+      "ml-kem": {
+        "keygen": {
+          "median": 7.52,
+          "ci95": [
+            7.5,
+            7.53
+          ]
+        },
+        "encaps": {
+          "median": 3.09,
+          "ci95": [
+            3.08,
+            3.12
+          ]
+        },
+        "decaps": {
+          "median": 5.8,
+          "ci95": [
+            5.79,
+            5.8
+          ]
+        }
+      }
+    },
+    "ML-KEM-1024": {
+      "kyberlib": {
+        "keygen": {
+          "median": 9.14,
+          "ci95": [
+            9.14,
+            9.16
+          ]
+        },
+        "encaps": {
+          "median": 2.57,
+          "ci95": [
+            2.57,
+            2.58
+          ]
+        },
+        "decaps": {
+          "median": 6.16,
+          "ci95": [
+            6.15,
+            6.16
+          ]
+        }
+      },
+      "ml-kem": {
+        "keygen": {
+          "median": 10.71,
+          "ci95": [
+            10.7,
+            10.72
+          ]
+        },
+        "encaps": {
+          "median": 3.48,
+          "ci95": [
+            3.43,
+            3.48
+          ]
+        },
+        "decaps": {
+          "median": 6.9,
+          "ci95": [
+            6.9,
+            6.9
+          ]
+        }
+      }
+    }
+  }
+}

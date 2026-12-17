@@ -41,6 +41,7 @@ macro_rules! strict_decapsulate {
                 backend_try_decapsulate::<$p>(
                     self.as_bytes(),
                     ct.as_bytes(),
+                    self.1.view::<$p>(),
                 )
             }
         }

@@ -37,5 +37,27 @@ pub(crate) fn barrett_reduce(a: i16) -> i16 {
     let mut t = v * a as i32 + (1 << 25);
     t >>= 26;
     t *= KYBER_Q as i32;
-    a - t as i16
+    // In i32: `t` can leave the i16 range (|a| >= 31626); the result can't.
+    (a as i32 - t) as i16
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// FIPS 203 needs `a mod± q`; the Lean model found that the i16
+    /// subtraction overflowed (a panic with overflow checks) for 2285
+    /// inputs with |a| ≥ 31626. Checked on every i16.
+    #[test]
+    fn barrett_reduce_is_centred_mod_q_for_every_i16() {
+        let q = i32::from(KYBER_Q as i16);
+        for a in i16::MIN..=i16::MAX {
+            let r = i32::from(barrett_reduce(a));
+            assert_eq!((r - i32::from(a)).rem_euclid(q), 0, "a = {a}");
+            assert!(
+                (-(q - 1) / 2..=(q - 1) / 2).contains(&r),
+                "a = {a}, r = {r}"
+            );
+        }
+    }
 }

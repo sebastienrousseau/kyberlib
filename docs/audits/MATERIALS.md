@@ -6,7 +6,7 @@
 ## 1. The repository
 
 * Clone: `git clone https://github.com/sebastienrousseau/kyberlib.git`
-* Audit baseline tag: `v0.0.22` (per D1 in `docs/IMPLEMENTATION-PLAN.md`); delta review covers subsequent releases through `v0.0.25` (including `kyberlib::fips::try_decapsulate`).
+* Audit target tag: `v0.0.26`, the first release with `unsafe` code (`kyberlib-simd`); D1 in `docs/IMPLEMENTATION-PLAN.md` named `v0.0.22`, and the RFP (§1) asks the maintainer to confirm the tag before sending.
 * HEAD at audit kickoff: (filled in at handover — see the maintainer's
   pin-commit reference in the contract exhibit)
 
@@ -16,10 +16,11 @@
 |---|------|---------|
 | 1 | `README.md` | What kyberlib does and how to install it |
 | 2 | `SECURITY.md` | Threat model, CT guarantees, FIPS path, disclosure SLA |
-| 3 | `CHANGELOG.md` | Release history (audit baseline `v0.0.22`; delta through `v0.0.25`) |
+| 3 | `CHANGELOG.md` | Release history (audit target `v0.0.26`) |
 | 4 | `docs/COMPARISON.md` | How kyberlib stacks against `ml-kem`, `libcrux-ml-kem`, `oqs`, `aws-lc-rs` |
 | 5 | `docs/adr/0001-fips203-migration.md` | Why and how kyberlib migrated from Kyber R3 to FIPS 203 |
-| 6 | `docs/adr/0009-remove-avx2-backend.md` | Why there is no SIMD or `unsafe` code (supersedes ADR 0002) |
+| 6 | `docs/adr/0009-remove-avx2-backend.md` | Why the AVX2 C and assembly backend was removed (supersedes ADR 0002) |
+| 6a | `docs/adr/0011-kyberlib-simd.md` | Why the SIMD kernels, and all of kyberlib's `unsafe` code, live in `kyberlib-simd` |
 | 7 | `docs/adr/0003-kyberslash-audit.md` | The KyberSlash audit + regression-guard scheme |
 | 8 | `docs/patches/phase-2b-evidence.md` | Per-patch ACVP evidence for the FIPS 203 migration |
 
@@ -116,6 +117,7 @@ Does not run by default.
 |-----------|----------------|
 | `decapsulate` never panics, never branches on validity | `crates/kyberlib/src/kem.rs::decrypt_message`; FIPS 203 §6.3 implicit rejection |
 | Zero `unsafe` in kyberlib | `#![forbid(unsafe_code)]` at the `crates/kyberlib/src/lib.rs` root, in every build |
+| SIMD kernels give the scalar code's exact output | `crates/kyberlib-simd` (safe API, declines without the CPU features); differential tests in `crates/kyberlib/src/reference/{ntt_tests,cbd,sample,permute,compress_tests}.rs`; CI runs the tests at each level on x86_64 (`KYBERLIB_SIMD`, job `simd-levels`) and on Linux aarch64 (job `simd-aarch64`), and macOS runs the aarch64 kernels on Apple silicon; CT Valgrind runs the x86_64 kernels only, and its `--canary` build shows a planted leak is still reported |
 | Secret keys are `!Copy + ZeroizeOnDrop` | `MlKem768DecapKey` in `crates/kyberlib/src/ml_kem.rs`; legacy `Keypair` likewise |
 | No secret-dependent `/` or `%` against `KYBER_Q` | `scripts/kyberslash-guard.sh` CI gate + 5 audited `// kyberslash-guard: safe` annotations |
 | Length validation surfaces `Err(InvalidInput / InvalidLength)`, never panics | `try_from_slice` constructors on the typed wrappers; `fuzz/fuzz_targets/fuzz_decap.rs` exercises this |
@@ -153,8 +155,8 @@ Flag if they're materially different from how we've documented them:
 * **The legacy `keypair()` / `Keypair`** is soft-deprecated. Audits
   attention should be on the typed `MlKem768::generate()` path.
 * **`dudect` isolated-core rerun before `v1.0.0`.** Full `dudect` runs
-  are recorded per release from `v0.0.20` on (latest: `v0.0.25`,
-  `max |t|` 2.70, `docs/audits/dudect/0.0.25.md`), captured on a pinned
+  are recorded per release from `v0.0.20` on (latest: `v0.0.26`,
+  `max |t|` 2.59, `docs/audits/dudect/0.0.26.md`), captured on a pinned
   laptop core with boost on. An isolated-core rerun with boost off is
   still required before `v1.0.0` (`docs/RELEASE-1.0-CHECKLIST.md`,
   item 2).
@@ -174,4 +176,4 @@ Final on the contract exhibit. For reference:
 
 * **Maintainer:** see `RFP-v1.0.md` §1.
 * **Security-disclosure email:** see `SECURITY.md`.
-* **Tracking issue:** [#280](https://github.com/sebastienrousseau/kyberlib/issues/280).
+* **Status:** the checklist in [`README.md`](README.md#status).

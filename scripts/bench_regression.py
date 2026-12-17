@@ -6,7 +6,7 @@
 Run after a comparison, e.g. on the release candidate:
 
     cargo bench -p kyberlib --features benchmarking --bench api \\
-        -- --baseline <previous-release> --noplot
+        -- --baseline-lenient <previous-release> --noplot
     python3 scripts/bench_regression.py
 
 It reads criterion's own `change/estimates.json` for every benchmark and
@@ -14,6 +14,15 @@ fails when the mean slowed down by more than the threshold (default 5%)
 and the whole 95% confidence interval is a slowdown, so noise alone does
 not trip it. On the reference host, run-to-run noise is under 0.5%
 (docs/BENCHMARKS.md).
+
+A benchmark added since the baseline has nothing to compare with:
+`make bench-compare` passes `--baseline-lenient` so criterion measures
+it anyway, and this script lists it as new, so a renamed benchmark
+shows up instead of silently leaving the gate. The list covers every
+benchmark under the criterion directory without a comparison, so on a
+reused target directory it also shows other bench targets' results
+(for example `compare/*` from `make paper-bench`): it can over-report,
+never hide one.
 """
 
 from __future__ import annotations
@@ -44,6 +53,15 @@ def changes(root: Path) -> list[tuple[str, float, float]]:
     return out
 
 
+def uncompared(root: Path) -> list[str]:
+    """Ids of benchmarks measured in this run with no baseline to compare."""
+    out = []
+    for meta in sorted(root.glob("**/new/benchmark.json")):
+        if not (meta.parent.parent / "change" / "estimates.json").is_file():
+            out.append(json.loads(meta.read_text())["full_id"])
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--threshold", type=float, default=5.0, help="allowed slowdown, percent")
@@ -68,7 +86,11 @@ def main() -> int:
         print(f"ERROR: {len(failed)} benchmark(s) slower by more than {args.threshold}%: {failed}",
               file=sys.stderr)
         return 1
-    print(f"bench-regression: OK ({len(rows)} benchmarks within {args.threshold}%)")
+    new = uncompared(root)
+    for name in new:
+        print(f"new  {name}")
+    print(f"bench-regression: OK ({len(rows)} benchmarks within {args.threshold}%, "
+          f"{len(new)} new without a baseline)")
     return 0
 
 

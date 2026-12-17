@@ -162,11 +162,59 @@ modifications are required.
   auditing this same surface. The grep gate covers the regression
   risk for the existing pattern; new patterns need new entries.
 
+## Re-audit, 2026-12-15 (0.0.26)
+
+Checked against the published paper (TCHES 2025(2):209–234, version of
+2025-01-15), which lists kyberlib among the libraries patched after
+disclosure.
+
+**The source guard never matched.** Its awk patterns ended in `\b`,
+which awk reads as a backspace, not a word boundary, so
+`scripts/kyberslash-guard.sh` passed on any input from 0.0.7 to 0.0.25.
+Reinserting the paper's KyberSlash1 line into `compress_d1` passed it.
+The patterns now spell out the boundary, also catch `/ (KYBER_Q …)`,
+skip `#[cfg(test)]` modules, and let a `safe` marker cover a statement
+that wraps. `scripts/test-kyberslash-guard.sh` feeds the guard the
+paper's three vulnerable lines and a `%` form and fails if any passes;
+it fails on the old guard.
+
+**The source was clean regardless.** Every remaining `/` or `%` on
+`KYBER_Q` is a compile-time constant (`KYBER_Q / 2`, the Barrett and
+Montgomery constants, a buffer size), and all secret-path compression
+uses multiply-and-shift: `80635 / 2^28` for d = 1, `315 / 2^20` for
+d = 4, 5 and `20642679 / 2^36` for d = 10, 11. The Lean theorems in
+`proofs/lean/KyberlibProofs/Arith.lean` show each equals FIPS 203
+`Compress_d` on its whole domain.
+
+**Compiled code.** As the paper observes for C, the compiler decides:
+`(((t << 1) + 1664) / 3329) & 1` compiles to a multiplication at
+opt-level 3 and to a divide instruction at opt-level z, on x86_64,
+aarch64 and Cortex-M4 alike (verified with a one-function crate).
+`scripts/kyberslash_asm.py` (`make kyberslash-asm`, CI job
+`kyberslash-asm`) therefore checks kyberlib's release assembly for
+x86_64, aarch64, thumbv7em (Cortex-M4F), riscv32imac and wasm32 at
+opt-level 3, s and z. Result: no division at 3 or s on any target; at
+z, divisions appear only in `gen_matrix` (rejection sampling of the
+public matrix), `coefficients_reduced` (`len / 3` of a public key) and
+`shake256` (output length / rate), all on public operands; none in
+compression, message decoding, the NTT, reduction, noise sampling or
+decapsulation. With the KyberSlash1 line reinserted, the check fails at
+opt-level z with `idivl` (x86_64) and `sdiv` (Cortex-M4) in
+`poly_tomsg`, and passes at opt-level 3: a check at the default
+opt-level alone would miss it.
+
+**Not covered.** The check reads instructions, not timing: it cannot
+see a division hidden in a dependency (the library has none on the
+secret path) or a variable-time multiply on cores that have one. The
+paper's Valgrind patch, which flags variable-latency instructions on
+secret data at run time, is not part of CI.
+
 ## References
 
 * Bernstein et al., "KyberSlash: Exploiting secret-dependent
   division timings in Kyber implementations", eprint 2023/1933,
-  TCHES 2025 — <https://eprint.iacr.org/2023/1933>
+  TCHES 2025(2):209–234 — <https://eprint.iacr.org/2023/1933>,
+  <https://kyberslash.cr.yp.to/kyberslash-20250115.pdf>
 * Project Eleven, "PQ implementation vulnerabilities Volume 1: A
   RustCrypto side-channel CVE" (CVE-2026-22705, Feb 2026) —
   the same class of bug landed in RustCrypto's `ml-dsa` and was

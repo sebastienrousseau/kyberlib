@@ -12,19 +12,20 @@ decryption noise
     e^T r - s^T (e1 + du_err) + e2 + dv_err
 
 is built by direct convolution (no FFT, which would drown the tail in
-rounding error), and the failure rate is bounded by 256 times the
-probability that one coefficient decodes wrongly (a union bound over the
-coefficients, as in the submission). Two decoders are reported:
+rounding error), treating every term, rounding errors included, as an
+independent draw. That independence is a modelling assumption: in K-PKE
+the rounding errors are functions of the ciphertext. The failure rate is
+then bounded by 256 times the probability that one coefficient decodes
+wrongly (a union bound over the coefficients, as in the submission).
 
-- "reference": fails when |noise| > q/4, the submission script's rule;
-- "exact": the FIPS 203 decoder Compress_1, which is not symmetric. For a
-  message bit of 1, noise of +832 already decodes wrongly, so the worse of
-  the two bits is reported.
-
-Both land 0.1 to 0.4 below the FIPS 203 value in log2, so the published
-rates are the slightly more conservative ones; the source of the last
-fraction of a bit is not public. Probabilities below 2^-300 are dropped as
-the distributions grow, as in the submission script.
+FIPS 203 decodes a 1 (embedded as 1665) wrongly from T = +832 and a 0 from
+T = +833, so the events differ by one integer. Reported, as log2 of 256 p:
+strict |T| >= 833 (the submission's |T| > q/4), bit 0, bit 1, their mean,
+and the conservative |T| >= 832. The conservative tail rounds to the
+FIPS 203 values at one decimal (2^-138.775, 2^-164.812, 2^-174.761),
+which explains them; see also Stehle's reconciliation of FIPS 203 Table 1.
+Probabilities below 2^-300 are dropped as the distributions grow, as in
+the submission script.
 
 The parameters are read from crates/kyberlib/src/paramsets.rs, so a
 change to the code's k, eta1, eta2, du or dv is a change to the numbers
@@ -32,9 +33,9 @@ checked here.
 
 Usage: failure_probability.py [--check]
   --check  exit 1 unless the code's parameters are FIPS 203's and, for every
-           parameter set, the exact-decoder rate is no larger than the
-           FIPS 203 value and within 0.5 of it in log2
+           parameter set, the conservative tail rounds to the FIPS 203 value
 """
+
 import argparse
 import math
 import re
@@ -44,7 +45,7 @@ from pathlib import Path
 
 Q = 3329
 N = 256
-CUTOFF = 2.0 ** -300
+CUTOFF = 2.0**-300
 
 # name: (k, eta1, eta2, du, dv, FIPS 203 log2 failure rate)
 PARAMS = {
@@ -62,9 +63,13 @@ def code_params():
     text = PARAMSETS.read_text(encoding="utf-8")
     eta2 = int(re.search(r"const ETA2: usize = (\d+);", text).group(1))
     found = {}
-    for size, body in re.findall(r"impl MlKemParams for crate::MlKem(\d+) \{(.*?)\n\}", text, re.S):
+    for size, body in re.findall(
+        r"impl MlKemParams for crate::MlKem(\d+) \{(.*?)\n\}", text, re.DOTALL
+    ):
         consts = dict(re.findall(r"const (\w+): usize = (\d+);", body))
-        found[f"ML-KEM-{size}"] = tuple(int(consts.get(c, eta2)) for c in ("K", "ETA1", "ETA2", "DU", "DV"))
+        found[f"ML-KEM-{size}"] = tuple(
+            int(consts.get(c, eta2)) for c in ("K", "ETA1", "ETA2", "DU", "DV")
+        )
     return found
 
 
@@ -142,13 +147,23 @@ def decodes(x):
 
 
 def log2_failures(k, eta1, eta2, du, dv):
-    """log2 of 256 * P(wrong bit), by the reference rule and the exact decoder."""
+    """log2 of 256 * P(event) for each failure event of one coefficient.
+
+    strict: |T| >= 833 (the submission's |T| > q/4); bit0, bit1: the FIPS
+    203 decoder gets a 0 (embedded as 0) or a 1 (embedded as 1665) wrong,
+    which happens from T = +833 and T = +832 respectively; fair: the mean
+    of the two bits; conservative: |T| >= 832, both endpoints counted.
+    """
     law = noise_law(k, eta1, eta2, du, dv)
-    reference = sum(p for x, p in law.items() if abs(x) > Q / 4)
     half = (Q + 1) // 2
-    bit0 = sum(p for x, p in law.items() if decodes(x) != 0)
-    bit1 = sum(p for x, p in law.items() if decodes(half + x) != 1)
-    return math.log2(N * reference), math.log2(N * max(bit0, bit1))
+    p = {
+        "strict": sum(p for x, p in law.items() if abs(x) >= 833),
+        "bit0": sum(p for x, p in law.items() if decodes(x) != 0),
+        "bit1": sum(p for x, p in law.items() if decodes(half + x) != 1),
+        "conservative": sum(p for x, p in law.items() if abs(x) >= 832),
+    }
+    p["fair"] = (p["bit0"] + p["bit1"]) / 2
+    return {name: math.log2(N * v) for name, v in p.items()}
 
 
 def main():
@@ -159,15 +174,22 @@ def main():
     code = code_params()
     for name, expected in PARAMS.items():
         if code.get(name) != expected[:5]:
-            print(f"ERROR: {name} in paramsets.rs is {code.get(name)}, FIPS 203 says {expected[:5]}", file=sys.stderr)
+            print(
+                f"ERROR: {name} in paramsets.rs is {code.get(name)}, FIPS 203 says {expected[:5]}",
+                file=sys.stderr,
+            )
             failed.append(name)
     for name, (k, eta1, eta2, du, dv, fips) in PARAMS.items():
-        reference, exact = log2_failures(k, eta1, eta2, du, dv)
-        print(f"{name}: reference 2^{reference:.2f}, exact decoder 2^{exact:.2f} (FIPS 203: 2^{fips})")
-        if not fips - 0.5 <= exact <= fips:
+        r = log2_failures(k, eta1, eta2, du, dv)
+        cells = ", ".join(f"{event} 2^{v:.3f}" for event, v in r.items())
+        print(f"{name}: {cells} (FIPS 203: 2^{fips})")
+        if round(r["conservative"], 1) != fips:
             failed.append(name)
     if args.check and failed:
-        print(f"ERROR: outside [FIPS 203 - 0.5, FIPS 203]: {', '.join(failed)}", file=sys.stderr)
+        print(
+            f"ERROR: |T| >= 832 does not round to the FIPS 203 value: {', '.join(failed)}",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

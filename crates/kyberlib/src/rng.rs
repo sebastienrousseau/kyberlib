@@ -24,7 +24,8 @@ use rand_core::{CryptoRng, RngCore};
 ///
 /// * `x` - A mutable slice of bytes to be filled with random data.
 /// * `len` - The number of random bytes to generate.
-/// * `rng` - A mutable reference to the RNG.
+/// * `random` - A mutable reference to the RNG. (Not `rng`: that name
+///   would shadow this module in the Lean model, plan P3.1.)
 ///
 /// # Errors
 ///
@@ -49,7 +50,7 @@ use rand_core::{CryptoRng, RngCore};
 pub fn randombytes<R>(
     x: &mut [u8],
     len: usize,
-    rng: &mut R,
+    random: &mut R,
 ) -> Result<(), KyberLibError>
 where
     R: RngCore + CryptoRng,
@@ -58,6 +59,7 @@ where
         return Err(KyberLibError::InvalidLength);
     }
 
-    rng.try_fill_bytes(&mut x[..len])
+    random
+        .try_fill_bytes(&mut x[..len])
         .map_err(|_| KyberLibError::RandomBytesGeneration)
 }

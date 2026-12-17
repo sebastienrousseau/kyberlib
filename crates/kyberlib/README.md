@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=for-the-badge" alt="License" /></a>
-  <a href="https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0001-fips203-migration.md"><img src="https://img.shields.io/badge/FIPS_203-ML--KEM_ACVP_180%2F180-success?style=for-the-badge" alt="FIPS 203 conformance" /></a>
+  <a href="https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0001-fips203-migration.md"><img src="https://img.shields.io/badge/FIPS_203-ML--KEM_ACVP_240%2F240-success?style=for-the-badge" alt="FIPS 203 conformance" /></a>
 </p>
 
 ---
@@ -43,7 +43,7 @@
 
 - [Migrating to FIPS 203 ML-KEM](#migrating-to-fips-203-ml-kem) — `diff`-style snippets from `pqcrypto-kyber`, `RustCrypto/ml-kem`, `libcrux-ml-kem`, `oqs-rs`, and the legacy `kyberlib` 0.0.6 surface
 - [Why this approach?](#why-this-approach) — design rationale
-- [Capabilities in 0.0.25](#capabilities-in-0025) — release inventory
+- [Capabilities in 0.0.26](#capabilities-in-0026) — release inventory
 - [Two APIs, one KEM](#two-apis-one-kem) — legacy free functions vs. type-state `KemCore`
 - [Features](#features) — Cargo-feature capability list
 - [Library usage](#library-usage) — keygen, encapsulate, decapsulate
@@ -67,7 +67,7 @@
 
 ```toml
 [dependencies]
-kyberlib = "0.0.25"
+kyberlib = "0.0.26"
 ```
 
 You need [Rust](https://rustup.rs/) stable ≥ 1.89 (the declared MSRV).
@@ -85,7 +85,7 @@ make ci          # fmt + clippy + doc + test + deny + machete + kyberslash-guard
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.25", default-features = false }
+kyberlib = { version = "0.0.26", default-features = false }
 ```
 
 Requires `alloc` (because of `Vec` buffers in the rejection sampler).
@@ -119,6 +119,37 @@ fn handshake<R: CryptoRng + RngCore>(rng: &mut R)
 A user-supplied `rand_core::OsRng` works on most hosted platforms;
 on bare metal, plug a vetted TRNG. `kyberlib` never reaches for
 `std::*` to find randomness — the caller is always in control.
+
+### Using `rand` 0.9, 0.10 or any other RNG
+
+The RNG-taking methods (`generate`, `encapsulate`) accept a `rand_core`
+0.6 RNG, which is what `rand` 0.8 provides. Passing an RNG from `rand`
+0.9 fails with "there are multiple different versions of crate
+`rand_core` in the dependency graph". Two ways round it, neither needing
+a second `rand`:
+
+- **Any RNG, any version:** draw the bytes yourself and use the seeded
+  methods, FIPS 203 `KeyGen_internal` and `Encaps_internal`:
+
+  ```rust
+  use kyberlib::{KemCore, MlKem768};
+  use rand::{RngCore, SeedableRng}; // rand 0.9
+  use rand_chacha::ChaCha20Rng;     // rand_chacha 0.9
+
+  let mut rng = ChaCha20Rng::from_os_rng();
+  let (mut d, mut z, mut m) = ([0u8; 32], [0u8; 32], [0u8; 32]);
+  rng.fill_bytes(&mut d);
+  rng.fill_bytes(&mut z);
+  rng.fill_bytes(&mut m);
+  let (dk, ek) = MlKem768::generate_from_seed(&d, &z)?;
+  let (ct, ss) = ek.encapsulate_from_seed(&m)?;
+  assert_eq!(ss, dk.decapsulate(&ct));
+  ```
+
+  The bytes must come from a cryptographically secure RNG, and `m` must
+  be fresh for every encapsulation.
+- **`rand` 0.10:** enable the `kem-traits` feature; its RustCrypto `kem`
+  0.3 traits take `rand_core` 0.10 RNGs.
 
 ### MSRV
 
@@ -159,7 +190,7 @@ build of `kyberlib`.
 
 ## Migrating to FIPS 203 ML-KEM
 
-`kyberlib` v0.0.25 implements **FIPS 203 ML-KEM** (NIST, August
+`kyberlib` v0.0.26 implements **FIPS 203 ML-KEM** (NIST, August
 2024) — the standardised form of CRYSTALS-Kyber Round 3. v0.0.6
 and earlier shipped the Round-3 surface. The byte-level deltas
 (K-byte domain separator, dropped `m' = H(m)` pre-hash, dropped
@@ -179,7 +210,7 @@ migration paths follow.
 -[dependencies]
 -kyberlib = "0.0.6"
 +[dependencies]
-+kyberlib = "0.0.25"
++kyberlib = "0.0.26"
 ```
 
 ```diff
@@ -203,7 +234,7 @@ with every other FIPS 203 endpoint.
 -[dependencies]
 -pqcrypto-kyber = "0.8"
 +[dependencies]
-+kyberlib = "0.0.25"
++kyberlib = "0.0.26"
 ```
 
 ```diff
@@ -226,7 +257,7 @@ is pure Rust. Wire-format identical (both FIPS 203 final).
 -[dependencies]
 -ml-kem = "0.2"
 +[dependencies]
-+kyberlib = "0.0.25"
++kyberlib = "0.0.26"
 ```
 
 ```diff
@@ -279,15 +310,19 @@ the box.
 
 **Spec conformance, not just "it parses".** `kyberlib` is
 validated against the **NIST ACVP corpus** (`usnistgov/ACVP-Server`)
-on every commit: **180 / 180 vectors (60 each for ML-KEM-512, -768 and
--1024) pass byte-for-byte**.
+on every commit: **240 / 240 vectors (80 each for ML-KEM-512, -768 and
+-1024, the FIPS 203 §7 key checks included) pass byte-for-byte**.
 The harness is checked in at
-[`tests/test_acvp.rs`](tests/test_acvp.rs); the vectors live in
+[`tests/test_acvp.rs`](tests/test_acvp.rs) and
+[`tests/test_acvp_key_checks.rs`](tests/test_acvp_key_checks.rs); the vectors live in
 [`tests/acvp/`](tests/acvp/). Run with `make acvp` locally.
 
 **`#![forbid(unsafe_code)]` in every build.** The compiler rejects
 `unsafe` anywhere in the crate, whatever features are enabled
-([`src/lib.rs`](src/lib.rs)).
+([`src/lib.rs`](src/lib.rs)). The default `simd` feature calls
+`kyberlib-simd`, which holds the SIMD kernels' `unsafe` code behind a
+safe API; disable default features (and enable `std`) to leave it
+out.
 
 **KyberSlash-clean.** The TCHES 2025 class of timing
 side-channels (secret-dependent `/`/`%` against `KYBER_Q`) is
@@ -335,20 +370,22 @@ Downstream consumers flip a feature flag; the call sites don't change.
 
 ---
 
-## Capabilities in 0.0.25
+## Capabilities in 0.0.26
 
 | Capability | Status |
 |---|---|
-| FIPS 203 ML-KEM-512 / -768 / -1024 keygen / encap / decap | ✓ ACVP 180/180 (60 per parameter set) |
+| FIPS 203 ML-KEM-512 / -768 / -1024 keygen / encap / decap | ✓ ACVP 240/240 (80 per parameter set) |
+| NIST security categories 1, 3 and 5 | ✓ ML-KEM-512, -768, -1024 |
+| Differential tests vs AWS-LC and RustCrypto `ml-kem` | ✓ byte-identical keys, ciphertexts, secrets |
 | All three parameter sets in one build | ✓ const-generic refactor [#130b](https://github.com/sebastienrousseau/kyberlib/issues/130) |
 | Implicit rejection (`J(z‖c)` per §6.3) | ✓ |
 | KyberSlash audit + CI regression guard | ✓ [ADR 0003](../../docs/adr/0003-kyberslash-audit.md) |
 | Typed `EncapsulationKey` / `DecapsulationKey` split | ✓ |
 | `KemCore` trait (sealed, generic) | ✓ |
 | `Zeroize` / `ZeroizeOnDrop` on secrets | ✓ unconditional |
-| `no_std` + `alloc` | ✓ |
-| SIMD acceleration | deferred with the libcrux backend until the eprint 2026/192 fixes land (decision D3, recheck 2027-03-01, [#171](https://github.com/sebastienrousseau/kyberlib/issues/171)); the AVX2 backend was removed in 0.0.16 ([ADR 0009](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0009-remove-avx2-backend.md)) |
-| NEON / AArch64 acceleration | deferred with the libcrux backend (D3, [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)) |
+| `no_std`, no allocator needed | ✓ |
+| SIMD acceleration | ✓ AVX2 and AVX-512 on x86_64 through `kyberlib-simd`, the default `simd` feature (ADR 0011, `docs/adr/0011-kyberlib-simd.md`); the old AVX2 backend was removed in 0.0.16 ([ADR 0009](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/adr/0009-remove-avx2-backend.md)) |
+| NEON / AArch64 acceleration | ✓ NEON and FEAT_SHA3 kernels in `kyberlib-simd`, same feature |
 | FIPS 140-3 delegation (`aws-lc-rs`) | ✓ `fips` feature since 0.0.12 ([`docs/FIPS.md`](https://github.com/sebastienrousseau/kyberlib/blob/main/docs/FIPS.md)) |
 | Verified delegation (`libcrux-ml-kem`) | deferred (D3, recheck 2027-03-01, [#171](https://github.com/sebastienrousseau/kyberlib/issues/171)) |
 | RustCrypto `kem` traits | ✓ `kem-traits` feature since 0.0.21 ([#155](https://github.com/sebastienrousseau/kyberlib/issues/155)) |
@@ -404,7 +441,7 @@ application needs.
 ```toml
 # Example: run ML-KEM inside the AWS-LC FIPS module (needs CMake, Go, a C compiler)
 [dependencies]
-kyberlib = { version = "0.0.25", features = ["fips"] }
+kyberlib = { version = "0.0.26", features = ["fips"] }
 ```
 
 ---
@@ -591,14 +628,14 @@ Verification recipes for downstream consumers:
 
 ```sh
 # Verify SLSA L3 provenance:
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.25.crate
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.26.crate
 
 # Verify cosign signature:
 cosign verify-blob \
     --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    --bundle kyberlib-0.0.25.crate.sigstore.json \
-    kyberlib-0.0.25.crate
+    --bundle kyberlib-0.0.26.crate.sigstore.json \
+    kyberlib-0.0.26.crate
 ```
 
 ---
@@ -623,7 +660,7 @@ cosign verify-blob \
 ## The kyberlib ecosystem
 
 kyberlib is one library and the tools built around it, all at version
-0.0.25. `kyberlib` and `kyberlib-wasm` are on crates.io.
+0.0.26. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
 `kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
 unpublished until the third-party audit. The CLI, the C library and the
 two SDKs are experimental previews: built from source, not published,

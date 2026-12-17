@@ -220,9 +220,41 @@ fn shared_secret_debug_is_redacted() {
 #[test]
 #[cfg(feature = "std")]
 fn decap_key_debug_is_redacted() {
-    let dk = MlKem768DecapKey([0xBB; KYBER_SECRET_KEY_BYTES]);
+    let dk = MlKem768DecapKey::from_bytes([0xBB; 2400]);
     assert_eq!(
         format!("{dk:?}"),
         "MlKem768DecapKey([REDACTED 2400 bytes])"
+    );
+}
+
+/// The encapsulation keys keep `H(ek)`. It must equal the hash of their
+/// bytes on every construction path: key generation (copied from the
+/// decapsulation key), `from_bytes` and `try_from_slice` (hashed).
+#[test]
+fn encap_keys_keep_the_hash_of_their_bytes() {
+    let mut rng = rand::thread_rng();
+    let (_, ek) = MlKem512::generate(&mut rng).unwrap();
+    assert_eq!(ek.1, crate::backend::ek_hash(&ek.0));
+    assert_eq!(MlKem512EncapKey::from_bytes(ek.0).1, ek.1);
+    assert_eq!(
+        MlKem512EncapKey::try_from_slice(&ek.0).unwrap().1,
+        ek.1
+    );
+
+    let (_, ek) = MlKem768::generate(&mut rng).unwrap();
+    assert_eq!(ek.1, crate::backend::ek_hash(&ek.0));
+    assert_eq!(MlKem768EncapKey::from_bytes(ek.0).1, ek.1);
+    assert_eq!(
+        MlKem768EncapKey::try_from_slice(&ek.0).unwrap().1,
+        ek.1
+    );
+
+    let (_, ek) =
+        MlKem1024::generate_from_seed(&[7; 32], &[9; 32]).unwrap();
+    assert_eq!(ek.1, crate::backend::ek_hash(&ek.0));
+    assert_eq!(MlKem1024EncapKey::from_bytes(ek.0).1, ek.1);
+    assert_eq!(
+        MlKem1024EncapKey::try_from_slice(&ek.0).unwrap().1,
+        ek.1
     );
 }

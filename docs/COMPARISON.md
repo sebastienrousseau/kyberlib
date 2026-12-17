@@ -16,7 +16,7 @@ CRYSTALS-Kyber Round 3.
 
 | Crate | Latest (2026-12-12) | MSRV | Licence | Owner | Approach |
 |---|---|---|---|---|---|
-| **kyberlib** | 0.0.24 (0.0.25 in release) | 1.89 | MIT OR Apache-2.0 | sebastienrousseau | Pure Rust, no `unsafe`; optional AWS-LC FIPS backend |
+| **kyberlib** | 0.0.24 (0.0.25 in release) | 1.89 | MIT OR Apache-2.0 | sebastienrousseau | Pure Rust; `unsafe` only in the opt-out `kyberlib-simd` kernels (from 0.0.26); optional AWS-LC FIPS backend |
 | `ml-kem` | 0.3.7 | 1.87 | Apache-2.0 OR MIT | RustCrypto | Pure Rust |
 | `libcrux-ml-kem` | 0.0.13 | 1.88.0 | Apache-2.0 | Cryspen | Pure Rust, verified with F\* and hax |
 | `aws-lc-rs` | 1.20.0 | 1.71.0 | ISC AND (Apache-2.0 OR ISC) | AWS | Rust bindings to the AWS-LC C library |
@@ -47,12 +47,12 @@ Nothing below changes that; it describes what each crate offers.
 | **NIST ACVP vectors** | 180/180, a required CI check | passing | passing | passing (CMVP-listed module) | passing | n/a (Round 3) |
 | **Other vector sets** | Wycheproof, C2SP CCTV (2,595 modulus keys), Go `crypto/mlkem` 10,000 accumulated | — | — | — | — | — |
 | **Pure Rust** | ✅ | ✅ | ✅ | ❌ C through FFI | ❌ C through FFI | ❌ C through FFI |
-| **No `unsafe` in the core** | ✅ `#![forbid(unsafe_code)]` in every build | ✅ | verified backends | n/a | n/a | n/a |
+| **No `unsafe` in the core** | ✅ `#![forbid(unsafe_code)]` in every build; SIMD kernels in `kyberlib-simd` (ADR 0011) | ✅ | verified backends | n/a | n/a | n/a |
 | **Formal verification** | ❌ (libcrux backend deferred, recheck 2027-03-01) | ❌ | ✅ F\* and hax | partial (SAW for some primitives) | ❌ | ❌ |
-| **Third-party audit** | ❌ (gates v1.0; RFP ready, #280) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
+| **Third-party audit** | ❌ (gates v1.0; RFP ready) | ❌ | ❌ (eprint 2026/192 found bugs in the verified surface) | FIPS 140-3 CMVP validation | ❌ ("not for production") | ❌ (unmaintained) |
 | **`no_std` (+ `alloc`)** | ✅ | ✅ | ✅ | ❌ | ❌ | partial |
 | **WebAssembly** | ✅ (`kyberlib-wasm`, ML-KEM-768) | ✅ | ✅ | ❌ | partial | ❌ |
-| **SIMD (AVX2 / NEON)** | ❌ (via the libcrux backend once adopted) | partial | ✅ | ✅ | C assembly | C assembly |
+| **SIMD (AVX2 / NEON)** | AVX2 and AVX-512 on x86_64, NEON and FEAT_SHA3 on aarch64 (`kyberlib-simd`) | ✅ | ✅ | ✅ | C assembly | C assembly |
 | **Constant-time evidence** | full dudect report per release, assembly check (x86_64, aarch64), Valgrind check at every opt level, KyberSlash guard | post-CVE-2026-22705 review | hax `secret_independence` | NIST-validated module | ❌ | n/a |
 | **Zeroize and `!Copy` secrets** | ✅ unconditional | ✅ feature-gated | ✅ | ✅ | partial | ❌ |
 | **RustCrypto `kem` traits** | ✅ (`kem-traits` feature) | ✅ | partial | partial | ❌ | ❌ |
@@ -87,8 +87,15 @@ it.
 
 ### "I need SIMD speed today"
 
-Use **`libcrux-ml-kem`** or **`aws-lc-rs`**. kyberlib is portable Rust
-only until its libcrux backend lands.
+On x86_64, kyberlib's default `simd` feature uses AVX2 and AVX-512
+kernels; on one pinned Zen 5 core it was faster than `ml-kem` 0.3.8 at
+every operation, with and without `ml-kem`'s matrix cache (`alloc`),
+which kyberlib's `key-cache` matches (the white paper's performance
+section has the figures). On aarch64 it uses NEON kernels and the
+FEAT_SHA3 Keccak instructions; on an Apple M1 Pro it took 0.81 to 0.95
+of `ml-kem`'s time for encapsulation and decapsulation and 0.92 to 1.00
+for key generation (`docs/BENCHMARKS.md`). For C assembly speed, use
+**`aws-lc-rs`**.
 
 ### "I need an audited library today"
 

@@ -90,8 +90,10 @@ input.
 ## Security properties
 
 **IND-CCA security** — Indistinguishability under Chosen-Ciphertext
-Attack. The standard correctness bar for a KEM. ML-KEM achieves
-IND-CCA via the FO transform on top of its IND-CPA primitive.
+Attack. The standard security notion for a KEM. ML-KEM achieves
+IND-CCA via the FO transform on top of its IND-CPA primitive; the
+sources are listed in
+[`docs/ASSURANCE-CASE.md`](docs/ASSURANCE-CASE.md) section 6.
 
 **IND-CPA security** — Indistinguishability under Chosen-Plaintext
 Attack. The underlying lattice-based scheme that ML-KEM applies the
@@ -111,8 +113,9 @@ is ADR 0003.
 ## Engineering
 
 **ACVP** — Automated Cryptographic Validation Protocol (NIST). The
-authoritative test-vector format for FIPS 203. kyberlib runs 180
-ACVP vectors per CI run: 60 each across ML-KEM-512 / 768 / 1024.
+authoritative test-vector format for FIPS 203. kyberlib runs 240
+ACVP vectors per CI run: 80 each across ML-KEM-512 / 768 / 1024
+(key generation, encapsulation, decapsulation and the key checks).
 
 **CMVP** — Cryptographic Module Validation Program (NIST/CSE). The
 FIPS 140-3 certification track. kyberlib's `fips` Cargo feature is

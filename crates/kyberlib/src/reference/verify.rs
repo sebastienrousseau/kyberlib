@@ -28,6 +28,9 @@ pub(crate) fn value_barrier_u64(x: u64) -> u64 {
 /// Returns 0 if the byte arrays are equal, 1 otherwise
 #[inline(never)]
 pub(crate) fn verify(a: &[u8], b: &[u8], len: usize) -> u8 {
+    // Both to `len` once, so the loop has no bounds checks and runs in
+    // wide registers; it still reads every byte, with no early exit.
+    let (a, b) = (&a[..len], &b[..len]);
     let mut r = 0u64;
     for i in 0..len {
         r |= (a[i] ^ b[i]) as u64;
@@ -50,6 +53,7 @@ pub(crate) fn verify(a: &[u8], b: &[u8], len: usize) -> u8 {
 #[inline(never)]
 pub(crate) fn cmov(r: &mut [u8], x: &[u8], len: usize, mut b: u8) {
     b = value_barrier_u8(b.wrapping_neg());
+    let (r, x) = (&mut r[..len], &x[..len]);
     for i in 0..len {
         r[i] ^= b & (x[i] ^ r[i]);
     }

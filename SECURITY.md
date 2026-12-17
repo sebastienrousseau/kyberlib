@@ -8,11 +8,11 @@ upstream consumers should track the latest patch number.
 
 | Version  | Supported |
 |----------|:---------:|
-| `0.0.25`  |     ✅    |
-| `< 0.0.25`|     ❌    |
+| `0.0.26`  |     ✅    |
+| `< 0.0.26`|     ❌    |
 
 A `v1.0.0` will not be tagged until the
-[third-party security audit](https://github.com/sebastienrousseau/kyberlib/issues/280)
+[third-party security audit](docs/audits/README.md#status)
 is complete and all findings have been resolved + re-verified.
 The audit RFP, materials package, and readiness checklist live at
 [`docs/audits/`](docs/audits/README.md).
@@ -94,7 +94,7 @@ nothing measures it directly. None of them is a proof.
 
 | Claim | Evidence | Label |
 |---|---|---|
-| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.25.md`](docs/audits/dudect/0.0.25.md) (full run, 200k samples per class, `max \|t\| = 2.70` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
+| `decapsulate` (implicit rejection in secret key & ciphertext) | [`docs/audits/dudect/0.0.26.md`](docs/audits/dudect/0.0.26.md) (full run, three benches including the typed SIMD path, 200k samples per class, `max \|t\| = 2.59` against ±4.5; pinned laptop core, not an isolated host), [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) | `measured` |
 | `encapsulate` (in public key) | [`docs/adr/0003-kyberslash-audit.md`](docs/adr/0003-kyberslash-audit.md), [`scripts/kyberslash-guard.sh`](scripts/kyberslash-guard.sh) | `reviewed` |
 | `verify`, `cmov`, `poly_frommsg` (no secret-dependent branches) | [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) (static branch count in `x86_64` + `aarch64` release asm, run in CI); [`scripts/ct-valgrind.sh`](scripts/ct-valgrind.sh) (Valgrind memcheck over keygen, encapsulation and decapsulation with secret RNG output, `x86_64` at opt-level 0, 1, 2, 3, s and z, run in CI; GHSA-h7mh-pvcw-w44r) | `reviewed` |
 | Equality on every secret type (`SharedSecret`, decapsulation keys, `Keypair`, hazmat `Uake`/`Ake`, `kyberlib-hybrid` shared secrets) | [`crates/kyberlib/src/ct.rs`](crates/kyberlib/src/ct.rs) (`ct_eq` via `verify`); [`scripts/ct-asm-check.sh`](scripts/ct-asm-check.sh) fails if a secret type derives or hand-writes `PartialEq`, and counts `ct_eq` branches in release asm | `reviewed` |
@@ -123,9 +123,9 @@ Barrett-style multiplication. The audit is documented in
 | Reproducible build | `vendor-build` CI job using `cargo vendor --offline --locked` |
 | `Cargo.lock` committed | ✅ |
 | Reusable workflows pinned to commit SHA | ✅ (pre-v0.0.7 used `@main` — fixed in [#141][i141]) |
-| SLSA L3 build provenance | Phase 4 ([#163][i163]) |
-| Keyless cosign signing | Phase 4 ([#164][i164]) |
-| CycloneDX 1.6 CBOM | Phase 4 ([#162][i162]) |
+| SLSA L3 build provenance | Every release from v0.0.23 (`release.yml`; [`docs/VERIFYING.md`](docs/VERIFYING.md)) |
+| Keyless cosign signing | Every release from v0.0.23 (`release.yml`; [`docs/VERIFYING.md`](docs/VERIFYING.md)) |
+| CycloneDX 1.6 CBOM | Every release from v0.0.23 (`scripts/cbom.sh`; validated by `scripts/check_cbom.py` from v0.0.25) |
 | Signed commits on `main` | Enforced by branch protection (require signed commits) |
 
 ## FIPS / Regulatory Path
@@ -148,9 +148,6 @@ libcrux's verified code — verification is necessary, not sufficient.
 [i150]: https://github.com/sebastienrousseau/kyberlib/issues/150
 [i159]: https://github.com/sebastienrousseau/kyberlib/issues/159
 [i161]: https://github.com/sebastienrousseau/kyberlib/issues/161
-[i162]: https://github.com/sebastienrousseau/kyberlib/issues/162
-[i163]: https://github.com/sebastienrousseau/kyberlib/issues/163
-[i164]: https://github.com/sebastienrousseau/kyberlib/issues/164
 [i165]: https://github.com/sebastienrousseau/kyberlib/issues/165
 [i170]: https://github.com/sebastienrousseau/kyberlib/issues/170
 [i171]: https://github.com/sebastienrousseau/kyberlib/issues/171

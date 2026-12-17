@@ -10,7 +10,7 @@ audits** of kyberlib.
 | `RFP-v1.0.md` | Request-for-proposal template ready to send to candidate audit vendors. Covers scope, deliverables, timeline, budget. |
 | `MATERIALS.md` | The audit packet — commits, test corpora, ADRs, threat model excerpt — that ships to a vendor once a contract is signed. |
 | `READINESS.md` | Authoritative capability, evidence, and audit-readiness matrix — single source of truth for current claims and limitations. |
-| `reports/` | Final audit reports land here, **with vendor permission** to publish. Empty until #280 closes. |
+| `reports/` | Final audit reports land here, **with vendor permission** to publish. Empty until the audit closes. |
 
 ## Why this directory exists pre-audit
 
@@ -29,10 +29,29 @@ audits** of kyberlib.
 ## Status
 
 * **RFP draft:** ready (`RFP-v1.0.md`).
-* **Audit:** not yet commissioned. Tracked by
-  [#280](https://github.com/sebastienrousseau/kyberlib/issues/280);
-  gates v1.0.0.
-* **Maintainer next step:** confirm the four `[ADJUST]` flags in
-  `RFP-v1.0.md` (budget cap, target start date, name + email of
-  point of contact, payment terms), then send to two or three of
-  the candidate vendors listed in §7.
+* **Audit:** not yet commissioned. It gates `v1.0.0` (item 6 of
+  [`RELEASE-1.0-CHECKLIST.md`](../RELEASE-1.0-CHECKLIST.md)) and the
+  publication of `kyberlib-hybrid` and `kyberlib-pkcs8` (D2 in
+  [`IMPLEMENTATION-PLAN.md`](../IMPLEMENTATION-PLAN.md)). Pre-1.0
+  releases ship without it.
+* **Scope:** the API surface, FIPS 203 conformance, constant-time
+  behaviour, side-channel resistance and the supply chain. Budget
+  guidance: USD 40,000 to 80,000 for about three weeks of
+  cryptographer time.
+* **Tracking:** this checklist, since 0.0.26. It was issue #280
+  (which replaced #177); keeping it here, next to the RFP, lets the
+  repository hold zero open issues between releases while the audit
+  is pending.
+
+Steps, in order:
+
+- [ ] The maintainer confirms the `[ADJUST]` fields in
+  `RFP-v1.0.md` (target version, budget cap, start date, point of
+  contact, payment terms).
+- [ ] Send the RFP with `MATERIALS.md` to two or three of the
+  vendors listed in RFP §7.
+- [ ] Sign a statement of work.
+- [ ] Fix the findings; each fix lands in a `0.0.x` release.
+- [ ] Re-verification round.
+- [ ] Publish the report (with the vendor's permission) under
+  `reports/` and link it from the README.

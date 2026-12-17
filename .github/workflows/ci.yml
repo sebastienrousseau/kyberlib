@@ -174,6 +174,106 @@ jobs:
       - name: Check no_std (lib only)
         run: cargo check --lib --no-default-features
 
+  # kyberlib-simd picks its kernels at run time, so one runner tests only
+  # the best path it has. KYBERLIB_SIMD caps the level (it can only turn
+  # kernels off), so each leg runs the unit and ACVP tests on one path:
+  # scalar, AVX2, and AVX-512 where the runner has it (hosted runners
+  # vary; the step says which ran). The no_std leg enables AVX2 at
+  # compile time, the only way kyberlib-simd uses it without `std`.
+  simd-levels:
+    name: SIMD level (${{ matrix.level }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [off, avx2, max, no_std-avx2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: simd-${{ matrix.level }}
+      - name: CPU features of this runner
+        run: |
+          for f in avx2 avx512f avx512vl; do
+            if grep -qw "$f" /proc/cpuinfo; then echo "$f: yes"; else echo "$f: no"; fi
+          done
+          if [ "${{ matrix.level }}" = max ] && ! grep -qw avx512vl /proc/cpuinfo; then
+            echo "::warning::no AVX-512 on this runner: the max leg ran the AVX2 kernels"
+          fi
+      - name: Unit and ACVP tests at this level
+        if: matrix.level != 'no_std-avx2'
+        env:
+          KYBERLIB_SIMD: ${{ matrix.level }}
+          RUSTFLAGS: --cfg KYBER_SECURITY_PARAMETERat
+        run: |
+          cargo test --locked -p kyberlib-simd
+          cargo test --locked -p kyberlib --lib
+          cargo test --locked -p kyberlib --test test_acvp --test test_acvp_key_checks --test test_seeded_encaps
+      - name: no_std with AVX2 enabled at compile time
+        if: matrix.level == 'no_std-avx2'
+        env:
+          RUSTFLAGS: -C target-feature=+avx2
+        run: cargo test --locked -p kyberlib --lib --no-default-features --features simd
+
+  # The aarch64 kernels on Linux: there `sha3()` asks the CPU at run
+  # time (HWCAP), which macOS never does (Apple targets build with it).
+  simd-aarch64:
+    name: SIMD level aarch64 Linux (${{ matrix.level }})
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [off, avx2, max, no_std-sha3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: simd-aarch64-${{ matrix.level }}
+      - name: CPU features of this runner
+        id: cpu
+        env:
+          LEVEL: ${{ matrix.level }}
+        run: |
+          features=" $(sed -n 's/^Features[[:space:]]*:\(.*\)$/\1/p' /proc/cpuinfo | head -n 1) "
+          for f in asimd sha3; do
+            case "$features" in
+              *" $f "*) have=yes ;;
+              *) have=no ;;
+            esac
+            echo "$f: $have"
+            echo "$f=$have" >> "$GITHUB_OUTPUT"
+          done
+          case "$features" in
+            *" sha3 "*) ;;
+            *) if [ "$LEVEL" = max ]; then
+                 echo "::warning::no FEAT_SHA3 on this runner: the max leg ran the NEON kernels with the scalar Keccak"
+               fi ;;
+          esac
+      - name: Unit and ACVP tests at this level
+        if: matrix.level != 'no_std-sha3'
+        env:
+          KYBERLIB_SIMD: ${{ matrix.level }}
+        run: |
+          cargo test --locked -p kyberlib-simd
+          cargo test --locked -p kyberlib --lib
+          cargo test --locked -p kyberlib --test test_acvp --test test_acvp_key_checks --test test_seeded_encaps
+      - name: no_std with FEAT_SHA3 enabled at compile time
+        if: matrix.level == 'no_std-sha3' && steps.cpu.outputs.sha3 == 'yes'
+        env:
+          RUSTFLAGS: -C target-feature=+sha3
+        run: cargo test --locked -p kyberlib --lib --no-default-features --features simd
+      - name: no_std without FEAT_SHA3
+        if: matrix.level == 'no_std-sha3' && steps.cpu.outputs.sha3 != 'yes'
+        run: |
+          echo "::warning::no FEAT_SHA3 on this runner: no_std ran the NEON kernels only"
+          cargo test --locked -p kyberlib --lib --no-default-features --features simd
+
   # The 90s-fixslice backend (RustCrypto aes + ctr) is outside every
   # other job's feature set, so a dependency bump broke it unnoticed.
   fixslice-90s:
@@ -207,7 +307,8 @@ jobs:
 
   # NIST ACVP conformance. tests/test_acvp.rs only compiles its tests under
   # `--cfg KYBER_SECURITY_PARAMETERat`, so the plain test run executes none
-  # of them; this job runs all 180 vectors (ML-KEM-512, -768, -1024).
+  # of them; this job runs all 240 vectors (ML-KEM-512, -768, -1024),
+  # the 60 key checks and the seeded-encapsulation vectors included.
   acvp:
     name: NIST ACVP vectors
     runs-on: ubuntu-latest
@@ -217,12 +318,14 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: ACVP keyGen, encapDecap (180 vectors)
+      - name: ACVP keyGen, encapsulation, decapsulation (180 vectors)
         env:
           RUSTFLAGS: --cfg KYBER_SECURITY_PARAMETERat
         run: |
           cargo test --locked -p kyberlib --test test_acvp -- --nocapture | tee acvp.log
           grep -q "test result: ok. 3 passed" acvp.log
+      - name: ACVP key checks (60 vectors) and seeded encapsulation (75)
+        run: cargo test --locked -p kyberlib --test test_acvp_key_checks --test test_seeded_encaps
 
   # `hazmat` (IND-CPA primitives, `hazmat::kex` Uake/Ake) is outside the
   # default-feature matrix. Test and lint it here (#156).
@@ -397,7 +500,30 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/test-kyberslash-guard.sh
       - run: bash scripts/kyberslash-guard.sh
+
+  # KyberSlash in the compiled code: `x / 3329` is a multiplication at
+  # opt-level 3 but a hardware divide at opt-level z, in Rust as in C.
+  # Emit the library's assembly for five targets (Cortex-M4 and RISC-V
+  # included) at opt-level 3, s and z, and fail on any division outside
+  # the functions whose operands are public (scripts/kyberslash_asm.py).
+  kyberslash-asm:
+    name: KyberSlash check on compiled code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: stable
+          targets: aarch64-unknown-linux-gnu,thumbv7em-none-eabihf,riscv32imac-unknown-none-elf,wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Scan every target; none may be skipped in CI
+        run: |
+          set -o pipefail
+          python3 scripts/kyberslash_asm.py | tee asm.log
+          ! grep -q SKIPPED asm.log
 
   benches-compile:
     name: Benchmarks (compile-only)
@@ -553,8 +679,12 @@ jobs:
         run: python3 scripts/check_docs.py
       - name: Recompute the decryption failure rate (P3.10)
         run: python3 scripts/failure_probability.py --check
+      - name: Check the white paper's generated facts are current
+        run: python3 scripts/paper_facts.py --check
       - name: Run CBOM validator regression tests
         run: python3 scripts/test_check_cbom.py
+      - name: Test the release benchmark gate
+        run: python3 scripts/test_bench_regression.py
       - name: Check Cargo.lock dependency baseline
         run: python3 scripts/check_lock.py
       - name: Check function and file complexity baseline
@@ -631,6 +761,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind musl-tools
       - name: Run memcheck at every opt level
         run: bash scripts/ct-valgrind.sh
+      # A secret-indexed load and branch in the noise sampler, built in
+      # only for this step: memcheck must report them, so the
+      # suppressions and the harness are shown to still catch a leak.
+      - name: Canary leak is detected (opt-level 0 and 3)
+        run: bash scripts/ct-valgrind.sh --canary
 
   extra-vectors:
     name: Extra vectors (Wycheproof)
@@ -650,3 +785,18 @@ jobs:
         env:
           RUSTFLAGS: "--cfg KYBER_SECURITY_PARAMETERat"
         run: cargo test --locked -p kyberlib --test test_cctv
+
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check every commit in the pull request (AGENTS.md section 4)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_commits.py "$BASE..HEAD"

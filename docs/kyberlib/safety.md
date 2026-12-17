@@ -17,6 +17,14 @@ unsafe-free at compile time.
 The AVX2 backend that used to need `unsafe` never compiled and was
 removed in v0.0.16 ([ADR 0009](../adr/0009-remove-avx2-backend.md)).
 
+From 0.0.26 the default `simd` feature calls `kyberlib-simd`, a
+separate crate that holds the AVX2, AVX-512 and aarch64 NEON and
+FEAT_SHA3 kernels, and all of the workspace's `unsafe` code, behind a
+safe API ([ADR 0011](../adr/0011-kyberlib-simd.md)). Each kernel is
+tested against the scalar code. Build with `default-features = false`
+(adding back the features you use) for a build with no `unsafe` code
+in kyberlib's own crates.
+
 ## Constant-time guarantees
 
 ML-KEM is sensitive to timing side channels because the FIPS 203 §6.3

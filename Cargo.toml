@@ -16,6 +16,7 @@ members = [
     "crates/kyberlib",
     "crates/kyberlib-hybrid",
     "crates/kyberlib-pkcs8",
+    "crates/kyberlib-simd",
     "crates/kyberlib-wasm",
     "crates/xtask",
 ]
@@ -33,7 +34,7 @@ homepage     = "https://kyberlib.com"
 license      = "MIT OR Apache-2.0"
 repository   = "https://github.com/sebastienrousseau/kyberlib"
 rust-version = "1.89"
-version      = "0.0.25"
+version      = "0.0.26"
 
 # Shared dependency pins. Members inherit via `dep = { workspace = true }`.
 [workspace.dependencies]
@@ -60,6 +61,12 @@ rustcrypto-kem   = { package = "kem", version = "0.3.0", default-features = fals
 # `extra-sizes`. Already in the graph through `kem`; approved 2026-12-05.
 hybrid-array     = { version = "0.4.13", default-features = false, features = ["extra-sizes"] }
 criterion        = { version = "0.8.2", default-features = false }
+# RustCrypto ML-KEM, dev-only: the same-machine comparison benchmark for
+# the white paper (benches/compare.rs). Approved by the maintainer by
+# name on 2026-12-15. Default features: `alloc` caches the expanded
+# matrix in the key, as kyberlib's `key-cache` does, so the benchmark
+# compares like with like. It adds no crate to Cargo.lock.
+ml-kem           = { version = "0.3.8" }
 serde            = { version = "1.0",   default-features = false, features = ["derive"] }
 serde_json       = { version = "1.0.157", default-features = false, features = ["alloc"] }
 # X25519 classical KEM (used by `kyberlib-hybrid`'s X25519MLKEM768).
@@ -93,6 +100,7 @@ atty = { path = "crates/atty-compat" }
 unexpected_cfgs = { level = "warn", check-cfg = [
     'cfg(KYBER_SECURITY_PARAMETERat)',
     'cfg(fuzzing)',
+    'cfg(kyberlib_ct_canary)',
     'cfg(docsrs)',
     'cfg(feature, values("benchmarking"))',
     'cfg(wasm_bindgen_unstable_test_coverage)',

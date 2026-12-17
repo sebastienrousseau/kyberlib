@@ -3,8 +3,10 @@
 > **Sending instructions for the maintainer.** This RFP is ready
 > to send. The four placeholders are pre-filled with sensible
 > defaults; each is flagged `[ADJUST]` so you can confirm or
-> change before you forward to vendors. The four spots are: §1
-> point-of-contact (currently the public maintainer contact),
+> change before you forward to vendors. The five spots are: §1
+> audit target tag (currently `v0.0.26`, the first release with
+> `unsafe` code), §1 point-of-contact (currently the public maintainer
+> contact),
 > §5 target start date (unset: pick one with the vendor), §6 budget cap
 > (currently USD 60 000 — middle of the COMPARISON.md guidance),
 > §6 payment terms (currently a standard 30/40/30 schedule). Then
@@ -19,18 +21,23 @@
 * **Language:** Rust (edition 2021, MSRV 1.89)
 * **License:** MIT OR Apache-2.0 (dual)
 * **Repository:** <https://github.com/sebastienrousseau/kyberlib>
-* **Audit target tag:** `v0.0.22`. Fixes from the
-  audit land as `v0.0.23` onward; `v1.0.0` is tagged after the
-  re-verification round.
+* **Audit target tag:** `v0.0.26` `[ADJUST — the plan's D1 named
+  v0.0.22; 0.0.26 is the first release with unsafe code (the
+  kyberlib-simd kernels), so it is the one worth auditing. Tag it
+  before sending]`. Fixes from the audit land as later `0.0.x`
+  releases; `v1.0.0` is tagged after the re-verification round.
 * **Maintainer / point-of-contact:** Sebastien Rousseau
   &lt;contact@kyberlib.com&gt; `[ADJUST — confirm or replace before sending]`
 * **Disclosure channel:** see `SECURITY.md` (email only, 48 h ack,
   7 d triage SLA).
 * **Code statistics (workspace):**
   - 5 publishable + non-publishable Rust crates
-  - Rust in `crates/*/src`: see `wc -l` at the audit tag (the AVX2
+  - Rust in `crates/*/src`: see `wc -l` at the audit tag (the old AVX2
     backend, 3,318 lines of Rust and 1,643 of assembly, was removed in
-    v0.0.16, ADR 0009); no assembly and no `unsafe` remain
+    v0.0.16, ADR 0009); no assembly files. All `unsafe` code is in
+    `crates/kyberlib-simd` (AVX2, AVX-512 and aarch64 NEON and
+    FEAT_SHA3 intrinsics, ADR 0011); `crates/kyberlib` keeps
+    `#![forbid(unsafe_code)]`
   - 180 / 180 NIST ACVP ML-KEM-512/768/1024 vectors pass
   - Coverage gate: ≥ 80% lines (CI-enforced)
 
@@ -82,7 +89,7 @@ under `hazmat::kex` (ADR 0008) and marks public types
 v0.0.16 removes the AVX2 backend, which never compiled, so the crate
 has no `unsafe` in any build (ADR 0009).
 
-v0.0.17 to v0.0.22 (the audit target) harden what is already there and
+v0.0.17 to v0.0.22 harden what is already there and
 add one optional API. A crafted encrypted PKCS#8 key no longer panics
 (0.0.17). `SharedSecret` (0.0.19) and every other secret type (0.0.20)
 compare in constant time, and the secret masks in `poly_frommsg`,
@@ -91,6 +98,21 @@ Wycheproof and C2SP CCTV vectors join the ACVP ones, and a full dudect
 run passes at each release from 0.0.20. The `kem-traits` feature (0.0.21)
 implements the RustCrypto `kem` 0.3 traits over the same code as the
 typed API.
+
+v0.0.23 to v0.0.25 add release evidence (cosign, SLSA, SBOMs), the
+strict `fips::try_decapsulate`, and hybrid TLS clients that report
+backend failures.
+
+v0.0.26 adds `kyberlib-simd` (ADR 0011), a separate crate that holds
+every line of kyberlib's `unsafe` code: a four-state and a one-state
+Keccak-f[1600], NTT, inverse NTT, basemul, rejection sampling, the
+eta = 2 and eta = 3 samplers and `Compress_10`/`Compress_11`, with
+AVX2 and AVX-512 kernels on x86_64 and NEON and FEAT_SHA3 kernels on
+aarch64. Its safe API declines when the CPU lacks a feature, and the
+kernels give the scalar code's exact output (differential tests at
+every `KYBERLIB_SIMD` level). It also adds the `key-cache` feature
+(typed keys keep the expanded matrix) and a Lean 4 extraction of the
+scalar path (no proofs yet).
 
 The v1.0.0 release will not ship until this audit signs off.
 
@@ -108,7 +130,7 @@ The v1.0.0 release will not ship until this audit signs off.
 | **Key encodings** | `crates/kyberlib-pkcs8`: parsing untrusted PKCS#8 / SPKI / PEM (RFC 9935 private-key CHOICE, seed/expanded consistency check, parameters-absent rule, §7.2 / §7.3 checks at import), zeroization of encoded secrets; PBES2 decryption and the `DecryptLimits` checks that run before the KDF; the rand_core 0.6 to 0.10 RNG adapter. Dependencies: RustCrypto `der`, `spki`, `pkcs8`, `pkcs5`, `pem-rfc7468`, `base64ct`, `pbkdf2`, `scrypt`, `aes`, `cbc`, `aes-gcm`. |
 | **`fips` dispatch** | Routing in `ml_kem.rs` and `fips.rs`: which calls reach the AWS-LC module, the decapsulation fallback, ignored caller RNG. AWS-LC itself is out of scope (covered by its own CMVP validation). |
 | **Side-channel attacks beyond timing** | Power and EM are out of scope; software-observable channels (memory access patterns, branch mispredictions, cache footprint) are in. |
-| **`unsafe` surface** | None: `#![forbid(unsafe_code)]` in every build since v0.0.16 (ADR 0009). Confirm no dependency path reintroduces it in kyberlib's own code. |
+| **`unsafe` surface** | `crates/kyberlib-simd` only (ADR 0011): CPU feature detection before every intrinsic, the bounds and alignment of every load and store, that no kernel branches on or indexes by secret data (rejection sampling indexes by public candidates), and that each kernel matches the scalar code. `crates/kyberlib` keeps `#![forbid(unsafe_code)]`; turning off the default `simd` feature removes kyberlib-simd from the build. |
 | **Supply chain** | `Cargo.toml` deps, the `cargo-vet` import set, the SHA-pinning of GitHub Actions in `.github/workflows/*`, the SLSA L3 + cosign release pipeline. |
 
 ### 3.2 Out of scope
@@ -135,9 +157,10 @@ We prefer the audit to:
 5. **Examine** the typed-key API (`crates/kyberlib/src/ml_kem.rs`),
    the hybrids (`crates/kyberlib-hybrid/src/{lib,secp,xwing}.rs`) and
    the FIPS dispatch (`crates/kyberlib/src/fips.rs`).
-6. **Confirm the `unsafe` boundary**: kyberlib's own crates contain no
-   `unsafe` (`#![forbid(unsafe_code)]`); the only native code is AWS-LC
-   behind the opt-in `fips` feature.
+6. **Confirm the `unsafe` boundary**: `crates/kyberlib` contains no
+   `unsafe` (`#![forbid(unsafe_code)]`); every `unsafe` block is in
+   `crates/kyberlib-simd`, behind its safe API; the only native code
+   besides it is AWS-LC behind the opt-in `fips` feature.
 7. **Re-test under `cargo +nightly miri`** if practicable.
 8. **Report** in the format described in §4.
 
@@ -244,4 +267,4 @@ written agreement; budget impact agreed in advance.
 **Maintainer point-of-contact:** Sebastien Rousseau
 &lt;contact@kyberlib.com&gt;
 **Date prepared:** _(see git log of this commit)_
-**Tracking issue:** [#280](https://github.com/sebastienrousseau/kyberlib/issues/280)
+**Status:** [`docs/audits/README.md`](README.md#status)

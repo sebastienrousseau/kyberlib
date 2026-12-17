@@ -10,7 +10,66 @@ versioning and support policy.
 
 ## [Unreleased]
 
+## [0.0.26] - 2026-12-16
+
 ### Added
+
+- `docs/audits/dudect/0.0.26-aarch64.md`: a full dudect run of the
+  aarch64 kernels (NEON, FEAT_SHA3) on an Apple M1 Pro, `max |t|` 2.52
+  against 4.5, beside the x86_64 release report. `scripts/dudect.sh`
+  now prints the CPU and its features on macOS (from `sysctl`), where
+  it printed empty lines.
+- `docs/ASSURANCE-CASE.md` section 6 names the source of each security
+  claim the docs make: IND-CPA from Module-LWE, IND-CCA through the
+  Fujisaki-Okamoto transform with implicit rejection, its EasyCrypt
+  proof, the NIST categories and the failure rates (recomputed in CI).
+  These are proofs about the scheme, not about this code. The glossary
+  called IND-CCA a "correctness bar"; it is a security notion.
+- `kyberlib-simd`, a new workspace crate that holds all of kyberlib's
+  `unsafe` code, behind a safe API that declines (returns `false`) when
+  the CPU lacks the features: a four-state Keccak-f[1600] (AVX-512VL,
+  else AVX2), and the NTT, inverse NTT and basemul (AVX2). kyberlib
+  keeps `#![forbid(unsafe_code)]`. Its new `simd` feature, on by
+  default, uses them, and generates the matrix and samples noise four
+  XOF calls at a time. The output is the same bytes: tests compare each
+  kernel with the scalar code on random and extreme inputs, for every
+  parameter set. Turn `simd` off for a build with no `unsafe` code in
+  kyberlib's own crates; the Lean extraction is built that way.
+- More kyberlib-simd kernels: one-state Keccak-f[1600] (AVX-512VL,
+  as one lane of the four-state kernel), matrix rejection sampling
+  (AVX2) and the eta = 2 binomial sampler (AVX2, constant time). With
+  them kyberlib is faster than ml-kem 0.3.8 at every operation of every
+  parameter set on an AVX-512 machine.
+- A `key-cache` feature, on by default (off under `fips`): the typed
+  keys of every parameter set keep the expanded matrix Âᵀ and the
+  decoded t̂, built once by key generation or `from_bytes`, so
+  encapsulation and decapsulation skip the matrix expansion. Each key
+  grows by 6, 12 or 20 KiB; turn the feature off for small stacks. The
+  modulus check of the encapsulation key is cached with them. Tests
+  compare every result with the uncached functions, for real and
+  tampered ciphertexts.
+- A kyberlib-simd kernel for `Compress_10` and `Compress_11` (AVX2,
+  constant time), tested against the scalar code on every i16.
+- `KYBERLIB_SIMD=off|scalar|avx2` caps the kernels kyberlib-simd uses at
+  run time (with `std`), so each path can be tested on one machine.
+- CI job `simd-levels`: the unit and ACVP tests with kyberlib-simd
+  capped at scalar, at AVX2 and uncapped (AVX-512 where the runner has
+  it), and a no_std build with AVX2 enabled at compile time.
+- `scripts/ct-valgrind.sh --canary`, run in CI: a build with a
+  deliberate secret-indexed load and branch in the noise sampler, which
+  memcheck must report. The suppressions now name each function by its
+  full path instead of `*fill_entry*` and `*rej_uniform*`.
+- A third dudect bench, on typed `MlKem768` keys (the cached, SIMD
+  path the default build uses); `scripts/dudect.sh` prints the binary
+  hash, commit, compiler, CPU features and SIMD cap.
+- The white paper benchmark compares with `ml-kem` built with its
+  default features (the matrix cache), and records the object ids of
+  both crates, the manifests, the lock file and the harness.
+- Fewer bounds checks in the codecs, the constant-time compare and
+  select, and Keccak absorption: each now slices its input once.
+- Matrix rejection sampling no longer branches on the candidate values
+  (about one in five is rejected, too often for a branch predictor),
+  and carries leftover bytes without dividing.
 
 - `scripts/failure_probability.py` (`make check-failure-rate`, run in
   `make ci` and the docs-lint job) recomputes the ML-KEM decryption failure
@@ -21,15 +80,184 @@ versioning and support policy.
 - `proofs/lean/`: the Lean 4 project for the Charon and Aeneas track,
   with the toolchain pinned in `toolchain.env`;
   `scripts/lean-extract.sh` and the manual `Lean extraction` workflow
-  extract the crate. Nothing is proved yet.
+  extract the crate. Every function extracts, and the Lean model builds
+  with no `sorry`. The theorems proved on it are listed below.
+- `scripts/lean_dedup_fields.py` works around AeneasVerif/aeneas#1245.
+- `tests/test_acvp_key_checks.rs` runs the 60 NIST ACVP
+  `encapsulationKeyCheck` and `decapsulationKeyCheck` cases through the
+  public API, so `make acvp` now runs all 240 vectors. Every invalid
+  encapsulation key in this vector set has the wrong length; unit tests
+  cover the modulus check.
+- Lean theorems for every compression the crate performs:
+  `Compress_1` (alone and after `barrett_reduce`), `Compress_4`,
+  `Compress_5` and `Decompress_4`, besides `d = 5, 10, 11`.
+- `encapsulate_from_seed(&m)` on `MlKem512EncapKey`, `MlKem768EncapKey`
+  and `MlKem1024EncapKey`: FIPS 203 `ML-KEM.Encaps_internal`. With
+  `KemCore::generate_from_seed` it lets an RNG from any `rand` version
+  drive every operation. Before, `rand` 0.9 RNGs failed with "multiple
+  different versions of crate `rand_core`" (users.rust-lang.org topic
+  129281); the crate README shows both routes. `tests/test_seeded_encaps.rs`
+  checks it against the 75 ACVP encapsulation vectors.
+- `scripts/kyberslash_asm.py` (`make kyberslash-asm`, CI job
+  `kyberslash-asm`) checks the compiled library for KyberSlash: release
+  assembly for x86_64, aarch64, Cortex-M4, RISC-V and wasm32 at
+  opt-level 3, s and z must divide only on public operands. At opt-level
+  z the compiler turns `/ 3329` into a divide instruction, as the paper
+  found for C at `-Os`; kyberlib has none on a secret path.
+- `tests/test_differential_mlkem.rs`: for 256 seeds per parameter set,
+  kyberlib and RustCrypto `ml-kem` must agree byte for byte on
+  `KeyGen_internal`, `Encaps_internal`, cross decapsulation and the
+  implicit-rejection secret of a tampered ciphertext. With the `fips`
+  backend tests (AWS-LC), kyberlib is now cross-tested against two
+  independent implementations.
+- `benches/compare.rs` (`make paper-bench`) times kyberlib against
+  RustCrypto `ml-kem` 0.3.8 in one run on one machine; `ml-kem` is a new
+  dev-dependency, approved by name, and is not linked into the library.
+- `paper/`: a white paper on kyberlib built with inclusio, whose facts
+  `scripts/paper_facts.py` generates from the repository
+  (`make paper`, `make check-paper`).
+
+- `make paper-arxiv` (`scripts/paper_arxiv.py`): an arXiv source bundle
+  of the white paper that compiles with pdfLaTeX and inclusio's
+  `pub-arxiv` class, with the facts pre-generated.
+- CI prints the axioms of every Lean theorem (`PrintAxioms.lean`).
+- The paper generator checks the ACVP files against
+  `tests/acvp/SHA256SUMS`, the NTT factorisation, the FIPS 203 decoding
+  intervals, and whether the core crate changed since the benchmark run.
+- aarch64 kernels in kyberlib-simd: Keccak-f[1600] on two states at
+  once with FEAT_SHA3 (`EOR3`, `RAX1`, `XAR`, `BCAX`), used for the
+  four-state batches and for single states; and NEON kernels for the
+  NTT, inverse NTT, basemul, `Compress_10` and `Compress_11`, matrix
+  rejection sampling and the eta = 2 and eta = 3 binomial samplers
+  (constant time). Detection runs at run time with `std`
+  (`KYBERLIB_SIMD=off` caps them like the x86 kernels), from the build's
+  target features without it. kyberlib's tests compare each with the
+  scalar code. On an Apple M1 Pro, against ml-kem 0.3.8 with its
+  default features (`cargo bench -p kyberlib --bench compare`), kyberlib
+  now takes 0.81 to 0.95 of the time for encapsulation and
+  decapsulation and 0.92 to 1.00 for key generation; before, these
+  kernels did nothing on aarch64 and it took 1.44 to 1.70 times as
+  long. Against ml-kem with its `zeroize` feature on (kyberlib always
+  wipes its keys), it is faster at every operation (0.79 to 0.96, an
+  interleaved run outside the repository). `docs/BENCHMARKS.md` has
+  the table.
+- `kyberlib_simd::keccak_f1600_x4_live` permutes only the states a
+  batch uses (on aarch64, one pass of two states for a batch of one
+  or two), and `kyberlib_simd::cbd3` adds the eta = 3 sampler.
+- A CI job on a Linux aarch64 runner (`SIMD level aarch64 Linux`) runs
+  the kyberlib-simd and kyberlib tests and the ACVP vectors at
+  `KYBERLIB_SIMD` off, avx2 and max, and the no_std build with
+  FEAT_SHA3 enabled at compile time. On Linux the SHA-3 Keccak is
+  chosen by run-time detection, which the macOS job never exercises.
+- `docs/ROADMAP.md` (what is planned for 2027 and what is not) and
+  `docs/ASSURANCE-CASE.md` (trust boundaries, secure design principles
+  and common weaknesses, each with its evidence), and a Developer
+  Certificate of Origin section in `CONTRIBUTING.md`.
 
 ### Changed
 
+- The third-party audit is tracked in the status checklist of
+  `docs/audits/README.md` instead of issue #280, which is closed: the
+  audit gates `v1.0.0`, not each `0.0.x` release, and an open tracker
+  kept the repository from ever reaching zero open issues before a tag.
+  `SECURITY.md`, the roadmap, the assurance case, the v1.0 checklist,
+  the RFP, the audit materials and the two unpublished crates' READMEs
+  link the checklist.
+- Faster, still safe Rust: the NTT and inverse NTT run 8 lanes at a
+  time (16-bit multiply-high lanes on SSE2 and NEON), and basemul
+  accumulates all k products in 32 bits with one reduction per
+  coefficient. Pinned micro-benchmarks: NTT 479 to 320 ns, inverse NTT
+  960 to 351 ns, k = 3 accumulation 789 to 326 ns. Outputs are
+  bit-identical to the old code, which the new tests keep as an oracle.
+- Encapsulation keys keep `H(ek)`, computed once at construction (or
+  copied from the decapsulation key at key generation), instead of
+  hashing the whole key on every encapsulation. `from_bytes` and
+  `try_from_slice` on an encapsulation key now cost one SHA3-256.
+
+- Loops that mutate through an iterator are index loops, and
+  `Compress_d` and `Decompress_d` are per-coefficient helpers in
+  `reference/compress.rs`, so Charon and Aeneas can translate the crate.
+  Behaviour is unchanged: ACVP passes 180/180, and new tests check the
+  helpers against FIPS 203 on every input.
+- The `rng` parameter of `rng::randombytes` is now `random`. A parameter
+  name is not part of the API.
 - The README demo GIF is served from cloudcdn.pro
   (`kyberlib/v1/images/demo-0.0.25.gif`), a versioned copy that is
   byte-identical to `.github/demo.gif`, so the image no longer depends
   on `raw.githubusercontent.com`. `make demo` still renders
   `.github/demo.gif`.
+
+### Fixed
+
+- The white paper still said kyberlib runs its scalar code on AArch64,
+  that its SIMD kernels are for `x86_64` only, and cited the 0.0.25
+  dudect run. It now names the aarch64 kernels, summarises the M1
+  comparison with `ml-kem` (0.81 to 1.00 times its time, outside the
+  table, which stays the pinned x86 run) and cites both 0.0.26 dudect
+  reports.
+- `make bench-compare` stopped at the first benchmark added since the
+  baseline release (criterion has nothing to compare it with), so the
+  release regression check could not run against `v0.0.25`. It passes
+  `--baseline-lenient` now, and `scripts/bench_regression.py` lists
+  every benchmark it could not compare, so a renamed benchmark cannot
+  leave the gate unnoticed; `scripts/test_bench_regression.py`
+  (`make check-bench-gate`, run in CI) tests the gate.
+- `kyberlib-wasm`'s README linked the root README's "Release
+  artefacts" section, which the README rewrite removed; it links
+  `docs/VERIFYING.md` now.
+- The audit RFP targeted `v0.0.22` and told vendors kyberlib had no
+  `unsafe` code; it now proposes `v0.0.26` and puts `kyberlib-simd` in
+  scope. `docs/COMPARISON.md` and `docs/kyberlib/safety.md` say where
+  the `unsafe` code is.
+- `SECURITY.md` listed SLSA, cosign and the CBOM as planned (they ship
+  with every release from 0.0.23), and `CONTRIBUTING.md` described a
+  single-crate layout and an email channel for security reports that
+  no longer exist.
+- `scripts/ct-asm-check.sh` failed on macOS: Mach-O assembly omits
+  most `.cfi_endproc` lines, so the checked functions' bodies ran into
+  the functions after them (78, 74 and 29 branches counted where 4, 4
+  and 1 are allowed). A body now also ends at the next global label;
+  a planted branch is still caught. Introduced in 8aa9dba.
+- `Poly::new` is now an inline `const fn`: `[Poly::new(); N]`
+  workspaces were filled by calling it once and copying the result
+  into each slot.
+- dudect-bencher 0.7.0 writes class 0 for both classes in its raw log;
+  `scripts/dudect.sh` relabels it by position (Left, Right pairs).
+- The white paper's abstract still gave the earlier ratio against
+  `ml-kem`, and said the Lean extraction builds with default features
+  (it builds with `--no-default-features --features std`).
+- kyberlib-simd's AVX-512 detection also checks AVX2, which the
+  AVX-512 kernels use too (a hypervisor can mask one without the
+  other), and `rej_uniform` declines a start count past 256 instead of
+  overflowing (found by an independent review of the kernels; neither
+  was reachable from kyberlib).
+- Docs said `no_std` needs an allocator; the core crate never allocates,
+  and a Cortex-M4 binary links without one.
+- `failure_probability.py` reports the strict, per-bit, mean and
+  conservative events; `--check` now requires the conservative tail
+  (|T| >= 832) to round to the FIPS 203 rate, as it does for all three
+  sets, instead of a half-bit tolerance.
+- White paper revised after two external reviews: the NTT root argument,
+  the decoding intervals, the Barrett overflow description, the scope of
+  the proofs, input checks, zeroization conformance, test and timing
+  claims, and references.
+- `scripts/kyberslash-guard.sh` never matched: its awk patterns ended in
+  `\b`, a backspace in awk, so the KyberSlash source guard passed any
+  input since 0.0.7. It now catches the paper's three vulnerable lines,
+  which `scripts/test-kyberslash-guard.sh` checks in CI. The library
+  source was clean: re-audited against the paper, see ADR 0003.
+
+- `barrett_reduce` subtracted in `i16`, which overflowed for the 2285
+  inputs with |a| ≥ 31626: a panic in builds with overflow checks (the
+  dev and test profiles), a correct wrapped result in release. It now
+  subtracts in `i32`. No caller reaches those inputs; the Lean model
+  found it, and a new test covers every `i16`.
+
+- The docs of `MlKem512DecapKey::from_bytes`,
+  `MlKem1024DecapKey::from_bytes` and the deprecated
+  `api::decapsulate` now say that they skip the FIPS 203 §7.3 hash
+  check, and point to `try_from_slice` for untrusted bytes. A test
+  pins that behaviour.
 
 ## [0.0.25] - 2026-12-12
 

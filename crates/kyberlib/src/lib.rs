@@ -5,9 +5,9 @@
 //!
 //! Audit-friendly, `no_std`-compatible implementation of **FIPS 203
 //! ML-KEM** (the standardised CRYSTALS-Kyber post-quantum key
-//! encapsulation mechanism, finalised August 2024). 180/180 ACVP
-//! conformance against the NIST test corpus (60 vectors each for
-//! ML-KEM-512, -768 and -1024).
+//! encapsulation mechanism, finalised August 2024). 240/240 ACVP
+//! conformance against the NIST test corpus (80 vectors each for
+//! ML-KEM-512, -768 and -1024, the FIPS 203 §7 key checks included).
 //!
 //! [![kyberlib logo](https://cloudcdn.pro/kyberlib/v1/logos/kyberlib.svg)](https://kyberlib.com)
 //!
@@ -235,6 +235,9 @@ mod backend;
 
 /// Strict, non-falling-back `try_decapsulate` on the typed keys.
 mod strict_decap;
+
+/// Seeded `encapsulate_from_seed` on the typed keys: any RNG, any version.
+mod seeded_encaps;
 
 /// FIPS 203 §7.2 / §7.3 input checks.
 mod input_check;

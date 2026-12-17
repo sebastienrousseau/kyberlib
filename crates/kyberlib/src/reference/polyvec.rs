@@ -1,5 +1,8 @@
 #![allow(clippy::precedence)]
-use crate::{params::*, poly::*};
+use crate::reference::compress::{
+    pack_poly_d10, pack_poly_d11, unpack_poly_d10, unpack_poly_d11,
+};
+use crate::{ntt::*, params::*, poly::*};
 
 #[derive(Clone)]
 pub(crate) struct Polyvec {
@@ -16,6 +19,31 @@ impl Polyvec {
     }
 }
 
+/// Samples `v` from CBD_eta1 with the public PRF counter N of FIPS 203
+/// Algorithms 13 and 14 running from `first_nonce`; the secret is `seed`.
+#[allow(clippy::needless_range_loop)]
+pub(crate) fn polyvec_getnoise_eta1(
+    v: &mut Polyvec,
+    seed: &[u8],
+    first_nonce: u8,
+) {
+    for i in 0..KYBER_SECURITY_PARAMETER {
+        poly_getnoise_eta1(&mut v.vec[i], seed, first_nonce + i as u8);
+    }
+}
+
+/// As [`polyvec_getnoise_eta1`], from CBD_eta2.
+#[allow(clippy::needless_range_loop)]
+pub(crate) fn polyvec_getnoise_eta2(
+    v: &mut Polyvec,
+    seed: &[u8],
+    first_nonce: u8,
+) {
+    for i in 0..KYBER_SECURITY_PARAMETER {
+        poly_getnoise_eta2(&mut v.vec[i], seed, first_nonce + i as u8);
+    }
+}
+
 /// Name:  polyvec_compress
 ///
 /// Description: Compress and serialize vector of polynomials
@@ -24,28 +52,9 @@ impl Polyvec {
 ///  - const Polyvec a: input vector of polynomials
 pub(crate) fn polyvec_compress(r: &mut [u8], a: Polyvec) {
     {
-        let mut t = [0u16; 4];
         let mut idx = 0usize;
         for poly in a.vec.iter() {
-            for j in 0..KYBER_N / 4 {
-                for (k, t_k) in t.iter_mut().enumerate() {
-                    *t_k = poly.coeffs[4 * j + k] as u16;
-                    *t_k = t_k.wrapping_add(
-                        (((*t_k as i16) >> 15) & KYBER_Q as i16) as u16,
-                    );
-                    let mut tmp: u64 =
-                        ((*t_k as u64) << 10) + (KYBER_Q as u64 / 2);
-                    tmp *= 20642679;
-                    tmp >>= 36;
-                    *t_k = (tmp as u16) & 0x3ff;
-                }
-                r[idx] = (t[0]) as u8;
-                r[idx + 1] = ((t[0] >> 8) | (t[1] << 2)) as u8;
-                r[idx + 2] = ((t[1] >> 6) | (t[2] << 4)) as u8;
-                r[idx + 3] = ((t[2] >> 4) | (t[3] << 6)) as u8;
-                r[idx + 4] = (t[3] >> 2) as u8;
-                idx += 5;
-            }
+            idx = pack_poly_d10(r, idx, &poly.coeffs);
         }
     }
 }
@@ -94,60 +103,14 @@ pub(crate) fn polyvec_compress_generic<
         10 => {
             // ML-KEM-512 / ML-KEM-768 path: d_u = 10. Same bit-packing
             // as the untyped (ML-KEM-768) API's.
-            let mut t = [0u16; 4];
             for poly in polys.iter() {
-                for j in 0..KYBER_N / 4 {
-                    for (k, t_k) in t.iter_mut().enumerate() {
-                        *t_k = poly.coeffs[4 * j + k] as u16;
-                        *t_k = t_k.wrapping_add(
-                            (((*t_k as i16) >> 15) & KYBER_Q as i16)
-                                as u16,
-                        );
-                        let mut tmp: u64 = ((*t_k as u64) << 10)
-                            + (KYBER_Q as u64 / 2);
-                        tmp *= 20642679;
-                        tmp >>= 36;
-                        *t_k = (tmp as u16) & 0x3ff;
-                    }
-                    r[idx] = (t[0]) as u8;
-                    r[idx + 1] = ((t[0] >> 8) | (t[1] << 2)) as u8;
-                    r[idx + 2] = ((t[1] >> 6) | (t[2] << 4)) as u8;
-                    r[idx + 3] = ((t[2] >> 4) | (t[3] << 6)) as u8;
-                    r[idx + 4] = (t[3] >> 2) as u8;
-                    idx += 5;
-                }
+                idx = pack_poly_d10(r, idx, &poly.coeffs);
             }
         }
         11 => {
             // ML-KEM-1024 path: d_u = 11.
-            let mut t = [0u16; 8];
             for poly in polys.iter() {
-                for j in 0..KYBER_N / 8 {
-                    for (k, t_k) in t.iter_mut().enumerate() {
-                        *t_k = poly.coeffs[8 * j + k] as u16;
-                        *t_k = t_k.wrapping_add(
-                            (((*t_k as i16) >> 15) & KYBER_Q as i16)
-                                as u16,
-                        );
-                        let mut tmp: u64 = ((*t_k as u64) << 11)
-                            + (KYBER_Q as u64 / 2);
-                        tmp *= 20642679;
-                        tmp >>= 36;
-                        *t_k = (tmp as u16) & 0x7ff;
-                    }
-                    r[idx] = (t[0]) as u8;
-                    r[idx + 1] = ((t[0] >> 8) | (t[1] << 3)) as u8;
-                    r[idx + 2] = ((t[1] >> 5) | (t[2] << 6)) as u8;
-                    r[idx + 3] = (t[2] >> 2) as u8;
-                    r[idx + 4] = ((t[2] >> 10) | (t[3] << 1)) as u8;
-                    r[idx + 5] = ((t[3] >> 7) | (t[4] << 4)) as u8;
-                    r[idx + 6] = ((t[4] >> 4) | (t[5] << 7)) as u8;
-                    r[idx + 7] = (t[5] >> 1) as u8;
-                    r[idx + 8] = ((t[5] >> 9) | (t[6] << 2)) as u8;
-                    r[idx + 9] = ((t[6] >> 6) | (t[7] << 5)) as u8;
-                    r[idx + 10] = (t[7] >> 3) as u8;
-                    idx += 11;
-                }
+                idx = pack_poly_d11(r, idx, &poly.coeffs);
             }
         }
         _ => {
@@ -180,61 +143,18 @@ pub(crate) fn polyvec_decompress_generic<
 
     let mut idx = 0usize;
     match P::DU {
-        10 => {
-            let mut t = [0u16; 4];
-            for poly in polys.iter_mut() {
-                for j in 0..KYBER_N / 4 {
-                    t[0] = (a[idx]) as u16 | (a[idx + 1] as u16) << 8;
-                    t[1] = (a[idx + 1] >> 2) as u16
-                        | (a[idx + 2] as u16) << 6;
-                    t[2] = (a[idx + 2] >> 4) as u16
-                        | (a[idx + 3] as u16) << 4;
-                    t[3] = (a[idx + 3] >> 6) as u16
-                        | (a[idx + 4] as u16) << 2;
-                    idx += 5;
-
-                    for (k, item) in t.iter().enumerate() {
-                        poly.coeffs[4 * j + k] = ((((*item as u32)
-                            & 0x3FF)
-                            * KYBER_Q as u32
-                            + 512)
-                            >> 10)
-                            as i16;
-                    }
-                }
+        10 =>
+        {
+            #[allow(clippy::needless_range_loop)]
+            for p in 0..polys.len() {
+                idx = unpack_poly_d10(&mut polys[p].coeffs, a, idx);
             }
         }
-        11 => {
-            let mut t = [0u16; 8];
-            for poly in polys.iter_mut() {
-                for j in 0..KYBER_N / 8 {
-                    t[0] = (a[idx]) as u16 | (a[idx + 1] as u16) << 8;
-                    t[1] = (a[idx + 1] >> 3) as u16
-                        | (a[idx + 2] as u16) << 5;
-                    t[2] = (a[idx + 2] >> 6) as u16
-                        | (a[idx + 3] as u16) << 2
-                        | (a[idx + 4] as u16) << 10;
-                    t[3] = (a[idx + 4] >> 1) as u16
-                        | (a[idx + 5] as u16) << 7;
-                    t[4] = (a[idx + 5] >> 4) as u16
-                        | (a[idx + 6] as u16) << 4;
-                    t[5] = (a[idx + 6] >> 7) as u16
-                        | (a[idx + 7] as u16) << 1
-                        | (a[idx + 8] as u16) << 9;
-                    t[6] = (a[idx + 8] >> 2) as u16
-                        | (a[idx + 9] as u16) << 6;
-                    t[7] = (a[idx + 9] >> 5) as u16
-                        | (a[idx + 10] as u16) << 3;
-                    idx += 11;
-
-                    for (k, tk) in t.iter().enumerate() {
-                        poly.coeffs[8 * j + k] = (((tk & 0x7FF) as u32
-                            * KYBER_Q as u32
-                            + 1024)
-                            >> 11)
-                            as i16;
-                    }
-                }
+        11 =>
+        {
+            #[allow(clippy::needless_range_loop)]
+            for p in 0..polys.len() {
+                idx = unpack_poly_d11(&mut polys[p].coeffs, a, idx);
             }
         }
         _ => unreachable!("DU must be 10 or 11 per FIPS 203 §6"),
@@ -264,8 +184,8 @@ pub(crate) fn polyvec_frombytes_generic<
     a: &[u8],
 ) {
     debug_assert_eq!(polys.len(), P::K);
-    for (i, poly) in polys.iter_mut().enumerate() {
-        poly_frombytes(poly, &a[i * KYBER_POLY_BYTES..]);
+    for i in 0..polys.len() {
+        poly_frombytes(&mut polys[i], &a[i * KYBER_POLY_BYTES..]);
     }
 }
 
@@ -275,8 +195,9 @@ pub(crate) fn polyvec_ntt_generic<P: crate::paramsets::MlKemParams>(
     polys: &mut [Poly],
 ) {
     debug_assert_eq!(polys.len(), P::K);
-    for poly in polys.iter_mut() {
-        poly_ntt(poly);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..polys.len() {
+        poly_ntt(&mut polys[i]);
     }
 }
 
@@ -288,8 +209,9 @@ pub(crate) fn polyvec_invntt_tomont_generic<
     polys: &mut [Poly],
 ) {
     debug_assert_eq!(polys.len(), P::K);
-    for poly in polys.iter_mut() {
-        poly_invntt_tomont(poly);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..polys.len() {
+        poly_invntt_tomont(&mut polys[i]);
     }
 }
 
@@ -304,13 +226,7 @@ pub(crate) fn polyvec_basemul_acc_montgomery_generic<
 ) {
     debug_assert_eq!(a.len(), P::K);
     debug_assert_eq!(b.len(), P::K);
-    let mut t = Poly::new();
-    poly_basemul(r, &a[0], &b[0]);
-    for i in 1..P::K {
-        poly_basemul(&mut t, &a[i], &b[i]);
-        poly_add(r, &t);
-    }
-    poly_reduce(r);
+    poly_basemul_acc(r, &a[..P::K], &b[..P::K]);
 }
 
 /// Generic port of [`polyvec_reduce`].
@@ -321,8 +237,9 @@ pub(crate) fn polyvec_reduce_generic<
     polys: &mut [Poly],
 ) {
     debug_assert_eq!(polys.len(), P::K);
-    for poly in polys.iter_mut() {
-        poly_reduce(poly);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..polys.len() {
+        poly_reduce(&mut polys[i]);
     }
 }
 
@@ -334,8 +251,8 @@ pub(crate) fn polyvec_add_generic<P: crate::paramsets::MlKemParams>(
 ) {
     debug_assert_eq!(r.len(), P::K);
     debug_assert_eq!(b.len(), P::K);
-    for (rp, bp) in r.iter_mut().zip(b.iter()) {
-        poly_add(rp, bp);
+    for i in 0..r.len().min(b.len()) {
+        poly_add(&mut r[i], &b[i]);
     }
 }
 
@@ -357,25 +274,9 @@ pub(crate) const fn polyvec_bytes_len<
 pub(crate) fn polyvec_decompress(r: &mut Polyvec, a: &[u8]) {
     {
         let mut idx = 0usize;
-        let mut t = [0u16; 4];
-        for poly in r.vec.iter_mut() {
-            for j in 0..KYBER_N / 4 {
-                t[0] = (a[idx]) as u16 | (a[idx + 1] as u16) << 8;
-                t[1] =
-                    (a[idx + 1] >> 2) as u16 | (a[idx + 2] as u16) << 6;
-                t[2] =
-                    (a[idx + 2] >> 4) as u16 | (a[idx + 3] as u16) << 4;
-                t[3] =
-                    (a[idx + 3] >> 6) as u16 | (a[idx + 4] as u16) << 2;
-                idx += 5;
-
-                for (k, item) in t.iter().enumerate() {
-                    poly.coeffs[4 * j + k] =
-                        ((((*item as u32) & 0x3FF) * KYBER_Q as u32
-                            + 512)
-                            >> 10) as i16;
-                }
-            }
+        #[allow(clippy::needless_range_loop)]
+        for p in 0..KYBER_SECURITY_PARAMETER {
+            idx = unpack_poly_d10(&mut r.vec[p].coeffs, a, idx);
         }
     }
 }
@@ -411,8 +312,9 @@ pub(crate) fn polyvec_frombytes(r: &mut Polyvec, a: &[u8]) {
 ///
 /// Arguments:   - Polyvec r: in/output vector of polynomials
 pub(crate) fn polyvec_ntt(r: &mut Polyvec) {
-    for poly in r.vec.iter_mut() {
-        poly_ntt(poly);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..KYBER_SECURITY_PARAMETER {
+        poly_ntt(&mut r.vec[i]);
     }
 }
 
@@ -422,8 +324,9 @@ pub(crate) fn polyvec_ntt(r: &mut Polyvec) {
 ///
 /// Arguments:   - Polyvec r: in/output vector of polynomials
 pub(crate) fn polyvec_invntt_tomont(r: &mut Polyvec) {
-    for poly in r.vec.iter_mut() {
-        poly_invntt_tomont(poly);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..KYBER_SECURITY_PARAMETER {
+        poly_invntt_tomont(&mut r.vec[i]);
     }
 }
 
@@ -439,13 +342,11 @@ pub(crate) fn polyvec_basemul_acc_montgomery(
     a: &Polyvec,
     b: &Polyvec,
 ) {
-    let mut t = Poly::new();
-    poly_basemul(r, &a.vec[0], &b.vec[0]);
-    for i in 1..KYBER_SECURITY_PARAMETER {
-        poly_basemul(&mut t, &a.vec[i], &b.vec[i]);
-        poly_add(r, &t);
-    }
-    poly_reduce(r);
+    poly_basemul_acc(
+        r,
+        &a.vec[..KYBER_SECURITY_PARAMETER],
+        &b.vec[..KYBER_SECURITY_PARAMETER],
+    );
 }
 
 /// Name:  polyvec_reduce
@@ -456,8 +357,9 @@ pub(crate) fn polyvec_basemul_acc_montgomery(
 ///
 /// Arguments:   - poly *r:   input/output polynomial
 pub(crate) fn polyvec_reduce(r: &mut Polyvec) {
-    for poly in r.vec.iter_mut() {
-        poly_reduce(poly);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..KYBER_SECURITY_PARAMETER {
+        poly_reduce(&mut r.vec[i]);
     }
 }
 

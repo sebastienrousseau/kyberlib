@@ -6,7 +6,7 @@
     "all_three_full_kem_pipelines_in_one_build": 117
   },
   "crates/kyberlib/src/ml_kem.rs": {
-    "__file__": 597
+    "__file__": 580
   },
   "crates/kyberlib/src/paramsets.rs": {
     "__file__": 558
@@ -20,19 +20,15 @@
     "keccakf1600_statepermute": 246
   },
   "crates/kyberlib/src/reference/indcpa.rs": {
-    "__file__": 876,
-    "indcpa_enc_generic": 76,
-    "indcpa_keypair": 62,
-    "indcpa_keypair_generic": 82
+    "__file__": 798,
+    "indcpa_enc_generic": 70,
+    "indcpa_keypair_generic": 74
   },
   "crates/kyberlib/src/reference/poly.rs": {
-    "__file__": 606,
-    "poly_compress": 64
+    "__file__": 515
   },
   "crates/kyberlib/src/reference/polyvec.rs": {
-    "__file__": 817,
-    "polyvec_compress_generic": 82,
-    "polyvec_decompress_generic": 70
+    "__file__": 719
   },
   "crates/kyberlib/tests/test_acvp.rs": {
     "__file__": 634,

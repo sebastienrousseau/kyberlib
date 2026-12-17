@@ -1,11 +1,20 @@
 name: Lean extraction
 
 # Plan P3.1: extract crates/kyberlib to Lean 4 with Charon and Aeneas,
-# then build the Lean project. Manual for now: the spike reports which
-# functions extract and which do not. Not a required check (D13 option A).
-# It becomes scheduled once the arithmetic layer extracts cleanly.
+# then build the Lean model and proofs. Every function extracts and the
+# model builds, so this guards against a change that breaks either. Not a
+# required check (D13 option A).
 
 on:
+  pull_request:
+    paths:
+      - "crates/kyberlib/src/**"
+      - "proofs/lean/**"
+      - "scripts/lean-extract.sh"
+      - "scripts/lean_dedup_fields.py"
+      - ".github/workflows/lean.yml"
+  schedule:
+    - cron: "41 4 * * 2"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +31,9 @@ jobs:
       - name: Extract with the pinned Aeneas release
         run: scripts/lean-extract.sh "$RUNNER_TEMP/aeneas"
 
+      - name: Check the axiom manifest (trusted boundary)
+        run: git diff --exit-code -- proofs/lean/axioms.txt
+
       - name: Install elan (Lean toolchain manager) v4.5.0
         run: |
           curl -fsSLo "$RUNNER_TEMP/elan-init.sh" \
@@ -30,9 +42,22 @@ jobs:
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Build the Lean project
+      - name: Build the Lean project (model and proofs)
         working-directory: proofs/lean
-        run: lake build 2>&1 | tee -a extract.log
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build Kyberlib KyberlibProofs 2>&1 | tee -a extract.log
+
+      - name: Print the axioms of every theorem
+        working-directory: proofs/lean
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean KyberlibProofs/PrintAxioms.lean | tee theorem-axioms.out
+          if [ -f theorem-axioms.txt ]; then
+            diff -u theorem-axioms.txt theorem-axioms.out
+          fi
 
       - name: Upload the model and the log
         if: always()
@@ -41,5 +66,5 @@ jobs:
           name: lean-extraction
           path: |
             proofs/lean/Kyberlib
-            proofs/lean/Kyberlib.lean
             proofs/lean/extract.log
+            proofs/lean/theorem-axioms.out

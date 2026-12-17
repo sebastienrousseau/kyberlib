@@ -31,14 +31,54 @@ fi
 rustup toolchain install "$CHARON_RUST_TOOLCHAIN" --profile minimal \
   --component rustc-dev,llvm-tools,rust-src
 
+# Formatting code is not part of the model: keep Debug impls opaque.
+opaque=()
+for module in api symmetric ml_kem ml_kem::sized; do
+  opaque+=(--opaque "kyberlib::$module::{impl core::fmt::Debug for _}")
+done
+# The Kyber-90s AES-CTR is outside FIPS 203 and the proof scope.
+opaque+=(--opaque "kyberlib::reference::aes256ctr")
+
+# Without the `simd` feature: the proofs are about the scalar code, and
+# kyberlib-simd's `unsafe` kernels are outside their scope.
 cd "$root/crates/kyberlib"
 rm -f ./*.llbc
 PATH=$tools:$PATH RUSTUP_TOOLCHAIN=$CHARON_RUST_TOOLCHAIN \
-  "$tools/charon" cargo --preset=aeneas 2>&1 | tee "$out/extract.log"
+  "$tools/charon" cargo --preset=aeneas "${opaque[@]}" \
+  -- --no-default-features --features std 2>&1 \
+  | tee "$out/extract.log"
 llbc=$(ls ./*.llbc)
 
+# Aeneas exits non-zero when it skips a function body; the P3.1 spike
+# records those as blockers instead of stopping.
 rm -rf "$out/Kyberlib"
-"$tools/aeneas" -backend lean -split-files -dest "$out" "$llbc" 2>&1 \
-  | tee -a "$out/extract.log"
+status=0
+"$tools/aeneas" -backend lean -split-files -dest "$out/Kyberlib" "$llbc" \
+  2>&1 | tee -a "$out/extract.log" || status=$?
 mv "$llbc" "$tools/"
-echo "Lean model in $out; log in $out/extract.log"
+# Aeneas issue #1245: duplicate parent-clause field names. Remove with it.
+python3 "$root/scripts/lean_dedup_fields.py" \
+  "$out/Kyberlib/Types.lean" "$out/Kyberlib/Funs.lean" | tee -a "$out/extract.log"
+
+# Aeneas leaves the std, zeroize and rand_core items it does not model
+# as axioms in *_Template.lean. Use the templates; the axioms left after
+# lean_externals.py are the trusted boundary (proofs/lean/README.md).
+for kind in Types Funs; do
+  cp "$out/Kyberlib/${kind}External_Template.lean" \
+    "$out/Kyberlib/${kind}External.lean"
+done
+# P3.2: black_box and wrapping_neg get their Rust semantics.
+python3 "$root/scripts/lean_externals.py" "$out/Kyberlib/FunsExternal.lean" \
+  | tee -a "$out/extract.log"
+
+# The axioms left are the trusted boundary; the workflow fails if this
+# committed list changes without being committed.
+{
+  sed -n '1,4p' "$out/axioms.txt"
+  cat "$out/Kyberlib/TypesExternal.lean" "$out/Kyberlib/FunsExternal.lean" \
+    | awk '/^axiom /{print $2}' | LC_ALL=C sort -u
+} > "$out/axioms.txt.new"
+mv "$out/axioms.txt.new" "$out/axioms.txt"
+errors=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\r/\n/g' "$out/extract.log" \
+  | grep -c '\[Error\]' || true)
+echo "aeneas exit $status, $errors error(s); model in $out/Kyberlib"

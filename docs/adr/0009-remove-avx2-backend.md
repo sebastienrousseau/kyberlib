@@ -1,6 +1,6 @@
 # ADR 0009 — Remove the AVX2 backend; delegate SIMD to libcrux
 
-* **Status:** Accepted (v0.0.16)
+* **Status:** Accepted (v0.0.16); its SIMD plan is superseded by [ADR 0011](0011-kyberlib-simd.md)
 * **Date of decision:** 2026-11-07
 * **Authors:** sebastienrousseau
 * **Tracking issue:** [#143](https://github.com/sebastienrousseau/kyberlib/issues/143)

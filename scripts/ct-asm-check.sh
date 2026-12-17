@@ -79,9 +79,15 @@ TARGETS = [
 
 BRANCH_RE = re.compile(r"^\s*(?:j(?!mp\b)[a-z]+|b\.[a-z]+|cbn?z|tbn?z)\b")
 
+# A body ends at `.cfi_endproc` or at the next non-local label. Mach-O
+# (aarch64-apple-darwin) emits compact unwind and omits most CFI
+# directives, so `.cfi_endproc` alone would run into the next functions.
+# Local labels start with `.L` on ELF and with `L` or `l` on Mach-O.
+END = r"(?=^\s*\.cfi_endproc|^[^\s.Ll;][^\s:]*:\s*$|\Z)"
+
 errors = []
 for name, sym_re, max_branches in TARGETS:
-    m = re.search(sym_re + r"\n(.*?)\.cfi_endproc", asm, re.S)
+    m = re.search(sym_re + r"\n(.*?)" + END, asm, re.S | re.M)
     if not m:
         errors.append(f"{name}: symbol not found in {sys.argv[1]}")
         continue

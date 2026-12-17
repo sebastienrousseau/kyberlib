@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# inclusio content tree for the kyberlib white paper.
+# Build: make paper (runs inclusio with CONTENT_DIR set to this folder).
+author:
+  name: Sebastien Rousseau
+  role: Maintainer, kyberlib
+  publisher: kyberlib
+  copyright: "© 2026 Sebastien Rousseau"
+  copyright_url: "https://kyberlib.com"
+
+build:
+  compiler: lualatex
+  max_passes: 3
+  bib_engine: bibtex
+
+documents:
+  kyberlib-whitepaper:
+    title: "kyberlib: A Pure-Rust Implementation of FIPS 203 ML-KEM with Full-Crate Lean 4 Extraction"
+    class: pub-paper
+    src: src/papers/kyberlib-whitepaper.tex
+    version: "1.0"
+    description: Research white paper on the kyberlib ecosystem

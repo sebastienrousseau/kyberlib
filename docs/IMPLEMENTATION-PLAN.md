@@ -10,12 +10,12 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| As of | 2026-12-15 |
+| As of | 2026-12-16 |
 | Baseline | `sebastienrousseau/kyberlib` at `d8e5f2d` (`main`, 0.0.26 work merged in `#290`, not yet tagged), latest release `v0.0.25` |
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.7 (history in section 14) |
+| Plan version | 3.12 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,38 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-16, late evening (plan 3.12)
+
+`#297` is green at `af12914`: 108 jobs, 11 skipped, merge state clean. One job, `wasm-pack test (kyberlib-wasm)`, failed once before any test ran (Firefox's driver was killed and could not bind its port) and passed on a rerun of the same commit; it passed on every earlier head, so it is recorded as a runner flake, not a finding, and is reopened if it recurs. The white paper still said kyberlib runs scalar code on AArch64 and gave the 0.0.24 timing figures (F59); the fix describes the aarch64 kernels and cites both 0.0.26 dudect reports, and waits for the owner's signed commit. The paper's benchmark was rerun at `af12914` on the reference host (2026-12-17, load 0.41, pinned to cpu15, on the owner's instruction while the host still swapped a little): kyberlib takes 0.7 to 0.9 times `ml-kem`'s time on every row, every 95% interval is within 2% of its median, and the paper now says its benchmarked sources are identical to the commit it is built from.
+
+### Status on 2026-12-16, late (plan 3.11)
+
+The four 3.10 commits are on `#297` (head `8f11a99`, all signed). Its CI failed one job, `Docs & compliance lint`: the 3.10 history row had an unescaped `|t|` that split the table (F57, fixed here). Added for 0.0.26 since 3.10: a full dudect run of the aarch64 kernels on the M1 (`docs/audits/dudect/0.0.26-aarch64.md`, `max |t|` 2.52, not pinned), so the release report's "only x86_64 is measured" caveat now points at it; `scripts/dudect.sh` printed empty CPU lines on macOS (F58, fixed with `sysctl`); P3.10 is Done: `docs/ASSURANCE-CASE.md` section 6 names the source of each security claim (Module-LWE, the Fujisaki-Okamoto transform with implicit rejection, the EasyCrypt IND-CCA proof, FIPS 203 for categories and failure rates). The OpenSSF silver answers (P4.1) go in after `#297` merges, when the new documents are on `main`.
+
+### Status on 2026-12-16, night (plan 3.10)
+
+`#297` carries the 0.0.26 release. Release evidence came from the reference host (the CachyOS session, `11fdf9d`, core 6): dudect full PASS on three benches, `max |t|` 2.59 (`docs/audits/dudect/0.0.26.md`), the first run that measures the typed, cached, SIMD path; the regression check against `v0.0.25` passes with all 8 shared benchmarks faster (handshake 117.31 to 21.07 µs, -82%). The first comparison attempt failed: `make bench-compare` stopped on the 9 `kem/*` benchmarks new in 0.0.26, which have no baseline (F53, fixed with `--baseline-lenient` and a gate that lists what it could not compare, tested in CI). The version bump to 0.0.26 is on the branch. The white paper's benchmark is re-run after the bump, so the paper records the shipped manifests.
+
+The audit tracker moved from issue `#280` into `docs/audits/README.md` (F54): it gates `v1.0.0`, not each `0.0.x` release, and as an open issue it blocked every tag under the zero-open-issues rule. `#280` closes when `#297` merges. Also fixed: `kyberlib-wasm`'s README linked a README heading removed in `4dd9f10` (F55), and the 0.0.25 dudect report mislabelled `n` (F56). P1.5 is Done: the four `SIMD level aarch64 Linux` legs pass and the runner reports `sha3: yes`. D15 is made (A, owner, by running the prep script with the TypeScript change); kyberlib-sdk-typescript `#13` is green after a fix to its prepack logging.
+
+Release order (owner): merge `#297`; publish `kyberlib-simd` 0.0.26 by hand from the merge commit after checking its `.crate` matches a release dry run byte for byte, and add its crates.io trusted publisher (`release.yml`); then push the signed `v0.0.26` tag, which publishes `kyberlib` and `kyberlib-wasm`.
+
+### Status on 2026-12-16, evening (plan 3.9)
+
+The M1 work is on `#297` as seven signed commits (head `e96f796`): CI passes there, 89 jobs and 11 skipped, including `Lean extraction` and the macOS tests. The first push failed two jobs, both from the new commits (a `Vec` in a no_std test, a link to a file not yet on `main`), fixed in `11b33cc` and `e96f796`. `#297` stays a draft until the owner merges it; merging it turns `main`'s red `Lean extraction` job green.
+
+Found and fixed on the branch since 3.8: CI had no Linux aarch64 job, so the run-time FEAT_SHA3 detection that Linux uses was never run (F50, P1.5, a new `SIMD level aarch64 Linux` job); the audit RFP still targeted `v0.0.22` and told vendors there was no `unsafe` code, and `docs/COMPARISON.md` and `docs/kyberlib/safety.md` said the same (F51, P1.2: the RFP now proposes `v0.0.26` as the target, marked `[ADJUST]` for the owner, with `kyberlib-simd` in scope); this plan still showed P0.5 as Partial and `0.0.25` as the next release (F52). The PQCTools row (merged in `#40`, repeated in the open `#41`) says "no unsafe code", which stops being true for default builds when 0.0.26 ships (F51; the replacement text is prepared for the owner).
+
+Prepared for the owner, not sent: the RustSec entry for GHSA-h7mh-pvcw-w44r (waits on the CVE, which is still not assigned), the RFP send, the PQCTools row update, the default CodeQL setup for three satellites, the OpenSSF silver answers for kyberlib (P4.1), and the four satellites' silver changes on `feat/v0.0.26` (P4.2). Added for silver on `#297`: `docs/ROADMAP.md`, `docs/ASSURANCE-CASE.md`, a DCO section, and fixes to `SECURITY.md` (SLSA, cosign and CBOM listed as planned) and `CONTRIBUTING.md` (old layout, email reporting channel). Open decision D15 (how the TypeScript SDK ships JavaScript).
+
+### Status on 2026-12-16 (plan 3.8)
+
+PR `#297` (`feat/v0.0.26-lean-proofs`, draft, not merged) was verified on an Apple M1 Pro, and P1.4 was added to it. On the M1 at `903fb4f`, `make ci` failed only on `scripts/ct-asm-check.sh` (F49, fixed on the branch); `make acvp` passed all 240 vectors; the tests passed with and without the `simd` feature; dudect (full, 200k per class) passed with max |t| 1.91. kyberlib-simd had no aarch64 kernels, so on the M1 kyberlib took 1.44 to 1.70 times ml-kem 0.3.8's time (F48).
+
+P1.4 adds NEON and FEAT_SHA3 kernels to kyberlib-simd, each tested against the scalar code. Criterion on the M1 (`cargo bench -p kyberlib --bench compare`, 2026-12-16): kyberlib now takes 0.81 to 0.95 of ml-kem's time for encapsulation and decapsulation and 0.92 to 1.00 for key generation (ML-KEM-512 key generation is level; kyberlib always wipes the key, ml-kem only with `zeroize`). After the kernels: `make ci` passes (976 tests); `make acvp` passes; dudect passes (max |t| 2.24, ML-KEM-768 only, the machine under other load); KyberSlash assembly scan of the darwin build: no division at opt-level 3 or s, the 4 allow-listed ones at z. Not run: the Lean extraction (no Charon or Aeneas on this machine; CI runs it on the PR), Valgrind (x86_64 only), Miri.
+
+Hygiene (2026-12-16): 0 Dependabot, code-scanning and secret-scanning alerts; 1 open issue (`#280`). `main` CI is red on the `Lean extraction` job at `d919e63` (Aeneas fails on the `Debug` impls); `#297` marks them opaque and passes, so merging it clears `main`. GHSA-h7mh-pvcw-w44r is still a draft with no CVE. kyberlib-sdk-typescript `#3` merged 2026-12-12. PQCTools `#41` is open with no comments.
 
 ### Status on 2026-12-15, evening (plan 3.7)
 
@@ -86,11 +118,11 @@ Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon 
 | P0.4 Publish GHSA advisory (WP-K19) | Blocked | Waiting for CVE assignment | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry |
 | P0.5 Move README demo GIF to cloudcdn.pro | Done | `README.md` loads `cloudcdn.pro/kyberlib/v1/images/demo-0.0.25.gif`, byte-identical to `.github/demo.gif` (`1fe9113`, `#290`) | Nothing |
 | P1.1 28-day fuzz soak (WP-K5) | Partial | Nightly green since 2026-12-05 | Met on 2027-01-02 if no night fails |
-| P1.2 Third-party security audit (WP-K10) | Open | RFP ready in [`docs/audits/RFP-v1.0.md`](audits/RFP-v1.0.md) (`#280`) | Maintainer confirms `[ADJUST]` fields and sends RFP |
+| P1.2 Third-party security audit (WP-K10) | Open | RFP ready in [`docs/audits/RFP-v1.0.md`](audits/RFP-v1.0.md); status in [`docs/audits/README.md`](audits/README.md#status) | Maintainer confirms `[ADJUST]` fields and sends RFP |
 | P1.3 Publish satellites (WP-K11) | Blocked | D2 waits on WP-K10 | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` after audit |
 | P2.1 `libcrux-ml-kem` verified backend (WP-K12) | Blocked | Deferred by D3 (`#171`, `#172` closed) | Recheck 2027-03-01 after eprint 2026/192 fixes |
 
-**Next:** tag `v0.0.26` when the owner calls it; merge site PR `#11`; resolve WP-K19 once the CVE exists; owner: send the audit RFP (`#280`), decide D4 and D13.
+**Next:** tag `v0.0.26` when the owner calls it; merge site PR `#11`; resolve WP-K19 once the CVE exists; owner: send the audit RFP (checklist in `docs/audits/README.md`), decide D4.
 
 ### Earlier Status
 
@@ -128,6 +160,7 @@ Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon 
 | D5 | B: keep RustCrypto `kem` traits (`#155`), drop `kyberlib-cose` (`#169`, closed); `kem` 0.3.0 and `hybrid-array` approved | 2026-12-05 | WP-K13: `kem-traits` feature shipped in `v0.0.20` |
 | D1 | B: third-party audit proceeds after M2 against `v0.0.22`; RFP ready (`#280`, replaces `#177`) | 2026-12-06 | WP-K10 unblocked |
 | D2 | B: `kyberlib-hybrid` and `kyberlib-pkcs8` stay `publish = false` until the audit closes, unless a named user asks | 2026-12-06 | WP-K11 waits on WP-K10 |
+| D15 | A: `@kyberlib/sdk` ships `dist/index.js` from a dependency-free build step (`scripts/build.mjs`, Node's `stripTypeScriptTypes`), with an `exports` map | 2026-12-16 | P4.2's TypeScript change goes ahead (kyberlib-sdk-typescript `#13`) |
 | D13 | A: the Lean track uses Charon + Aeneas on the pure-Rust path, proofs under `proofs/lean/`, not a v1.0 gate; revisit a gate once P3.4 is done | 2026-12-15 | P3.1 to P3.10 proceed; owner asked to push the Lean track |
 
 ## 3. Snapshot
@@ -209,7 +242,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 **Strong.** Baseline per release on one recorded host (`docs/BENCHMARKS.md`: Ryzen AI 9 HX 370, one pinned core); `v0.0.25` within 1.5% of `v0.0.24` on all 8 operations (P0.12, `eb56564`); the 5% release regression gate (`make bench-compare`) now compares against `v0.0.25` (`8e27cda`); the site's 117 µs handshake is the 116.92 µs published run. Was 8: the per-release comparison had not yet been recorded twice.
 
-**Blockers.** Full dudect runs pass on the current host, but an isolated-core run with boost off is still required before `v1.0.0`.
+**Blockers.** Full dudect runs pass on the current host, but an isolated-core run with boost off is still required before `v1.0.0`. On aarch64, kyberlib was 1.44 to 1.70 times slower than ml-kem until P1.4 (F48); with P1.4 it is faster at 8 of 9 operations on an M1 Pro and level at the ninth.
 
 **Plan blind spots.** None recorded in v3.
 
@@ -219,7 +252,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 
 **Strong.** 0 Dependabot, 0 code scanning, 0 secret scanning alerts; REUSE 352/352; `cargo-deny`, `cargo-machete`, `cargo-vet --locked`; `CT assembly check` and `CT Valgrind check`; cosign + SLSA provenance + scoped SBOMs; OpenSSF Scorecard 7.9.
 
-**Blockers.** Third-party audit open (`#280`, D1); `GHSA-h7mh-pvcw-w44r` waits for CVE (WP-K19); Scorecard `Code-Review` 0 and `Contributors` 0 (one-maintainer ceiling).
+**Blockers.** Third-party audit not commissioned (`docs/audits/README.md`, D1); `GHSA-h7mh-pvcw-w44r` waits for CVE (WP-K19); Scorecard `Code-Review` 0 and `Contributors` 0 (one-maintainer ceiling).
 
 **Plan blind spots.** None recorded in v3.
 
@@ -310,6 +343,18 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F44 | High | Security and Supply Chain | `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python` and `kyberlib-sdk-typescript` are at 0.0.18 and pin `kyberlib` 0.0.18, which GHSA-h7mh-pvcw-w44r affects (fixed in 0.0.19); none has a GitHub release or a registry package, and the site `VERSION` is 0.0.18 | `Cargo.toml`, `pyproject.toml`, `package.json` on each `main`; `gh release view` (none); crates.io, PyPI, npm 404; site `VERSION` | Verified | P0.13 (owner decision 2026-12-12: bump to 0.0.25 and make each README true; no registry publishing yet) |
 | F45 | Medium | Product, DX and Observability | `kyberlib_mlkem768_validate_ek` in `kyberlib-c` checks only the length (it calls `MlKem768EncapKey::try_from_slice`), so it accepts an all-0xFF key whose coefficients exceed q; the ecosystem table and ADR 0010 said it validated the key | `kyberlib-c` unit test; `crates/kyberlib/src/ml_kem.rs` `try_from_slice` | Verified | Docs corrected (`713fefb`); ADR 0010 makes a real check or a rename a publishing condition |
 | F46 | Low | Security and Supply Chain | `kyberlib-hybrid` clients returned `InvalidKey` both for a bad peer ECDH share (`illegal_parameter`) and, in principle, for a `fips` key import failure (`internal_error`); AWS-LC currently reports full-length key failures as `Decapsulation`, so the overlap was latent | `src/lib.rs`, `src/secp.rs`; FIPS test run | Verified | P0.17 (`1106063`) |
+| F48 | Medium | Performance and Resources | On aarch64 kyberlib-simd had no kernels (every entry point declined), so kyberlib ran scalar code and took 1.44 to 1.70 times ml-kem 0.3.8's time on an Apple M1 Pro | `cargo bench -p kyberlib --bench compare` on the M1 at `903fb4f`, 2026-12-16 | Verified | P1.4 |
+| F49 | Low | Quality Gates in CI | `scripts/ct-asm-check.sh` ended a function body at `.cfi_endproc`, which Mach-O mostly omits, so on macOS `make ci` counted 78, 74 and 29 branches in `cmov`, `verify` and `ct_eq` (limits 4, 4 and 1); introduced in `8aa9dba` | `make ci` on the M1 at `903fb4f` | Verified | Fixed on `#297` (a body also ends at the next global label) |
+| F50 | Low | Quality Gates in CI | No CI job ran on Linux aarch64, so the run-time FEAT_SHA3 detection (`is_aarch64_feature_detected!`) that selects the SHA-3 Keccak there was never executed; macOS builds with the feature on | `.github/workflows/ci.yml` at `e96f796` (runners: ubuntu, macos, windows) | Verified | P1.5 |
+| F51 | Medium | Product, DX and Observability | The audit RFP targeted `v0.0.22` and told vendors kyberlib had no `unsafe` code; `docs/COMPARISON.md`, `docs/kyberlib/safety.md` and the PQCTools row said the same, which is false for default builds from 0.0.26 (`kyberlib-simd`) | `docs/audits/RFP-v1.0.md` §1, §3.1, §3.3; PQCTools `#40`, `#41` | Verified | P1.2 (docs fixed on `#297`; PQCTools text prepared) |
+| F52 | Low | Product, DX and Observability | This plan showed P0.5 as Partial (Done since 3.6), `0.0.25` as the next release, and named the audit and hybrid publishing P2.1 and P2.2 in P4 (they are P1.2 and P1.3) | Sections 7 and P4 of plan 3.8 | Verified | Plan 3.9 |
+| F53 | Medium | Quality Gates in CI | `make bench-compare` failed on any benchmark added since the baseline release, so the release regression check could not run for 0.0.26 | Reference host run, 2026-12-16: criterion `Baseline 'v0.0.25' must exist` on `kem/ML-KEM-512/keygen` | Verified | Plan 3.10 (`--baseline-lenient`, `scripts/test_bench_regression.py`) |
+| F54 | Medium | Governance | The audit tracker `#280` could stay open for months and blocked every `0.0.x` tag under the zero-open-issues rule | `AGENTS.md` §0 and §3; issue `#280` | Verified | Plan 3.10 (tracker in `docs/audits/README.md`) |
+| F55 | Low | Documentation | `kyberlib-wasm`'s README linked `README.md#release-artefacts`, a heading removed in `4dd9f10` | lychee `--include-fragments`, 2026-12-16 | Verified | Plan 3.10 |
+| F56 | Low | Documentation | The 0.0.25 dudect report called `n` the largest cropped test; dudect-bencher prints the size of the test with `max t` | `dudect-bencher` 0.7.0 `stats.rs` | Verified | Plan 3.10 |
+| F57 | Low | Quality Gates in CI | The plan 3.10 history row had an unescaped `\|t\|`, which split the table and failed `markdownlint` on `#297` at `8f11a99` | CI run `49870519837`, `Docs & compliance lint` | Verified | Plan 3.11 |
+| F58 | Low | Verification and Reliability | `scripts/dudect.sh` read `/proc/cpuinfo` for the CPU lines, so on macOS it printed none and an aarch64 report could not record its features | M1 run, 2026-12-16 | Verified | Plan 3.11 (`sysctl` on macOS) |
+| F59 | Low | Documentation | The white paper said kyberlib runs scalar code on AArch64 and that no other architecture was measured, after the aarch64 kernels and the M1 comparison shipped | `paper/src/papers/kyberlib-whitepaper.tex` at `af12914` | Verified | Plan 3.12 (paper describes the aarch64 kernels and both dudect reports) |
 | F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
@@ -323,8 +368,8 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | P0.1 Gates, release truth, conformance, governance (WP-K1, WP-K2, WP-K6, WP-K7, WP-K8, WP-K13, WP-K15, WP-K16) | Kept | Done | 30 required contexts, Scorecard, CCTV, Go vectors, complexity metrics, `kem-traits`, bench regression gate, governance | Merged on `main` (`v0.0.19` to `v0.0.22`) |
 | P0.2 Constant-time evidence (WP-K3, WP-K4, WP-K14) | Kept | Done | Value barriers, `ct_partial_eq!`, `CT assembly check`, release-gated full dudect reports | `dudect/0.0.25.md` passes (`max \|t\|` 2.70) |
 | P0.3 Evidence that stays current (WP-K17, WP-K18, WP-K20) | Kept | Done | Miri subsetting, cosign/SLSA asset naming, published-only SBOMs | `v0.0.23` and `v0.0.24` released and verified |
-| P0.4 Publish GHSA advisory (WP-K19) | Kept | Blocked | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry | Blocked until CVE is assigned |
-| P0.5 Move README demo GIF to `cloudcdn.pro` | Added | Partial | Publish `.github/demo.gif` to `cloudcdn.pro` as `demo-<version>.gif` and update `README.md:28` | `curl -sI` returns 200 and `README.md` has no `raw.githubusercontent.com` image |
+| P0.4 Publish GHSA advisory (WP-K19) | Kept | Blocked | Publish GHSA-h7mh-pvcw-w44r and RUSTSEC entry (draft prepared for the owner, 2026-12-16) | Blocked until CVE is assigned |
+| P0.5 Move README demo GIF to `cloudcdn.pro` | Added | Done | Publish `.github/demo.gif` to `cloudcdn.pro` as `demo-<version>.gif` and update `README.md:28` | `curl -sI` returns 200 and `README.md` has no `raw.githubusercontent.com` image |
 | P0.6 Fix CBOM CycloneDX 1.6 validity and release validation | Added | Done | Removed invalid `mode`/`padding`/`browser-wasm`/`wasm32` enums; added ML-KEM-512/768/1024 assets, `dependencies` links, `source-package-capabilities` scope, and `scripts/check_cbom.py` in `release.yml` | `bash scripts/cbom.sh` and mutation test pass on `feat/v0.0.25` |
 | P0.7 Reconcile capability, evidence, and hybrid RFC 10024 docs | Added | Done | Rewrote `docs/audits/READINESS.md` as authoritative matrix; updated `docs/audits/README.md`, `docs/BENCHMARKS.md`, `docs/kyberlib-hybrid/spec.md` (RFC 10024 status), and `README.md` link | Zero conflicting claims across `READINESS.md`, `RELEASE-1.0-CHECKLIST.md`, and `docs/FIPS.md` |
 | P0.8 Strict FIPS decapsulation path without silent fallback | Added | Done | Added `kyberlib::fips::try_decapsulate::<P>` returning explicit `KyberLibError` with zero fallback and preserving implicit rejection; updated `docs/FIPS.md` and `test_fips.rs` | `fips::try_decapsulate` unit and integration tests pass on `feat/v0.0.25` |
@@ -343,8 +388,10 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
 | P1.1 28-day fuzz soak (WP-K5) | Kept | Partial | Keep nightly fuzzing green for 28 consecutive days | 2027-01-02 with zero failed nights |
-| P1.2 Third-party security audit (WP-K10) | Kept | Open | Maintainer sends RFP (`docs/audits/RFP-v1.0.md`, `#280`) and closes findings | Audit report published, findings closed |
+| P1.2 Third-party security audit (WP-K10) | Kept | Open | Maintainer sends RFP (`docs/audits/RFP-v1.0.md`, checklist in `docs/audits/README.md`) and closes findings; the RFP now proposes `v0.0.26`, the first release with `unsafe` code, as the target (F51) | Audit report published, findings closed |
 | P1.3 Publish satellite crates (WP-K11) | Kept | Blocked | Publish `kyberlib-hybrid` and `kyberlib-pkcs8` after audit (D2) | Both crates live on crates.io |
+| P1.4 aarch64 kernels in kyberlib-simd | Added | Partial (on `#297`, not merged) | NEON NTT, inverse NTT, basemul, rejection sampling, eta = 2 and 3 samplers, `Compress_10` and `Compress_11`; FEAT_SHA3 Keccak on two states; each tested against the scalar code | `cargo bench -p kyberlib --bench compare` on an M1 shows every ratio at or under 1.00 (0.81 to 1.00 on 2026-12-16), and `#297` is merged (CI green at `e96f796`) |
+| P1.5 Linux aarch64 CI | Added | Done (on `#297`) | Job `SIMD level aarch64 Linux` on `ubuntu-24.04-arm`: kyberlib-simd and kyberlib tests and ACVP at `KYBERLIB_SIMD` off, avx2 and max, and no_std with `+sha3` (F50) | The four legs pass on `#297` and the runner reports `sha3: yes`; owner decides whether to make them required |
 
 ### P2: Differentiators Backed by Research (later)
 
@@ -354,11 +401,11 @@ Every item is marked Kept, Modified, Added, or Cut against plan v2.7.
 
 ### P3: Machine-Checked Correctness in Lean 4 (parallel track, after 0.0.25)
 
-Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no SIMD since ADR 0009, one reference path. Charon lowers the crate's MIR to LLBC; Aeneas turns that into pure Lean 4 functions; the proofs compare them with a Lean specification of FIPS 203. The proofs cover values and panic-freedom for every input within stated bounds, not timing (dudect, the assembly check and Valgrind stay), not code generation below MIR, and not the `fips` backend, `kyberlib-hybrid`, `kyberlib-pkcs8`, the wasm bindings or the randomness source. Scope and gate status follow D13. Nothing here has been run.
+Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no SIMD since ADR 0009, one reference path. (Since ADR 0011 the SIMD kernels live in `kyberlib-simd`, and the extraction builds kyberlib without its `simd` feature.) Charon lowers the crate's MIR to LLBC; Aeneas turns that into pure Lean 4 functions; the proofs compare them with a Lean specification of FIPS 203. The proofs cover values and panic-freedom for every input within stated bounds, not timing (dudect, the assembly check and Valgrind stay), not code generation below MIR, and not the `fips` backend, `kyberlib-hybrid`, `kyberlib-pkcs8`, the wasm bindings or the randomness source. Scope and gate status follow D13. Nothing here has been run.
 
 | Item | Mark | State | Done When |
 | --- | --- | --- | --- |
-| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | In progress (toolchain pinned, script and manual workflow added; first run pending) | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
+| P3.1 Extraction spike: Charon + Aeneas over the pure-Rust path | Added | Done 2026-12-15: every function extracts (0 errors) and `lake build Kyberlib` passes with no `sorry`; 32 axioms form the trusted boundary (`proofs/lean/README.md`); weekly and on PRs touching the crate | The arithmetic layer extracts and `lake build` passes; one fix named per blocker |
 | P3.2 FIPS 203 specification in Lean, checked by vectors | Added | Open | The specification passes 180/180 ACVP; a second reader signs it off |
 | P3.3 Panic-freedom and correctness of the arithmetic layer | Added | Open | No `sorry`; `#print axioms` shows only Lean core and the Aeneas library |
 | P3.4 K-PKE and ML-KEM end to end | Added | Open | Top-level theorems for all three parameter sets; every assumption listed in `docs/VERIFICATION.md` |
@@ -367,18 +414,18 @@ Added in plan 3.3 to 3.5 (2026-12-15). kyberlib suits Aeneas: safe Rust only, no
 | P3.7 Claims catalogue | Added | Open | Every public claim has an entry in `docs/claims.yaml`; docs check green |
 | P3.8 The algebra under the specification, proved with Mathlib | Added | Open | NTT ring isomorphism and reduction identities accepted by Comparator |
 | P3.9 Correctness when the noise is small | Added | Open | Theorem accepted for all three parameter sets |
-| P3.10 Failure probability and security, sourced and recomputed | Added | Done for the failure rate (`make check-failure-rate`); citing the IND-CCA proofs is left | Every number in the docs traces to a theorem, a paper or the script |
+| P3.10 Failure probability and security, sourced and recomputed | Added | Done: the failure rate is recomputed in CI (`make check-failure-rate`) and `docs/ASSURANCE-CASE.md` section 6 cites the source of each security claim | Every number in the docs traces to a theorem, a paper or the script |
 
 ### P4: Ecosystem to 10/10 and Competitive Position
 
-The PQCTools index scores tools on eight Yes/No capability columns, so a single-algorithm library shows six Nos next to commercial suites; what sets kyberlib apart (conformance evidence, constant-time reports, the FIPS 140-3 route, signed releases) fits only in its comment. The levers that move kyberlib's position are, in order: the audit (P2.1), publishing the hybrid TLS crate (P2.2, X25519MLKEM768 is what commercial entries lead with), adoption signals (a rustls `CryptoProvider` on kyberlib), and the Lean proofs, which no other pure-Rust ML-KEM crate outside libcrux offers. ML-DSA is held: a second algorithm doubles the audit and evidence burden before the first is audited.
+The PQCTools index scores tools on eight Yes/No capability columns, so a single-algorithm library shows six Nos next to commercial suites; what sets kyberlib apart (conformance evidence, constant-time reports, the FIPS 140-3 route, signed releases) fits only in its comment. The levers that move kyberlib's position are, in order: the audit (P1.2), publishing the hybrid TLS crate (P1.3, X25519MLKEM768 is what commercial entries lead with), adoption signals (a rustls `CryptoProvider` on kyberlib), and the Lean proofs, which no other pure-Rust ML-KEM crate outside libcrux offers. ML-DSA is held: a second algorithm doubles the audit and evidence burden before the first is audited.
 
 | Item | Repository | Change | Done When | State |
 | --- | --- | --- | --- | --- |
-| P4.1 OpenSSF Best Practices silver | kyberlib | Answer the silver criteria from existing evidence, as for the satellites | Silver at 100%, Scorecard `CII-Best-Practices` 7 | Open |
-| P4.2 Satellite silver gaps | kyberlib-c, -cli, -sdk-python, -sdk-typescript | `docs/VERIFYING.md` in all four; CodeQL in c, cli and python; `Cargo.lock` and install targets in c; `exports` in the TypeScript `package.json` | Silver at 100% on all four | Open |
+| P4.1 OpenSSF Best Practices silver | kyberlib | Answer the silver criteria from existing evidence, as for the satellites. 2026-12-16: answers for all 55 prepared for the owner (42 Met, 7 N/A, 6 Unmet); `docs/ROADMAP.md`, `docs/ASSURANCE-CASE.md`, a DCO section and five stale statements fixed on `#297` close three of the four MUST gaps | Silver at 100%, Scorecard `CII-Best-Practices` 7; the last MUST, `access_continuity`, needs a second admin or a written succession arrangement (P4.6) | Partial |
+| P4.2 Satellite silver gaps | kyberlib-c, -cli, -sdk-python, -sdk-typescript | `docs/VERIFYING.md` in all four; CodeQL in c, cli and python; `Cargo.lock` and install targets in c; `exports` in the TypeScript `package.json`. 2026-12-16: all four prepared on `feat/v0.0.26` with each repository's gate passing; CodeQL default setup is an owner setting; the TypeScript `exports` needs a build step (D15) | Silver at 100% on all four | Partial |
 | P4.3 Signed satellite releases | the four satellites | A signed GitHub release with provenance per satellite, as D2-style previews (no registry packages) | Scorecard `Signed-Releases` above 0 | Open |
-| P4.4 rustls provider | new crate or kyberlib-hybrid | A rustls `CryptoProvider` exposing X25519MLKEM768 from kyberlib | Works in a rustls client and server test; published once D2 allows | Open, after P2.2 |
+| P4.4 rustls provider | new crate or kyberlib-hybrid | A rustls `CryptoProvider` exposing X25519MLKEM768 from kyberlib | Works in a rustls client and server test; published once D2 allows | Open, after P1.3 |
 | P4.5 PQCTools row | external | Maintainer update with the evidence (PQCTools `#41`) | Merged | Open (`#41`) |
 | P4.6 Second maintainer | all | Invite a co-maintainer with review rights | Scorecard `Code-Review` and `Contributors` above 0; C7 ceiling lifts | Open (owner) |
 
@@ -425,11 +472,11 @@ The PQCTools index scores tools on eight Yes/No capability columns, so a single-
 
 #### P1.2. Third-Party Security Audit (WP-K10)
 
-- **Problem:** No independent cryptographic audit yet (`#280`).
+- **Problem:** No independent cryptographic audit yet (tracked in `docs/audits/README.md` since 0.0.26; was `#280`).
 - **Change:** Maintainer confirms `[ADJUST]` fields in `docs/audits/RFP-v1.0.md`, sends RFP, and remediates findings.
 - **Files:** `docs/audits/RFP-v1.0.md`.
 - **Interface:** None.
-- **Test first:** Issue `#280` remains open.
+- **Test first:** The Status checklist in `docs/audits/README.md` has unticked steps.
 - **Done when:** Audit report is committed under `docs/audits/` and all findings are closed.
 - **Gate:** `Docs & compliance lint`.
 - **Breaking:** None unless audit finds an API issue.
@@ -472,10 +519,11 @@ The PQCTools index scores tools on eight Yes/No capability columns, so a single-
 | `0.0.22` | P0 | WP-K6, WP-K7 | No | Product/DX, Documentation | Released |
 | `0.0.23` | P0 | WP-K17, WP-K18 | No | Verification, Supply Chain | Released |
 | `0.0.24` | P0 | WP-K20 | No | Supply Chain, Releases | Released |
-| `0.0.25` | P0 | P0.4 (if CVE assigned), P0.5, P0.6 to P0.17 | No | Security, Product/DX, Supply Chain | Next |
+| `0.0.25` | P0 | P0.5, P0.6 to P0.17 | No | Security, Product/DX, Supply Chain | Released 2026-12-12 |
+| `0.0.26` | P1/P3 | `kyberlib-simd` (ADR 0011), `key-cache`, P1.4, P1.5, P3.1, P3.10, F51 docs, F53 to F56 | No | Performance, Verification | Next: tag after `#297` merges and `kyberlib-simd` is on crates.io |
 | Later | P1/P2 | P1.1 to P2.1 | No | Security, Packaging, Architecture | 2027 |
 
-**This week:** Complete P0.5 (`cloudcdn.pro` demo GIF upload and README update), confirm CI green on `feat/v0.0.25`, and keep nightly fuzzing running.
+**This week:** owner reviews and merges `#297`, then tags `v0.0.26` and bumps the four satellites to it; owner sends the RFP (`docs/audits/README.md`) with the `v0.0.26` target; keep nightly fuzzing green to 2027-01-02.
 
 ## 8. Risks and Trade-offs
 
@@ -554,3 +602,8 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.3 to 3.5 | 2026-12-15 | On the plan page: P3 Lean 4 track (P3.1 to P3.10), D13, the evidence chain from code to security claim |
 | 3.6 | 2026-12-15 | 0.0.26 merged (`#290`): P0.5 and P0.13 Done, F35 closed; re-scored against each bar (engineering 9.0, repository 8.5); C7 to 9 by trusting bheisler for `criterion`; P3 and D13 copied in from the plan page |
 | 3.7 | 2026-12-15 | `#294`, site `#11`, cloudcdn.pro `#289` merged; PQCTools `#40` merged, `#41` open; D13 made (A); P3.10 done (failure rate recomputed in CI); P3.1 toolchain pinned with extraction script and manual workflow; P4 ecosystem and competitive-position items |
+| 3.8 | 2026-12-16 | `#297` verified on an Apple M1 Pro; F48 (aarch64 ran scalar code) and F49 (`ct-asm-check` on Mach-O); P1.4 aarch64 kernels added on `#297`: 0.81 to 1.00 of ml-kem's time on the M1 |
+| 3.9 | 2026-12-16 | `#297` green at `e96f796`; P4.1 and P4.2 prepared (silver answers, roadmap, assurance case, satellite branches); D15 opened; F50 and P1.5 (Linux aarch64 CI job); F51 (RFP and docs said no `unsafe`; RFP target proposed as `v0.0.26`); F52 (plan drift: P0.5 Done, release map, P4 item names); RustSec draft, RFP send and PQCTools text prepared for the owner |
+| 3.10 | 2026-12-16 | Release evidence from the reference host (dudect `max \|t\|` 2.59 on three benches; all 8 shared benchmarks faster than `v0.0.25`); version 0.0.26 on `#297`; F53 to F56; audit tracker moved from `#280` to `docs/audits/README.md`; P1.5 Done; D15 made (A); release order for `kyberlib-simd` |
+| 3.11 | 2026-12-16 | 3.10 commits on `#297` (`8f11a99`); F57 (markdownlint on the 3.10 row) and F58 (`dudect.sh` on macOS) fixed; aarch64 dudect report on the M1 (`max \|t\|` 2.52); P3.10 Done (security sources in the assurance case) |
+| 3.12 | 2026-12-16 | `#297` green at `af12914` after a rerun of a flaky `wasm-pack` job; F59 (white paper on aarch64) fixed; paper benchmark rerun at `af12914` (sources identical to the release) |

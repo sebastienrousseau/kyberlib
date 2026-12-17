@@ -12,7 +12,7 @@ RUSTDOCFLAGS ?= -D warnings -D rustdoc::broken_intra_doc_links -D rustdoc::priva
 .PHONY: help check build test clippy fmt fmt-check doc \
         deny vet machete msrv no-std vendor coverage \
         fuzz fuzz-smoke acvp examples bench bench-compare miri \
-        check-docs check-lock check-complexity check-failure-rate ct-asm-check ct-valgrind \
+        check-docs check-lock check-complexity check-commits check-bench-gate check-failure-rate check-paper paper-facts paper paper-arxiv paper-bench ct-asm-check ct-valgrind kyberslash-asm \
         sbom cbom clean ci
 
 help: ## Show this help.
@@ -108,7 +108,11 @@ dudect: ## Run statistical constant-time analysis on decapsulate (scaffolded —
 
 # --------------------------------------------------------------- KyberSlash regression guard (ADR 0003)
 kyberslash-guard: ## Fail if any non-annotated `/ KYBER_Q` / `% KYBER_Q` appears in src (ADR 0003).
+	bash scripts/test-kyberslash-guard.sh
 	bash scripts/kyberslash-guard.sh
+
+kyberslash-asm: ## Fail if the compiled library divides on secret data (every installed target, opt-level 3/s/z).
+	python3 scripts/kyberslash_asm.py
 
 non-exhaustive-guard: ## Fail if a public struct or enum lacks #[non_exhaustive] (#157).
 	bash scripts/non-exhaustive-guard.sh
@@ -122,8 +126,33 @@ demo: ## Render .github/demo.gif from .github/demo.tape (requires `vhs`).
 check-docs: ## Verify README structure, PR template sync, and version carriers.
 	python3 scripts/check_docs.py
 
+check-commits: ## Check commit messages on this branch against AGENTS.md section 4 (subject <= 50 chars).
+	python3 scripts/check_commits.py "$$(git merge-base origin/main HEAD)..HEAD"
+
+check-bench-gate: ## Test the release benchmark gate (scripts/bench_regression.py) on fake criterion output.
+	python3 scripts/test_bench_regression.py
+
 check-failure-rate: ## Recompute the decryption failure rate from paramsets.rs and check it against FIPS 203.
 	python3 scripts/failure_probability.py --check
+
+paper-facts: ## Regenerate the white paper's facts from the repository.
+	python3 scripts/paper_facts.py
+
+paper-bench: ## Time kyberlib against RustCrypto ml-kem for the white paper (machine-specific; commit the result).
+	python3 scripts/paper_bench.py
+
+check-paper: ## Fail if the white paper's generated facts are stale.
+	python3 scripts/paper_facts.py --check
+
+INCLUSIO_DIR ?= $(HOME)/team-rousseau/public/python/inclusio
+INCLUSIO_PY  ?= $(shell [ -x "$(INCLUSIO_DIR)/.venv/bin/python" ] && echo "$(INCLUSIO_DIR)/.venv/bin/python" || echo python3)
+paper: paper-facts ## Build the white paper PDF with inclusio (needs TeX Live).
+	python3 scripts/paper_facts.py --build-info
+	cd "$(INCLUSIO_DIR)" && "$(INCLUSIO_PY)" -m inclusio.cli.build --content-dir "$(CURDIR)/paper" \
+	  build --mode camera-ready --doc kyberlib-whitepaper --force
+
+paper-arxiv: paper ## Build and compile the arXiv source bundle with pdfLaTeX.
+	python3 scripts/paper_arxiv.py "$(INCLUSIO_DIR)"
 
 check-lock: ## Verify Cargo.lock third-party package count against baseline.
 	python3 scripts/check_lock.py
@@ -139,9 +168,9 @@ ct-valgrind: ## Run the Valgrind constant-time check at every opt level (needs v
 	bash scripts/ct-valgrind.sh
 
 # --------------------------------------------------------------- ACVP (phase 2)
-acvp: ## Run NIST ACVP ML-KEM-512/768/1024 vectors (180 cases). Reports pass / fail per group.
+acvp: ## Run NIST ACVP ML-KEM-512/768/1024 vectors (240 cases). Reports pass / fail per group.
 	RUSTFLAGS='--cfg KYBER_SECURITY_PARAMETERat' \
-	  $(CARGO) test -p kyberlib --test test_acvp -- --nocapture
+	  $(CARGO) test -p kyberlib --test test_acvp --test test_acvp_key_checks -- --nocapture
 
 acvp-refresh: ## Re-download NIST ACVP vectors and verify SHA-256.
 	bash scripts/acvp-refresh.sh
@@ -158,7 +187,7 @@ bench: ## Run criterion benchmarks (sequential).
 
 BENCH_BASELINE ?= v0.0.25
 bench-compare: ## Compare criterion api benches with a saved baseline (BENCH_BASELINE); fail on a >5% slowdown.
-	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline $(BENCH_BASELINE) --noplot
+	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline-lenient $(BENCH_BASELINE) --noplot
 	python3 scripts/bench_regression.py
 
 # --------------------------------------------------------------- SBOM / CBOM (phase 4)
@@ -177,4 +206,4 @@ clean: ## cargo clean.
 	$(CARGO) clean
 
 # --------------------------------------------------------------- CI parity
-ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-failure-rate ct-asm-check ## Run the local CI superset.
+ci: fmt-check clippy doc test deny machete kyberslash-guard non-exhaustive-guard reuse check-docs check-lock check-complexity check-commits check-bench-gate check-failure-rate check-paper ct-asm-check ## Run the local CI superset.

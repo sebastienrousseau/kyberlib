@@ -1,0 +1,43 @@
+// Copyright © 2026 kyberlib. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! AVX2 and AVX-512 detection. With `std`, the standard library asks the CPU and
+//! the operating system at run time (and caches the answer). Without
+//! it, AVX2 is used only when the build targets it, e.g. with
+//! `-C target-feature=+avx2` or `-C target-cpu=native`.
+
+#[cfg(feature = "std")]
+use crate::env::allowed;
+
+/// Whether AVX2 can run here.
+#[cfg(feature = "std")]
+pub(crate) fn avx2() -> bool {
+    allowed() >= 1 && std::is_x86_feature_detected!("avx2")
+}
+
+/// Whether AVX2 can run here.
+#[cfg(not(feature = "std"))]
+pub(crate) const fn avx2() -> bool {
+    cfg!(target_feature = "avx2")
+}
+
+/// Whether AVX-512F and AVX-512VL, and AVX2, can run here. The kernels
+/// that use AVX-512 are compiled for AVX2 too, and a hypervisor may
+/// report AVX-512 with AVX2 masked, so AVX2 is checked as well.
+#[cfg(feature = "std")]
+pub(crate) fn avx512() -> bool {
+    allowed() >= 2
+        && std::is_x86_feature_detected!("avx2")
+        && std::is_x86_feature_detected!("avx512f")
+        && std::is_x86_feature_detected!("avx512vl")
+}
+
+/// Whether AVX-512F and AVX-512VL, and AVX2, can run here.
+#[cfg(not(feature = "std"))]
+pub(crate) const fn avx512() -> bool {
+    cfg!(all(
+        target_feature = "avx2",
+        target_feature = "avx512f",
+        target_feature = "avx512vl"
+    ))
+}

@@ -11,7 +11,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 <h1 align="center">kyberlib</h1>
 
 <p align="center">
-  Pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768 and -1024) post-quantum key encapsulation, checked against all 180 NIST ACVP vectors, for std, no_std and WebAssembly.
+  Pure-Rust FIPS 203 ML-KEM (ML-KEM-512, -768 and -1024) post-quantum key encapsulation, checked against all 240 NIST ACVP vectors, for std, no_std and WebAssembly.
 </p>
 
 <p align="center">
@@ -68,18 +68,18 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 ```toml
 [dependencies]
-kyberlib = "0.0.25"
+kyberlib = "0.0.26"
 ```
 
 Or `cargo add kyberlib`.
 
-**`no_std`.** Turn off the default `std` feature and keep the default
-parameter-set feature: the parameter set is a type (`MlKem512`, `MlKem768`,
-`MlKem1024`), all three in every build. An allocator is required.
+**`no_std`.** Turn off the default `std` feature. The parameter set is a
+type (`MlKem512`, `MlKem768`, `MlKem1024`), all three in every build. No
+allocator is needed: the core crate never allocates.
 
 ```toml
 [dependencies]
-kyberlib = { version = "0.0.25", default-features = false }
+kyberlib = { version = "0.0.26", default-features = false }
 ```
 
 **WebAssembly.** The core crate builds for `wasm32-unknown-unknown`; for
@@ -106,8 +106,8 @@ for the verification commands.
 
 - **Rust 1.89 or newer** (the declared minimum, checked in CI; policy in
   [`docs/POLICIES.md`](docs/POLICIES.md)).
-- Linux, macOS or Windows on x86_64 or aarch64, or any target with an
-  allocator for `no_std` builds.
+- Linux, macOS or Windows on x86_64 or aarch64, or any `no_std` target;
+  no allocator is needed.
 - **Randomness from the caller.** Every key generation and encapsulation
   takes `&mut R` where `R: rand_core::RngCore + rand_core::CryptoRng`. On
   hosted platforms pass `rand::rngs::OsRng`; on bare metal pass a vetted
@@ -148,7 +148,7 @@ The 32-byte shared secret is a key for a symmetric cipher such as an AEAD.
 ## The kyberlib ecosystem
 
 kyberlib is one library and the tools built around it, all at version
-0.0.25. `kyberlib` and `kyberlib-wasm` are on crates.io.
+0.0.26. `kyberlib`, `kyberlib-simd` and `kyberlib-wasm` are on crates.io.
 `kyberlib-hybrid` and `kyberlib-pkcs8` are complete but stay
 unpublished until the third-party audit. The CLI, the C library and the
 two SDKs are experimental previews: built from source, not published,
@@ -173,13 +173,15 @@ and smaller than the library, as each row says.
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Standard | FIPS 203 ML-KEM-512, -768 and -1024 key generation, encapsulation, decapsulation | ✓ 180/180 NIST ACVP vectors |
+| Standard | FIPS 203 ML-KEM-512, -768 and -1024 key generation, encapsulation, decapsulation | ✓ 240/240 NIST ACVP vectors |
+| Standard | NIST security categories 1, 3 and 5 (ML-KEM-512, -768, -1024), standard FIPS 203 parameters | ✓ |
 | Standard | Input checks: encapsulation-key modulus check (§7.2), decapsulation-key hash check (§7.3) | ✓ |
-| API | Typed `KemCore` API with separate key types; seeded key generation (`generate_from_seed`) | ✓ |
+| Correctness | Differential tests against two independent implementations: AWS-LC (FIPS module) and RustCrypto `ml-kem` | ✓ |
+| API | Typed `KemCore` API with separate key types; seeded key generation and encapsulation (`generate_from_seed`, `encapsulate_from_seed`), so any `rand` version works | ✓ |
 | API | Legacy byte-array functions (`keypair`, `encapsulate`, `decapsulate`) | ✓ soft-deprecated |
 | Secret hygiene | Secret keys `!Copy`, zeroized on drop, redacted `Debug` | ✓ |
-| Side channels | KyberSlash-clean arithmetic, enforced by a CI guard | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md)) |
-| Targets | `no_std` with an allocator; `wasm32` | ✓ |
+| Side channels | KyberSlash-clean: no division on secret data in the compiled code for x86_64, aarch64, Cortex-M4, RISC-V and wasm32 at opt-level 3, s and z, checked in CI; source guard with a self-test | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md); the source guard matched nothing before 0.0.26) |
+| Targets | `no_std`, no allocator needed; `wasm32` | ✓ |
 | Backends | AWS-LC FIPS module via `aws-lc-rs` (`fips` feature) | ✓ ([`docs/FIPS.md`](docs/FIPS.md)) |
 | Backends | libcrux (`verified`), bringing AVX2 and NEON | deferred until the eprint 2026/192 fixes land, recheck 2027-03-01 ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
 | Hybrids | Three TLS groups and X-Wing, checked against rustls and the draft's vectors | ✓ in `kyberlib-hybrid` |
@@ -212,14 +214,15 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete mat
 Mean time per operation for ML-KEM-768 with the typed API, from full
 Criterion windows on the release reference host, pinned to one compact
 core. Each release is checked against the previous one and fails on a
-slowdown above 5%; 0.0.25 is within 1.5% of 0.0.24 on every operation.
+slowdown above 5%; 0.0.26, with the `kyberlib-simd` kernels and cached
+keys, is 29% to 91% faster than 0.0.25 on every operation.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Key generation | 35.69 µs | AMD Ryzen AI 9 HX 370, Zen 5c core, Linux, rustc 1.100.1, kyberlib 0.0.25, pure Rust |
-| Encapsulation | 35.77 µs | same |
-| Decapsulation | 39.41 µs | same |
-| Full handshake (generate, encapsulate, decapsulate) | 116.92 µs | same |
+| Key generation | 10.59 µs | AMD Ryzen AI 9 HX 370, Zen 5c core, Linux, rustc 1.100.1, kyberlib 0.0.26, AVX-512 kernels |
+| Encapsulation | 3.10 µs | same |
+| Decapsulation | 7.29 µs | same |
+| Full handshake (generate, encapsulate, decapsulate) | 21.07 µs | same |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
@@ -247,8 +250,11 @@ the FIPS 203 §7.2 and §7.3 checks, and encapsulation always runs §7.2.
 **Implicit rejection.** `decapsulate` never panics and never branches on
 ciphertext validity; a tampered ciphertext gives `J(z‖c)`.
 
-**No `unsafe`.** The core crate is `#![forbid(unsafe_code)]` in every
-build.
+**No `unsafe` in the core.** The core crate is `#![forbid(unsafe_code)]`
+in every build. Its default `simd` feature calls `kyberlib-simd`, which
+holds the AVX2, AVX-512 and aarch64 NEON kernels behind a safe API, each tested
+against the scalar code; turn `simd` off to leave it out
+([ADR 0011](docs/adr/0011-kyberlib-simd.md)).
 
 **Constant time.** Arithmetic on secrets uses Barrett multiply-and-shift,
 never `/` or `%` against `KYBER_Q`; `scripts/kyberslash-guard.sh` fails CI
@@ -281,7 +287,7 @@ default.
 ```toml
 # Run ML-KEM inside the AWS-LC FIPS module.
 [dependencies]
-kyberlib = { version = "0.0.25", features = ["fips"] }
+kyberlib = { version = "0.0.26", features = ["fips"] }
 ```
 
 ---
@@ -346,7 +352,10 @@ ADR for decisions that change the API, conformance or security posture.
 on secret data, leaks of secret material, panics on malformed input.
 Out of scope: physical attacks (power, EM, fault injection), a compromised
 OS or RNG. Details and per-function constant-time claims are in
-[`SECURITY.md`](SECURITY.md).
+[`SECURITY.md`](SECURITY.md). The argument that these hold, boundary by
+boundary and weakness by weakness, is in
+[`docs/ASSURANCE-CASE.md`](docs/ASSURANCE-CASE.md); what comes next is
+in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 **Supply chain.** cargo-deny and cargo-vet gate every pull request
 (cargo-vet imports audits from Mozilla, Google, the Bytecode Alliance,
@@ -357,13 +366,13 @@ commit; `Cargo.lock` is committed and CI builds `--locked`; commits on
 **Verifying a release.**
 
 ```bash
-gh release download v0.0.25 -R sebastienrousseau/kyberlib \
-  --pattern 'kyberlib-0.0.25.crate*' --pattern SHA256SUMS
-gh attestation verify --owner sebastienrousseau kyberlib-0.0.25.crate
+gh release download v0.0.26 -R sebastienrousseau/kyberlib \
+  --pattern 'kyberlib-0.0.26.crate*' --pattern SHA256SUMS
+gh attestation verify --owner sebastienrousseau kyberlib-0.0.26.crate
 cosign verify-blob \
   --certificate-identity-regexp '^https://github\.com/sebastienrousseau/kyberlib/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --bundle kyberlib-0.0.25.crate.sigstore.json kyberlib-0.0.25.crate
+  --bundle kyberlib-0.0.26.crate.sigstore.json kyberlib-0.0.26.crate
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 
