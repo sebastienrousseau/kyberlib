@@ -189,6 +189,12 @@ versioning and support policy.
 
 ### Fixed
 
+- The white paper still said kyberlib runs its scalar code on AArch64,
+  that its SIMD kernels are for `x86_64` only, and cited the 0.0.25
+  dudect run. It now names the aarch64 kernels, summarises the M1
+  comparison with `ml-kem` (0.81 to 1.00 times its time, outside the
+  table, which stays the pinned x86 run) and cites both 0.0.26 dudect
+  reports.
 - `make bench-compare` stopped at the first benchmark added since the
   baseline release (criterion has nothing to compare it with), so the
   release regression check could not run against `v0.0.25`. It passes

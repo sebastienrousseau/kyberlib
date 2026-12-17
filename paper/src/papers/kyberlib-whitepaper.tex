@@ -466,8 +466,10 @@ builds as \texttt{no\_std} without an allocator (we link it into a
 Cortex-M4 binary with no global allocator), forbids unsafe code
 (\texttt{\#![forbid(unsafe\_code)]}), and builds with Rust \klMsrv{} or
 newer. Its default \texttt{simd} feature calls \texttt{kyberlib-simd},
-which holds the AVX2 and AVX-512 kernels (Keccak, NTT, basemul and
-sampling) behind a safe API and declines on CPUs without the features.
+which holds AVX2 and AVX-512 kernels for \texttt{x86\_64} and NEON and
+FEAT\_SHA3 kernels for \texttt{aarch64} (Keccak, NTT, basemul, sampling
+and compression) behind a safe API and declines on CPUs without the
+features.
 Each kernel gives the scalar code's exact output; tests compare them,
 and the Lean model below is of the build without \texttt{simd}. Each parameter set is a type (\texttt{MlKem512}, \texttt{MlKem768},
 \texttt{MlKem1024}), so all three coexist in one build; the untyped API is
@@ -571,21 +573,24 @@ branches by whether they depend on secrets elsewhere. These branch and
 memory checks do not cover \texttt{wasm32}, other compiler versions, the
 optional AWS-LC backend or physical side channels.
 
-\paragraph{Timing measurements.} For release 0.0.25 we ran dudect
+\paragraph{Timing measurements.} For release 0.0.26 we ran dudect
 \cite{dudect} through \texttt{dudect-bencher} 0.7.0 on ML-KEM-768
-decapsulation, built with Rust 1.100.1 on an AMD Ryzen AI~9 HX~370,
-pinned to one core but not isolated, with frequency boost on, at
-200{,}000 samples per class. Comparing pairs of real keys gave a largest
-$|t|$ of $2.06$, and comparing valid with invalid ciphertexts $2.70$,
-both below our threshold of $4.5$. The raw log of that run records
-class $0$ for every sample, a fault of the harness's log writer; the
-classes alternate row by row, and the $t$-statistics were computed in
-memory from the correct classes, but an independent recomputation from
-the log would have to rely on that order. We designed the portable path to avoid secret-dependent
-control flow and memory access. These measurements concern one build
-and one host; they do not establish timing indistinguishability for
-every input or platform. The report, with commands and caveats, is
-\texttt{docs/audits/dudect/0.0.25.md}.
+decapsulation, built with Rust 1.100.1 on an AMD Ryzen AI~9 HX~370
+with the default features (the AVX2 and AVX-512 kernels), pinned to one
+core but not isolated, with frequency boost on, at 200{,}000 samples
+per class. Comparing pairs of real keys gave a largest $|t|$ of $1.48$,
+comparing valid with invalid ciphertexts $2.59$, and the same through
+the typed, cached keys $1.87$, all below our threshold of $4.5$. A
+second full run on an Apple M1 Pro, of the \texttt{aarch64} kernels,
+unpinned and with other load, gave at most $2.52$. The harness's log
+writer records class $0$ for every sample; the classes alternate row
+by row, the $t$-statistics were computed in memory from the correct
+classes, and our script relabels the log by position. We designed the portable path to avoid secret-dependent
+control flow and memory access. These measurements concern the builds
+and hosts named; they do not establish timing indistinguishability for
+every input or platform. The reports, with commands and caveats, are
+\texttt{docs/audits/dudect/0.0.26.md} and
+\texttt{0.0.26-aarch64.md}.
 
 \paragraph{KyberSlash in the compiled code.} KyberSlash recovers keys
 from the timing of divisions by $q$ in message decoding and in the
@@ -867,8 +872,11 @@ times as long as kyberlib. kyberlib built without \texttt{simd} took
 slower than \texttt{ml-kem}'s, most of all in encapsulation. The table
 excludes key import, where both libraries expand the matrix; a
 caller that imports a key for one encapsulation pays that cost in
-either. We have not measured either library on another
-architecture; on AArch64 kyberlib runs its scalar code. The figures come from a laptop whose
+either. On an Apple M1 Pro, with kyberlib's NEON and FEAT\_SHA3
+kernels, the same harness gave kyberlib 0.81 to 1.00 times
+\texttt{ml-kem}'s time (key generation for ML-KEM-512 level, and
+kyberlib always wipes the key), in an unpinned run with other load
+(\texttt{docs/BENCHMARKS.md}); that run is not in the table. The figures come from a laptop whose
 processor mixes fast and compact cores. Before the benchmark was pinned
 to one core, two runs of the same code differed by up to 1.47 times on
 whole blocks of rows, as the scheduler moved it between core types.
@@ -940,8 +948,8 @@ a caller normalises its input and packs a full block of coefficients,
 byte order and bounds included. We have not yet measured what the
 refactoring for extraction cost (functions extracted, proof edits, time
 and memory) across the parent and refactored commits. Internal secrets are not
-zeroized (Section~\ref{sec:zeroize}). kyberlib's SIMD kernels are for
-\texttt{x86\_64} only, and that they match the scalar code is tested,
+zeroized (Section~\ref{sec:zeroize}). kyberlib's SIMD kernels cover
+\texttt{x86\_64} and \texttt{aarch64} only, and that they match the scalar code is tested,
 not proved; without them kyberlib is slower than \texttt{ml-kem}
 (Section~\ref{sec:perf}). The branch checks cover two targets and the
 division check five, each with one compiler version at a time; neither
