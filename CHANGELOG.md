@@ -8,7 +8,7 @@ with the pre-1.0 caveat that the **patch** number is the breaking-change axis:
 `0.0.x` → `0.0.(x+1)` may break source compatibility. See `SECURITY.md` for the
 versioning and support policy.
 
-## [0.0.27] - Unreleased
+## [0.0.27] - 2026-12-17
 
 ### Changed
 
@@ -18,6 +18,12 @@ versioning and support policy.
   0.0.27 as unpublished, audited as 0.0.26, and treats `kyberlib-simd`,
   on crates.io since 0.0.26, as a workspace crate built from its path.
 - `docs/ROADMAP.md` marks the SIMD row released in 0.0.26.
+- Release evidence from the reference host at `3edf84b`: the full
+  dudect run passes on three benches, `max |t|` 2.11
+  (`docs/audits/dudect/0.0.27.md`), and every latest-run reference
+  points at it; `make bench-compare` against `v0.0.26` finds no
+  regression (35 benchmarks within 5%); the paper benchmark is rerun,
+  so the paper's timings match its sources again.
 
 ### Fixed
 
