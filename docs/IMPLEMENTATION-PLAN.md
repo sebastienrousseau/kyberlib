@@ -15,7 +15,7 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 | Family | `kyberlib`, `kyberlib-c`, `kyberlib-cli`, `kyberlib-sdk-python`, `kyberlib-sdk-typescript`, `kyberlib.github.io` |
 | Owner | Sebastien Rousseau |
 | Next review | 2027-01-08 |
-| Plan version | 3.15 (history in section 14) |
+| Plan version | 3.16 (history in section 14) |
 | View | https://claude.ai/artifact/DzENKsroJyEzJuDADu2NaD |
 
 **Key Figures:**
@@ -42,6 +42,10 @@ This plan audits the `kyberlib` workspace at `83fa86c` (`v0.0.24`, 2026-12-08) a
 Re-scored on 2026-12-15 for 0.0.26 against each category's 10/10 bar in section 5, with the evidence named there. Security stays at 8 until the third-party audit (P1.2, `#280`); that ceiling is not one code can lift.
 
 ## 1. Status
+
+### Status on 2026-12-17, night (plan 3.16)
+
+The family's 0.0.27 is complete. kyberlib.com is live on 0.0.27 (`kyberlib.github.io` #13, `5196bfe`), after its nineteen Open Graph cards and README screenshot were served byte-identical from cloudcdn.pro (#292, `6ce9da4`); kyberlib-cli's Dependabot #17 landed as #18 (`fc78e9c`), leaving 0 open PRs and 0 Dependabot alerts there. The owner made D16 (option A): the two GitHub-registered ECDSA signing keys are in `KEYS.asc` in kyberlib (`607be90`) and the four satellites (draft 0.0.28 PRs kyberlib-c #12, kyberlib-cli #19, kyberlib-sdk-python #13, kyberlib-sdk-typescript #16), and `git verify-tag` passes for `v0.0.26` and `v0.0.27` in each, which fixes F64 on `feat/v0.0.28`.
 
 ### Status on 2026-12-17, evening (plan 3.15)
 
@@ -160,7 +164,6 @@ Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon 
 | ID | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
 | D4 | Commercial lens (reputation vs. paid assurance)? | A: reputation/consulting funnel; B: paid assurance; C: maintenance mode | A until D1 completes | P1.2 (WP-K10) |
-| D16 | `KEYS.asc` lacks the ECDSA key that signs `v0.0.26` and `v0.0.27` (F64): how should tags be verifiable? | A: add the GitHub-registered signing keys to `KEYS.asc`; B: sign tags with a key already in `KEYS.asc`; C: drop the `KEYS.asc` step and verify against GitHub's key list | A: the file already says it holds the keys registered on GitHub | F64, the `git verify-tag` step in `docs/VERIFYING.md` |
 
 ### Made
 
@@ -179,6 +182,7 @@ Plan 3.3 to 3.5 (2026-12-15, on the plan page) added P3, a Lean 4 track (Charon 
 | D2 | B: `kyberlib-hybrid` and `kyberlib-pkcs8` stay `publish = false` until the audit closes, unless a named user asks | 2026-12-06 | WP-K11 waits on WP-K10 |
 | D15 | A: `@kyberlib/sdk` ships `dist/index.js` from a dependency-free build step (`scripts/build.mjs`, Node's `stripTypeScriptTypes`), with an `exports` map | 2026-12-16 | P4.2's TypeScript change goes ahead (kyberlib-sdk-typescript `#13`) |
 | D13 | A: the Lean track uses Charon + Aeneas on the pure-Rust path, proofs under `proofs/lean/`, not a v1.0 gate; revisit a gate once P3.4 is done | 2026-12-15 | P3.1 to P3.10 proceed; owner asked to push the Lean track |
+| D16 | A: `KEYS.asc` lists every signing key registered on GitHub, the two ECDSA keys included, in kyberlib and the four satellites | 2026-12-17 | F64 fixed on `feat/v0.0.28` |
 
 ## 3. Snapshot
 
@@ -376,7 +380,7 @@ This section does not apply for re-scoring in v3: competitor star/download count
 | F61 | Low | Documentation | After 0.0.26 shipped the SIMD kernels, the README's "When not to use" still said kyberlib is pure Rust with SIMD to come from libcrux, and `docs/BENCHMARKS.md`, `docs/kyberlib/architecture.md`, the crate README and `scripts/miri.sh` said the same, and so does the `unsafe` comment in `lib.rs`; kyberlib.com repeated it on six pages | Site update for 0.0.26, 2026-12-17 | Verified | Plan 3.13 (`#298`; site `feat/v0.0.26`); the `lib.rs` comment in plan 3.14 (`3edf84b`), with the paper benchmark rerun at that commit |
 | F62 | Low | Release | The satellites' `scripts/release_notes.py` wrote `Lockstep release <version> for <repo>` as the only What's Changed line and listed the archive's hash without `SHA256SUMS`, against the release standard (PR list, every asset); 0.0.25 and 0.0.26 shipped that way | Post-release audit of the satellites' 0.0.26 releases, 2026-12-17 | Verified | Plan 3.13: 0.0.25 and 0.0.26 notes corrected with `gh release edit`; generator fixed on each satellite's `feat/v0.0.27` (it also took a later tag as the previous one), tested offline and against the `v0.0.25` and `v0.0.26` tags |
 | F63 | Medium | Verification | `scripts/bench_regression.py` read every `change/estimates.json` under `target/criterion`, so results left by an earlier run (18 `compare/*` from `make paper-bench`) were counted (35 for 0.0.27's 17-benchmark check) and a stale slowdown could fail the gate | 0.0.27 release evidence, 2026-12-17 (reported by the reference-host session) | Verified | Plan 3.15 (`feat/v0.0.28`: `--since`, tests in `make check-bench-gate`) |
-| F64 | Medium | Security | `KEYS.asc` lacks the ECDSA key that signs `v0.0.26` and `v0.0.27` (registered on GitHub as a signing key), so `git -c gpg.ssh.allowedSignersFile=KEYS.asc verify-tag`, step 5 of `docs/VERIFYING.md`, fails for both | Site verification rerun for 0.0.27, 2026-12-17 | Verified | D16 (owner: `KEYS.asc` is left alone unless tasked) |
+| F64 | Medium | Security | `KEYS.asc` lacks the ECDSA key that signs `v0.0.26` and `v0.0.27` (registered on GitHub as a signing key), so `git -c gpg.ssh.allowedSignersFile=KEYS.asc verify-tag`, step 5 of `docs/VERIFYING.md`, fails for both | Site verification rerun for 0.0.27, 2026-12-17 | Verified | D16 (made: A); fixed in `607be90` |
 | F47 | Low | Testing and Quality | `crates/kyberlib/tests/test_fips.rs` failed `clippy::unnested_or_patterns` under the CI job "FIPS backend (aws-lc-rs)" with `-D warnings`; local `make clippy` does not build `fips` | `cargo clippy -p kyberlib --all-targets --features fips -- -D warnings` | Verified | Fixed in `bcb1070` |
 
 ## 7. The Plan
@@ -544,10 +548,10 @@ The PQCTools index scores tools on eight Yes/No capability columns, so a single-
 | `0.0.25` | P0 | P0.5, P0.6 to P0.17 | No | Security, Product/DX, Supply Chain | Released 2026-12-12 |
 | `0.0.26` | P1/P3 | `kyberlib-simd` (ADR 0011), `key-cache`, P1.4, P1.5, P3.1, P3.10, F51 docs, F53 to F59 | No | Performance, Verification | Released 2026-12-17 |
 | `0.0.27` | P4 | F60, F61, F62, benchmark baseline `v0.0.26`, satellites and site on 0.0.26, satellites 0.0.27 merged | No | Documentation, Product/DX | Released 2026-12-17 |
-| `0.0.28` | P4 | F63, F64 (after D16), benchmark baseline `v0.0.27` | No | Verification, Security | Next (`feat/v0.0.28`) |
+| `0.0.28` | P4 | F63, F64, benchmark baseline `v0.0.27` | No | Verification, Security | Next (`feat/v0.0.28`) |
 | Later | P1/P2 | P1.1 to P2.1 | No | Security, Packaging, Architecture | 2027 |
 
-**This week:** kyberlib.com to 0.0.27; owner decides D16 (`KEYS.asc`); owner sends the RFP (`docs/audits/README.md`) with the `v0.0.26` target; keep nightly fuzzing green to 2027-01-02.
+**This week:** owner sends the RFP (`docs/audits/README.md`) with the `v0.0.26` target; keep nightly fuzzing green to 2027-01-02.
 
 ## 8. Risks and Trade-offs
 
@@ -634,3 +638,4 @@ Repository facts read on 2026-12-12 at `83fa86c` (`main`) and `26e725b` (`feat/v
 | 3.13 | 2026-12-17 | `v0.0.26` released (`kyberlib`, `kyberlib-wasm`, `kyberlib-simd` on crates.io; `kyberlib-simd` published by hand after a byte-identical dry run, trusted publisher added); silver answers entered (96%); F60 to F62; benchmark baseline `v0.0.26`; satellites moved to 0.0.26; `#298` opens 0.0.27 |
 | 3.14 | 2026-12-17 | Version 0.0.27 on `#298` (`3edf84b`) with the `lib.rs` F61 fix and `kyberlib-simd` declared first-party to `cargo vet`; release evidence from the reference host (`31f0c86`: dudect `max \|t\|` 2.11, no regression against `v0.0.26`, paper benchmark rerun); satellites' 0.0.27 PRs merged |
 | 3.15 | 2026-12-17 | `v0.0.27` released (`kyberlib`, `kyberlib-wasm`, `kyberlib-simd` by the workflow); the four satellites on `kyberlib` 0.0.27 and tagged `v0.0.27`; F63 (stale benchmark comparisons, fixed on `feat/v0.0.28`; the 3.14 count of 35 corrected to 17) and F64 (`KEYS.asc` lacks the tag-signing key); D16 opened |
+| 3.16 | 2026-12-17 | kyberlib.com live on 0.0.27 (#13), its images on cloudcdn.pro (#292); kyberlib-cli #18 merged; D16 made (A) and F64 fixed in kyberlib and the four satellites |
