@@ -19,6 +19,12 @@ versioning and support policy.
 
 - `CONTRIBUTING.md` described moving the test vectors to NIST ACVP as
   future work; it now says where the ACVP vectors are and how they run.
+- The README's "When not to use" section still said kyberlib is pure
+  Rust and SIMD would come from the libcrux backend, as did
+  `docs/BENCHMARKS.md`, `docs/kyberlib/architecture.md`, the crate
+  README and `scripts/miri.sh`. They
+  now point to `kyberlib-simd` (ADR 0011); `miri.sh` says Miri runs
+  without the `simd` feature. `docs/COMPARISON.md` names 0.0.26.
 
 ## [0.0.26] - 2026-12-16
 

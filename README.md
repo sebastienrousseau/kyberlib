@@ -183,7 +183,7 @@ and smaller than the library, as each row says.
 | Side channels | KyberSlash-clean: no division on secret data in the compiled code for x86_64, aarch64, Cortex-M4, RISC-V and wasm32 at opt-level 3, s and z, checked in CI; source guard with a self-test | ✓ ([ADR 0003](docs/adr/0003-kyberslash-audit.md); the source guard matched nothing before 0.0.26) |
 | Targets | `no_std`, no allocator needed; `wasm32` | ✓ |
 | Backends | AWS-LC FIPS module via `aws-lc-rs` (`fips` feature) | ✓ ([`docs/FIPS.md`](docs/FIPS.md)) |
-| Backends | libcrux (`verified`), bringing AVX2 and NEON | deferred until the eprint 2026/192 fixes land, recheck 2027-03-01 ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
+| Backends | libcrux (`verified`), formally verified with F\* and hax | deferred until the eprint 2026/192 fixes land, recheck 2027-03-01 ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171), [#172](https://github.com/sebastienrousseau/kyberlib/issues/172)); the never-working in-tree AVX2 code was removed ([ADR 0009](docs/adr/0009-remove-avx2-backend.md)) |
 | Hybrids | Three TLS groups and X-Wing, checked against rustls and the draft's vectors | ✓ in `kyberlib-hybrid` |
 | Key files | RFC 9935 PKCS#8 / SPKI / PEM, encrypted PKCS#8, byte-for-byte with OpenSSL 3.5 | ✓ in `kyberlib-pkcs8` |
 | Releases | SLSA build provenance, keyless cosign signature, CycloneDX 1.6 CBOM | ✓ |
@@ -316,8 +316,6 @@ From the repository root:
   `fips` feature runs ML-KEM inside the AWS-LC FIPS module, but kyberlib
   holds no certificate ([ADR 0007](docs/adr/0007-no-cmvp-submission.md));
   coverage depends on the AWS-LC version and your environment.
-- **You need SIMD speed today.** kyberlib is pure Rust; SIMD arrives with
-  the libcrux backend ([#171](https://github.com/sebastienrousseau/kyberlib/issues/171)).
 - **You want the hybrid or key-file crates from crates.io.** They are
   unpublished until the audit; use them as git or path dependencies.
 - **You want a command-line tool.** kyberlib is a library.

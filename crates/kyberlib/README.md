@@ -282,9 +282,8 @@ the KyberSlash regression gate.
 `libcrux-ml-kem` is the F\* + hax verified backend. `kyberlib`
 plans to delegate to it under the `verified` feature flag
 ([ADR 0006](../../docs/adr/0006-fips-facade.md), tracked in
-[#171](https://github.com/sebastienrousseau/kyberlib/issues/171))
-— which would also bring libcrux's AVX2 and NEON code paths, without
-changing call sites. The feature is a no-op today.
+[#171](https://github.com/sebastienrousseau/kyberlib/issues/171)),
+without changing call sites. The feature is a no-op today.
 
 ### From `oqs-rs`
 

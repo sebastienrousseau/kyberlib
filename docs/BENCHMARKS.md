@@ -207,21 +207,19 @@ host at each release (release step 4).
 
 ## Comparison vs other Rust ML-KEM crates
 
-No cross-crate benchmark has been run on the reference host. A table
+The white paper times kyberlib against RustCrypto `ml-kem` 0.3.8 in
+one run on a Zen 5 core of the reference host (`make paper-bench`,
+`paper/data/bench.json`), and the Apple M1 Pro section above does the
+same on aarch64. No other crate has been timed. A table
 in earlier versions of this page gave approximate figures for other
 crates from the `v0.0.7` era on an Apple M1 Pro; they were never
 reproduced, so they are not repeated here.
 
-What is known: `aws-lc-rs` (C with assembly) and `libcrux-ml-kem`
-(AVX2 and NEON) have SIMD paths and portable pure Rust does not, so
-both should be faster than kyberlib on hosts with those instruction
-sets. kyberlib's route to SIMD is the libcrux backend ([#171] /
-[#172], deferred until 2027-03-01); the in-tree AVX2 code never
-compiled and was removed in 0.0.16. [`docs/COMPARISON.md`](./COMPARISON.md)
-compares the crates on everything except speed.
-
-[#171]: https://github.com/sebastienrousseau/kyberlib/issues/171
-[#172]: https://github.com/sebastienrousseau/kyberlib/issues/172
+`aws-lc-rs` (C with assembly) and `libcrux-ml-kem` (AVX2 and NEON)
+have SIMD paths, and from 0.0.26 so does kyberlib, in `kyberlib-simd`
+([ADR 0011](adr/0011-kyberlib-simd.md)); how they compare has not been
+measured. [`docs/COMPARISON.md`](./COMPARISON.md) compares the crates
+on everything else.
 
 ## Baseline `0.0.19` (2026-12-04)
 
