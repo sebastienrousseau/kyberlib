@@ -101,6 +101,46 @@ had none in `v0.0.25`, so `make bench-compare` for 0.0.27 compares every
 benchmark. Medians: handshake 21.12 µs, typed ML-KEM-768 generate
 10.48 µs, encapsulate 3.10 µs, decapsulate 7.30 µs.
 
+## Release regression check, `v0.0.26` to `0.0.27` (2026-12-17)
+
+Run on the reference host at `3edf84b` (the 0.0.27 version bump), pinned
+to core 6, `performance` governor, 1-minute load 2.05 at the start
+(14:56Z):
+`taskset -c 6 cargo bench --locked -p kyberlib --features benchmarking
+--bench api -- --baseline-lenient v0.0.26 --noplot`. All 17 `api`
+benchmarks are within the 5% gate. The library code did not change, so
+every delta is noise: criterion flagged `kem/ML-KEM-1024/encaps` (+1.36%)
+and `legacy/decapsulate/valid` (-1.36%) as changes, both far inside the
+gate. The 0.0.27 medians are from the `--save-baseline v0.0.27` run that
+followed on the same commit and core (15:00Z to 15:02Z).
+
+| Benchmark | Mean change [95% CI] | `v0.0.26` median | `v0.0.27` median |
+| --- | ---: | ---: | ---: |
+| `kem/ML-KEM-512/keygen` | +1.98% [-0.13, +4.63] | 6.632 µs | 6.645 µs |
+| `kem/ML-KEM-512/encaps` | -0.88% [-1.06, -0.67] | 3.041 µs | 2.986 µs |
+| `kem/ML-KEM-512/decaps` | -0.77% [-0.92, -0.62] | 6.037 µs | 5.917 µs |
+| `kem/ML-KEM-768/keygen` | -0.05% [-0.19, +0.09] | 10.394 µs | 10.403 µs |
+| `kem/ML-KEM-768/encaps` | -0.32% [-0.48, -0.15] | 3.083 µs | 3.074 µs |
+| `kem/ML-KEM-768/decaps` | -0.02% [-0.16, +0.12] | 7.309 µs | 7.198 µs |
+| `kem/ML-KEM-1024/keygen` | -0.20% [-0.29, -0.11] | 14.192 µs | 14.188 µs |
+| `kem/ML-KEM-1024/encaps` | +1.36% [+1.31, +1.41] | 3.943 µs | 3.992 µs |
+| `kem/ML-KEM-1024/decaps` | -0.91% [-1.07, -0.75] | 9.607 µs | 9.397 µs |
+| `legacy/keypair` | -0.15% [-0.32, +0.01] | 23.147 µs | 23.204 µs |
+| `legacy/encapsulate` | +0.61% [+0.46, +0.76] | 16.772 µs | 17.313 µs |
+| `legacy/decapsulate/valid` | -1.36% [-1.55, -1.16] | 18.555 µs | 18.212 µs |
+| `legacy/decapsulate/invalid` | -0.92% [-1.31, -0.44] | 18.562 µs | 18.247 µs |
+| `typed/MlKem768::generate` | -0.05% [-0.19, +0.16] | 10.478 µs | 10.484 µs |
+| `typed/EncapKey::encapsulate` | +0.10% [-0.00, +0.19] | 3.102 µs | 3.093 µs |
+| `typed/DecapKey::decapsulate` | +0.15% [-0.03, +0.34] | 7.297 µs | 7.200 µs |
+| `handshake/MlKem768/full` | +0.01% [-0.13, +0.20] | 21.115 µs | 21.014 µs |
+
+`scripts/bench_regression.py` reported 35 comparisons for this run: it
+also read 18 `compare/*` results a paper benchmark had left in
+`target/criterion`, which were not part of this check. From 0.0.28,
+`make bench-compare` passes `--since`, so only the run's own results
+count. The criterion baseline `v0.0.27` is saved on the reference host,
+and `make bench-compare` compares against it.
+
 ## Against `ml-kem` 0.3.8 on Apple M1 Pro (aarch64 kernels)
 
 `cargo bench -p kyberlib --bench compare -- --noplot` on an Apple M1

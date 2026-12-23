@@ -185,10 +185,13 @@ examples: ## Run all examples once each.
 bench: ## Run criterion benchmarks (sequential).
 	$(CARGO) bench --workspace
 
-BENCH_BASELINE ?= v0.0.26
+BENCH_BASELINE ?= v0.0.27
+BENCH_STAMP ?= target/bench-compare.stamp
 bench-compare: ## Compare criterion api benches with a saved baseline (BENCH_BASELINE); fail on a >5% slowdown.
+	@mkdir -p target
+	@touch $(BENCH_STAMP)
 	$(CARGO) bench --locked -p kyberlib --features benchmarking --bench api -- --baseline-lenient $(BENCH_BASELINE) --noplot
-	python3 scripts/bench_regression.py
+	python3 scripts/bench_regression.py --since $(BENCH_STAMP)
 
 # --------------------------------------------------------------- SBOM / CBOM (phase 4)
 sbom: ## Generate a CycloneDX 1.5 SBOM (requires `cargo install cargo-cyclonedx`).
