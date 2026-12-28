@@ -28,7 +28,7 @@ jobs:
       actions: read
       pages: write
       id-token: write
-    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@15f83af79eb458b313b6f9578c95dd49934c03ef # main 2026-12-07
+    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@bc5f32fbf640915cb3fb56a9cf907f308f80fcc6 # main 2026-12-07
     with:
       type: rust
       redirect-crate: kyberlib
