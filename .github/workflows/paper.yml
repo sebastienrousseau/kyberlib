@@ -53,7 +53,7 @@ jobs:
 
       - name: Install TeX Live
         # The same pinned action and scheme inclusio's own CI uses.
-        uses: zauguin/install-texlive@6671d0c62046c7e349fe154d5208fe746b07e037 # v4.4.0
+        uses: zauguin/install-texlive@fa045554710d6b4e26d4fe1bb398e2f8cf21ce95 # v4.5.1
         with:
           packages: >
             scheme-full
